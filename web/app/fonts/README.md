@@ -1,13 +1,23 @@
 # Vendored fonts
 
-`GeistPixel-Regular.ttf` is Geist Pixel, from the Geist family published by
-Vercel under the SIL Open Font License 1.1, fetched from Google Fonts.
+## monogram-extended.woff2
 
-It is committed here rather than loaded from a CDN for two reasons: the demo is
-screen-recorded and must not depend on a third-party request completing, and
-Next's bundled Google Fonts index does not yet carry this family, so
-`next/font/google` cannot resolve it. `next/font/local` self-hosts it with no
-flash and no silent fallback.
+A monospace pixel font by datagoblin, released **CC0 1.0 (public domain)**.
+Source: https://datagoblin.itch.io/monogram
 
-Bricolage Grotesque and JetBrains Mono come through `next/font/google`, which
-self-hosts them at build time.
+It is the display and wordmark face. A pixel font is the right register for a
+page whose texture is a field of characters: the glyphs sit on the same grid the
+ASCII field is drawn on, so the type reads as part of the texture rather than as
+a layer on top of it.
+
+Committed rather than loaded from a CDN. A screen-recorded demo should not
+depend on a third-party request completing, and `font-display` cannot save a
+first frame that is being recorded.
+
+CC0 requires no attribution, but the author asks for it and it costs nothing:
+monogram by datagoblin.
+
+## GeistPixel-Regular.ttf
+
+Previously the wordmark face, kept because the favicon mark is drawn on its
+pixel grid. SIL Open Font License 1.1.

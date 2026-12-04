@@ -41,55 +41,49 @@ export default function Home() {
         */}
         <section className="beat beat--textured" id="top">
           <AsciiField opacity={0.62} cell={13} turbulence={0.26} scrim />
-          <div className="shell" style={{ position: "relative", zIndex: 1 }}>
+
+          {/*
+            Title block over a ruled bottom bar, rather than one centred column.
+            The bar is three columns on a shared baseline - what it is, what to
+            do, what it is built on - so the fold carries the whole pitch and
+            the eye has somewhere to travel instead of reading straight down.
+          */}
+          <div className="bleed" style={{ position: "relative", zIndex: 1, width: "100%" }}>
             <Reveal>
-              <h1
-                className="hero-face"
-                style={{ fontSize: "var(--t-hero)", maxWidth: "15ch", marginBottom: "var(--s-5)" }}
-              >
+              <h1 className="hero-face" style={{ fontSize: "var(--t-hero)", lineHeight: 0.9, marginBottom: "var(--s-5)" }}>
                 Pail
               </h1>
             </Reveal>
 
             <Reveal delay={1}>
-              <p
-                className="display"
-                style={{
-                  fontSize: "var(--t-xl)",
-                  maxWidth: "24ch",
-                  marginBottom: "var(--s-5)",
-                }}
-              >
+              <p className="display" style={{ fontSize: "var(--t-xl)", maxWidth: "22ch", marginBottom: "var(--s-8)" }}>
                 {BRAND.tagline}
               </p>
             </Reveal>
 
             <Reveal delay={2}>
-              <p className="body" style={{ maxWidth: "52ch", marginBottom: "var(--s-6)" }}>
-                A refundable deposit in front of a stranger&rsquo;s first message. An agent reads what they
-                actually wrote and judges it afterwards, so real members pay nothing and spammers fund the
-                group.
-              </p>
-            </Reveal>
+              <div className="hero-bottom">
+                <p className="body" style={{ color: "var(--text-dim)", margin: 0 }}>
+                  A refundable deposit in front of a stranger&rsquo;s first message. An agent reads
+                  what they actually wrote and judges it afterwards, so real members pay nothing and
+                  spammers fund the group.
+                </p>
 
-            <Reveal delay={3}>
-              <div style={{ display: "flex", gap: "var(--s-3)", flexWrap: "wrap", marginBottom: "var(--s-8)" }}>
-                <a className="btn" href="#core">
-                  See how it works
-                </a>
-                <a className="btn btn--ghost" href={BRAND.repo} target="_blank" rel="noreferrer">
-                  Read the code
-                </a>
+                <div style={{ display: "flex", gap: "var(--s-3)", flexWrap: "wrap" }}>
+                  <a className="btn btn--lg" href="#core">
+                    See how it works
+                  </a>
+                  <a className="btn btn--lg btn--ghost" href={BRAND.repo} target="_blank" rel="noreferrer">
+                    Read the code
+                  </a>
+                </div>
+
+                <SponsorRow />
               </div>
-            </Reveal>
-
-            <Reveal delay={4}>
-              <SponsorRow />
             </Reveal>
           </div>
         </section>
 
-        {/* ----------------------------------------------------- 2. pain -- */}
         {/* ---------------------------------------------------- 2. scale -- */}
         <section className="beat beat--textured" id="scale">
           <AsciiField opacity={0.22} cell={11} turbulence={0.2} scrim />
@@ -155,46 +149,35 @@ export default function Home() {
 
         {/* -------------------------------------------------- 3. removal -- */}
         <section className="beat" id="removal">
-          <div className="shell">
+          <div className="bleed">
+            {/* Heading and its qualifier share a baseline instead of stacking,
+                and the four removals become ruled records rather than bullets.
+                Same words, read as a register. */}
             <Reveal>
-              <p className="eyebrow">What Pail removes</p>
+              <div className="split" style={{ marginBottom: "var(--s-7)" }}>
+                <h2 style={{ maxWidth: "18ch" }}>We don&rsquo;t check whether you&rsquo;re human.</h2>
+                <p className="body" style={{ color: "var(--text-dim)" }}>
+                  Every tool below asks the stranger to prove something about themselves. Pail asks
+                  them to put money on what they said.
+                </p>
+              </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <ul
-                style={{
-                  listStyle: "none",
-                  margin: "0 0 var(--s-7)",
-                  padding: 0,
-                  display: "grid",
-                  gap: "var(--s-2)",
-                }}
-              >
+              <div className="rows">
                 {[
-                  ["The CAPTCHA", "tests whether you are a person"],
-                  ["The allowlist", "tests whether someone already knows you"],
-                  ["The keyword filter", "tests whether you used a banned word"],
-                  ["The token gate", "tests whether you bought in"],
-                ].map(([thing, test], index) => (
-                  <li
-                    key={thing}
-                    className="reveal"
-                    data-shown="true"
-                    data-delay={Math.min(index + 1, 4)}
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "baseline",
-                      gap: "var(--s-3)",
-                      paddingBlock: "var(--s-3)",
-                      borderBottom: "1px solid var(--line)",
-                    }}
-                  >
+                  ["01", "The CAPTCHA", "tests whether you are a person", "A person was paid two cents to tap it."],
+                  ["02", "The allowlist", "tests whether someone already knows you", "The legitimate stranger is exactly who it blocks."],
+                  ["03", "The keyword filter", "tests whether you used a banned word", "They know the words. They wrote the list too."],
+                  ["04", "The token gate", "tests whether you bought in", "A funded scammer passes it before you do."],
+                ].map(([index, thing, test, why]) => (
+                  <div className="row row--index" key={thing}>
+                    <span className="row__index">{index}</span>
                     <span
                       style={{
                         fontSize: "var(--t-lg)",
-                        fontWeight: 700,
-                        letterSpacing: "-0.02em",
+                        fontWeight: 500,
+                        letterSpacing: "-0.014em",
                         textDecoration: "line-through",
                         textDecorationColor: "var(--forfeit)",
                         textDecorationThickness: "2px",
@@ -206,22 +189,20 @@ export default function Home() {
                     <span className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
                       {test}
                     </span>
-                  </li>
+                    <span style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", lineHeight: 1.5 }}>
+                      {why}
+                    </span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </Reveal>
 
             <Reveal delay={2}>
               <p
-                style={{
-                  fontSize: "var(--t-xl)",
-                  fontWeight: 700,
-                  letterSpacing: "-0.025em",
-                  lineHeight: 1.2,
-                  maxWidth: "30ch",
-                }}
+                className="display"
+                style={{ fontSize: "var(--t-xl)", maxWidth: "24ch", marginTop: "var(--s-7)" }}
               >
-                We don&rsquo;t check whether you&rsquo;re human. We check whether you meant it.
+                We check whether you meant it.
               </p>
             </Reveal>
           </div>
@@ -325,18 +306,24 @@ export default function Home() {
         </section>
 
         {/* -------------------------------------------------- 7. numbers -- */}
-        <section className="beat" id="numbers">
-          <div className="shell">
+        {/* The one light section. Every surface and text colour on the page is
+            a variable, so inverting five of them turns the whole beat and every
+            component in it, and the page stops reading as one long slab. */}
+        <section className="beat invert" id="numbers">
+          <div className="bleed">
             <Reveal>
-              <p className="eyebrow">Why it works as a business</p>
-            </Reveal>
-            <Reveal delay={1}>
-              <h2 style={{ marginBottom: "var(--s-7)", maxWidth: "26ch" }}>
-                The gate pays for itself out of the people it turns away.
-              </h2>
+              <div className="split" style={{ marginBottom: "var(--s-7)" }}>
+                <h2 style={{ maxWidth: "20ch" }}>
+                  The gate pays for itself out of the people it turns away.
+                </h2>
+                <p className="body" style={{ color: "var(--text-dim)" }}>
+                  An agent that cannot cover its own inference is a demo. These are the four numbers
+                  that decide whether it is a business.
+                </p>
+              </div>
             </Reveal>
 
-            <div className="grid grid--4" style={{ gap: "var(--s-6)", marginBottom: "var(--s-7)" }}>
+            <div className="cells cells--4" style={{ marginBottom: "var(--s-6)" }}>
               <BigNumber
                 value={0.0097}
                 prefix="$"
@@ -379,17 +366,20 @@ export default function Home() {
 
         {/* ------------------------------------------------- 6. mechanics -- */}
         <section className="beat" id="how">
-          <div className="shell">
+          <div className="bleed">
             <Reveal>
-              <p className="eyebrow">How it is built</p>
-            </Reveal>
-            <Reveal delay={1}>
-              <h2 style={{ marginBottom: "var(--s-6)", maxWidth: "22ch" }}>
-                Three parts, none of them decorative.
-              </h2>
+              <div className="split" style={{ marginBottom: "var(--s-6)" }}>
+                <h2 style={{ maxWidth: "22ch" }}>Three parts, none of them decorative.</h2>
+                <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.6 }}>
+                  Each one is load-bearing: remove it and a specific guarantee on this page stops
+                  being true.
+                </p>
+              </div>
             </Reveal>
 
-            <div className="grid grid--3">
+            {/* Ruled cells rather than three floating cards. The frame is what
+                makes them read as one mechanism in three parts. */}
+            <div className="cells cells--3">
               {[
                 {
                   title: "Hedera holds the deposit",
@@ -407,20 +397,26 @@ export default function Home() {
                   icon: <IconGavel />,
                 },
               ].map((item, index) => (
-                <Reveal key={item.title} delay={Math.min(index + 1, 4) as 1 | 2 | 3}>
-                  <article className="card" style={{ height: "100%" }}>
-                    <span className="card__icon">{item.icon}</span>
-                    <h3>{item.title}</h3>
-                    <p>{item.body}</p>
-                  </article>
-                </Reveal>
+                <div
+                  key={item.title}
+                  className="reveal"
+                  data-shown="true"
+                  data-delay={Math.min(index + 1, 4)}
+                  style={{ display: "grid", alignContent: "start", gap: "var(--s-3)" }}
+                >
+                  <span className="card__icon">{item.icon}</span>
+                  <h3>{item.title}</h3>
+                  <p style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", lineHeight: 1.6, margin: 0 }}>
+                    {item.body}
+                  </p>
+                </div>
               ))}
             </div>
 
             <Reveal delay={3}>
               <p
                 className="mono"
-                style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", marginTop: "var(--s-6)" }}
+                style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", marginTop: "var(--s-5)", maxWidth: "70ch" }}
               >
                 The verdict is an LLM call, deliberately. Two reasonable moderators can disagree about whether
                 a message was written in good faith, which is the definition of a judgment call.

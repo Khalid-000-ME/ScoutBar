@@ -7,9 +7,10 @@ import "./globals.css";
 /**
  * Three faces, each with a job.
  *
- * Geist Pixel is the wordmark only - a pixel display face reads as something
- * machine-made, which is the right note for a gate judged by an agent, and it
- * ties the mark to the ASCII field behind it.
+ * monogram (CC0, datagoblin) is the display and wordmark face. A pixel font is
+ * the right register for a page whose texture is a field of characters: its
+ * glyphs sit on the same grid the ASCII field is drawn on, so the type reads as
+ * part of the texture rather than as a layer over it.
  *
  * Inter does everything else, headings included. Headings take it at weight 200
  * with tracking pulled to -0.035em and leading to 0.92: large, thin and tight,
@@ -27,11 +28,15 @@ import "./globals.css";
  */
 
 const hero = localFont({
-  src: "./fonts/GeistPixel-Regular.ttf",
+  src: "./fonts/monogram-extended.woff2",
   weight: "400",
   style: "normal",
   display: "swap",
   variable: "--font-hero",
+  // monogram is drawn on a small pixel grid, so it renders a little short next
+  // to Inter at the same size. The adjustments keep a pixel heading and the
+  // body text beneath it on the same optical baseline.
+  adjustFontFallback: false,
 });
 
 const body = Inter({

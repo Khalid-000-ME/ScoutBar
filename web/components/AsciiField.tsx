@@ -208,7 +208,7 @@ export function AsciiField({
     // where its links sit - without this the menu is unreadable on load, which
     // is the first thing anyone sees.
     fade
-      ? "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 7%, #000 16%, rgba(0,0,0,0.9) 60%, rgba(0,0,0,0) 100%)"
+      ? "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.35) 7%, #000 16%, rgba(0,0,0,0.78) 46%, rgba(0,0,0,0.22) 68%, rgba(0,0,0,0) 92%)"
       : null,
     scrim
       ? "linear-gradient(to right, rgba(0,0,0,0) 0%, rgba(0,0,0,0.18) 34%, rgba(0,0,0,0.85) 56%, #000 72%)"

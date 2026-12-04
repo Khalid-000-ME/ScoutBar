@@ -634,3 +634,176 @@ p {
     grid-column: 2;
   }
 }
+
+/* ------------------------------------------------------------- arrangement - */
+
+/*
+ * The page was eleven centred columns in a row, which is why it read as one
+ * long slab however good the type was. These are the pieces that break it up,
+ * taken from a reference whose whole layout is a grid of ruled cells.
+ *
+ * The rule throughout: columns are never equal. 4fr 5fr 3fr reads as a
+ * composition; 1fr 1fr 1fr reads as a table nobody thought about.
+ */
+
+/* Full width, with only the page margin holding content off the edge. The
+   centred shell still exists for prose, which should not run 1400px wide. */
+.bleed {
+  width: 100%;
+  padding-inline: var(--page-margin);
+}
+
+/*
+ * A section heading and the line that qualifies it, side by side and sharing a
+ * baseline, instead of stacked. This alone removes a third of the page's
+ * vertical repetition.
+ */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(16rem, 4fr);
+  align-items: end;
+  gap: var(--s-6);
+}
+
+/*
+ * A ruled grid of cells.
+ *
+ * The container draws the top and left hairlines and each cell draws its own
+ * right and bottom, so the outer frame closes without doubling any line. It is
+ * the cheapest way to make four items look composed rather than floated.
+ */
+.cells {
+  display: grid;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.cells > * {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: var(--s-5);
+  min-height: 9rem;
+}
+
+.cells--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cells--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cells--weighted { grid-template-columns: 2fr 1fr 1fr 1fr; }
+
+/*
+ * A record: one full-width row, read left to right, ruled off from the next.
+ * Nothing is centred and nothing is in a card - it reads like a directory
+ * listing, which is the right note for a page about an audit log.
+ */
+.rows {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: grid;
+  align-items: center;
+  gap: var(--s-5);
+  min-height: 5.5rem;
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--dur-hover-out) var(--ease-out);
+}
+
+.row:hover {
+  background: var(--ink-850);
+  transition-duration: var(--dur-hover-in);
+}
+
+.row--index { grid-template-columns: 3rem minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr); }
+.row--pair  { grid-template-columns: 3rem minmax(0, 4fr) minmax(0, 7fr); }
+
+/* The row's leading number. Pixel type, so it reads as a label not a value. */
+.row__index {
+  font-family: var(--font-hero), var(--font-mono), monospace;
+  font-size: 1.125rem;
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+}
+
+/*
+ * One section inverted, mid-page.
+ *
+ * Every surface, line and text colour on the page is a variable, so flipping
+ * five of them turns a whole section light and every component inside it
+ * follows without being touched. A single light panel is the strongest
+ * structural break available and it costs nothing in components.
+ */
+.invert {
+  --ink-900: var(--snow-0);
+  --ink-850: var(--snow-25);
+  --ink-800: var(--snow-25);
+  --ink-700: var(--snow-50);
+  --ink-600: var(--snow-50);
+  --text: var(--snow-100);
+  --text-dim: rgba(37, 42, 50, 0.72);
+  --text-faint: rgba(37, 42, 50, 0.48);
+  --line: rgba(37, 42, 50, 0.16);
+  --line-strong: rgba(37, 42, 50, 0.3);
+  /* The semantic pair has to be re-darkened: the greens and reds that read
+     correctly on near-black are far too light on paper, and these two colours
+     carry meaning, so losing them to low contrast loses the meaning. */
+  --refund: #1f7a4d;
+  --refund-dim: rgba(31, 122, 77, 0.12);
+  --forfeit: #b23a22;
+  --forfeit-dim: rgba(178, 58, 34, 0.12);
+  --accent: #8a5a28;
+  background: var(--snow-0);
+  color: var(--text);
+}
+
+.invert .btn {
+  background: var(--snow-100);
+  color: var(--snow-0);
+}
+
+.invert .btn:hover { background: var(--snow-75); }
+
+.invert .btn--ghost {
+  background: transparent;
+  color: var(--snow-100);
+  border-color: var(--line-strong);
+}
+
+.invert .btn--ghost:hover { background: rgba(37, 42, 50, 0.06); }
+
+@media (max-width: 859px) {
+  .split { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .cells--3,
+  .cells--4,
+  .cells--weighted { grid-template-columns: minmax(0, 1fr); }
+  .row--index,
+  .row--pair { grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--s-3); }
+  .row--index > :nth-child(3),
+  .row--index > :nth-child(4),
+  .row--pair > :nth-child(3) { grid-column: 2; }
+}
+
+/*
+ * The hero's bottom bar: what it is, what to do, what it is built on - three
+ * columns of different weights sharing a baseline above a hairline. It is the
+ * single arrangement that does most to stop the fold reading as a stack.
+ */
+.hero-bottom {
+  display: grid;
+  grid-template-columns: 4fr 5fr 3fr;
+  align-items: end;
+  gap: clamp(1rem, 2vw, 2rem);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1023px) {
+  .hero-bottom { grid-template-columns: 5fr 7fr; }
+}
+
+@media (max-width: 759px) {
+  .hero-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-5);
+    align-items: start;
+  }
+}
