@@ -33,3 +33,8 @@ deployed-addresses.json
 PRD-*.md
 notes/
 scratch/
+
+# next
+web/.next/
+web/next-env.d.ts
+web/tsconfig.tsbuildinfo

@@ -1,0 +1,21 @@
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  // The shared and agent packages ship TypeScript source rather than a build
+  // step, so Next compiles them as part of the app.
+  transpilePackages: ["@pail/shared"],
+  reactStrictMode: true,
+
+  // The shared package is ESM TypeScript source and imports its own modules
+  // with explicit `.js` specifiers, which is what Node requires. Webpack has to
+  // be told to look for the `.ts` file behind each of those, or every internal
+  // import in that package fails to resolve.
+  webpack(config) {
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      ".js": [".ts", ".tsx", ".js"],
+    };
+    return config;
+  },
+};
+
+export default nextConfig;

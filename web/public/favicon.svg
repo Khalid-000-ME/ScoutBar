@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Pail">
+  <rect width="32" height="32" fill="#0B0B0C"/>
+  <g stroke="#F4F4F2" stroke-width="2.4" stroke-linecap="square" fill="none">
+    <path d="M8 9.5V8.2A7.2 7.2 0 0 1 24 8.2V9.5" stroke-dasharray="5.5 7"/>
+    <path d="M5 12h22l-2.4 14.2a1.5 1.5 0 0 1-1.5 1.3H8.9a1.5 1.5 0 0 1-1.5-1.3Z"/>
+  </g>
+  <circle cx="16" cy="19.8" r="3.6" fill="#F4F4F2"/>
+</svg>
