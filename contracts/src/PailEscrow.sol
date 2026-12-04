@@ -46,8 +46,14 @@ contract PailEscrow is ReentrancyGuard {
         uint256 amount;
         uint64 createdAt;
         uint64 deadline;
-        /// @dev keccak256 of the encrypted message body. The commitment is
-        /// public; the text itself never touches the chain.
+        /// @dev keccak256 of the encrypted message body: the commitment to what
+        /// was actually judged. Zero until settled, and necessarily so - the
+        /// deposit is paid before the message is written, so the sender has
+        /// nothing to commit to at that point. Recording it here at settlement
+        /// is what binds a deposit to one specific message: the same hash
+        /// appears in the HCS verdict, so anyone can check that the judgment
+        /// published and the settlement paid refer to the same text. The
+        /// commitment is public; the text itself never touches the chain.
         bytes32 bodyHash;
         bytes32 reasonHash;
         /// @dev Identifier of the governance transaction that authorised the
@@ -118,7 +124,6 @@ contract PailEscrow is ReentrancyGuard {
         address indexed sender,
         address asset,
         uint256 amount,
-        bytes32 bodyHash,
         uint64 deadline
     );
 
@@ -127,6 +132,7 @@ contract PailEscrow is ReentrancyGuard {
         address indexed recipient,
         bool refunded,
         uint256 amount,
+        bytes32 bodyHash,
         bytes32 reasonHash,
         bytes32 govRef
     );
@@ -202,14 +208,17 @@ contract PailEscrow is ReentrancyGuard {
     // --------------------------------------------------------------------- //
 
     /// @notice Put up the deposit required to reach `recipient`.
+    /// @dev Takes no body hash. The deposit comes first and the message is
+    /// written afterwards, in the group, so at this point there is no text to
+    /// commit to. An earlier version took a hash here and callers passed the
+    /// hash of an empty string, which looked like a commitment and bound
+    /// nothing. The real commitment is recorded by `settle`.
     /// @param recipient The inbox being addressed.
-    /// @param bodyHash keccak256 of the encrypted message body.
     /// @return id The deposit id, quoted back to the sender and published in the
     /// verdict log.
-    function deposit(address recipient, bytes32 bodyHash) external nonReentrant returns (uint256 id) {
+    function deposit(address recipient) external nonReentrant returns (uint256 id) {
         Policy memory p = policyOf[recipient];
         if (!p.configured) revert NotConfigured();
-        if (bodyHash == bytes32(0)) revert EmptyBodyHash();
 
         id = nextId++;
         uint64 deadline = uint64(block.timestamp) + p.slaSeconds;
@@ -221,7 +230,7 @@ contract PailEscrow is ReentrancyGuard {
             amount: p.price,
             createdAt: uint64(block.timestamp),
             deadline: deadline,
-            bodyHash: bodyHash,
+            bodyHash: bytes32(0),
             reasonHash: bytes32(0),
             govRef: bytes32(0),
             status: Status.Open,
@@ -230,7 +239,7 @@ contract PailEscrow is ReentrancyGuard {
 
         _pull(p.asset, msg.sender, p.price);
 
-        emit Deposited(id, recipient, msg.sender, p.asset, p.price, bodyHash, deadline);
+        emit Deposited(id, recipient, msg.sender, p.asset, p.price, deadline);
     }
 
     /// @notice Return a deposit that never got a verdict in time.
@@ -258,6 +267,9 @@ contract PailEscrow is ReentrancyGuard {
     /// @notice Apply a verdict to an open deposit.
     /// @param refund True returns the stake to the sender; false sends it to the
     /// recipient's treasury.
+    /// @param bodyHash keccak256 of the encrypted body that was judged. Rejected
+    /// if zero: a settlement that does not say which message it was about is
+    /// not auditable, and this is the only point at which the message exists.
     /// @param reasonHash keccak256 of the published reason record, so the verdict
     /// text in the HCS log can be proved to be the one that was settled on.
     /// @param govRef Identifier of the governed-Account transaction that
@@ -265,12 +277,17 @@ contract PailEscrow is ReentrancyGuard {
     /// governed Account lives on a chain this contract cannot read, and the
     /// binding is the recorded reference plus the judge role, not a cross-chain
     /// call. See the README's chain-split note.
-    function settle(uint256 id, bool refund, bytes32 reasonHash, bytes32 govRef) external nonReentrant {
+    function settle(uint256 id, bool refund, bytes32 bodyHash, bytes32 reasonHash, bytes32 govRef)
+        external
+        nonReentrant
+    {
         Deposit storage d = deposits[id];
         if (d.status != Status.Open) revert NotOpen();
         if (msg.sender != policyOf[d.recipient].judge) revert NotJudge();
         if (block.timestamp > d.deadline) revert DeadlinePassed();
+        if (bodyHash == bytes32(0)) revert EmptyBodyHash();
 
+        d.bodyHash = bodyHash;
         d.reasonHash = reasonHash;
         d.govRef = govRef;
 
@@ -293,7 +310,7 @@ contract PailEscrow is ReentrancyGuard {
             }
         }
 
-        emit Settled(id, d.recipient, refund, d.amount, reasonHash, govRef);
+        emit Settled(id, d.recipient, refund, d.amount, bodyHash, reasonHash, govRef);
     }
 
     // --------------------------------------------------------------------- //

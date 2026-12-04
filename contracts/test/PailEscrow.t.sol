@@ -55,7 +55,7 @@ contract PailEscrowTest is Test {
 
     function _deposit() internal returns (uint256 id) {
         vm.prank(sender);
-        id = escrow.deposit(recipient, BODY_HASH);
+        id = escrow.deposit(recipient);
     }
 
     // ------------------------------------------------------------------ //
@@ -68,7 +68,7 @@ contract PailEscrowTest is Test {
         assertEq(usdc.balanceOf(sender), before - PRICE, "stake not escrowed");
 
         vm.prank(judge);
-        escrow.settle(id, true, REASON_HASH, GOV_REF);
+        escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
 
         assertEq(usdc.balanceOf(sender), before, "stake not returned in full");
         assertEq(usdc.balanceOf(treasury), 0, "treasury took money on a refund");
@@ -81,7 +81,7 @@ contract PailEscrowTest is Test {
         uint256 id = _deposit();
 
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
 
         // The verdict is final, but the money has not moved yet: an appeal has
         // to be payable out of this contract.
@@ -104,7 +104,7 @@ contract PailEscrowTest is Test {
         uint256 id = _deposit();
 
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
 
         assertEq(usdc.balanceOf(treasury), PRICE, "treasury should settle in the same tx");
         assertTrue(escrow.getDeposit(id).swept);
@@ -136,14 +136,14 @@ contract PailEscrowTest is Test {
         uint256 id = _deposit();
         vm.prank(stranger);
         vm.expectRevert(PailEscrow.NotJudge.selector);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
     }
 
     function test_RevertWhen_RecipientTriesToJudgeItself() public {
         uint256 id = _deposit();
         vm.prank(recipient);
         vm.expectRevert(PailEscrow.NotJudge.selector);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
     }
 
     function test_RevertWhen_SettleAfterDeadline() public {
@@ -151,23 +151,23 @@ contract PailEscrowTest is Test {
         vm.warp(block.timestamp + SLA + 1);
         vm.prank(judge);
         vm.expectRevert(PailEscrow.DeadlinePassed.selector);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
     }
 
     function test_RevertWhen_DoubleSettle() public {
         uint256 id = _deposit();
         vm.prank(judge);
-        escrow.settle(id, true, REASON_HASH, GOV_REF);
+        escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
 
         vm.prank(judge);
         vm.expectRevert(PailEscrow.NotOpen.selector);
-        escrow.settle(id, true, REASON_HASH, GOV_REF);
+        escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
     }
 
     function test_RevertWhen_ExpireAfterSettle() public {
         uint256 id = _deposit();
         vm.prank(judge);
-        escrow.settle(id, true, REASON_HASH, GOV_REF);
+        escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
 
         vm.warp(block.timestamp + SLA + 1);
         vm.expectRevert(PailEscrow.NotOpen.selector);
@@ -177,13 +177,32 @@ contract PailEscrowTest is Test {
     function test_RevertWhen_DepositToUnconfiguredRecipient() public {
         vm.prank(sender);
         vm.expectRevert(PailEscrow.NotConfigured.selector);
-        escrow.deposit(stranger, BODY_HASH);
+        escrow.deposit(stranger);
     }
 
-    function test_RevertWhen_BodyHashEmpty() public {
-        vm.prank(sender);
+    /// A settlement that does not say which message it was about is not
+    /// auditable. The check moved here from `deposit` when the body hash did:
+    /// the sender pays before writing anything, so they never had a real
+    /// commitment to give, and callers were passing the hash of an empty string.
+    function test_RevertWhen_SettlingWithoutABodyHash() public {
+        uint256 id = _deposit();
+        vm.prank(judge);
         vm.expectRevert(PailEscrow.EmptyBodyHash.selector);
-        escrow.deposit(recipient, bytes32(0));
+        escrow.settle(id, true, bytes32(0), REASON_HASH, GOV_REF);
+    }
+
+    /// The point of the whole change: the hash recorded on-chain is the hash of
+    /// the message that was judged, so it can be checked against the HCS verdict.
+    function test_SettlementRecordsWhatWasJudged() public {
+        uint256 id = _deposit();
+        (, , , , , , bytes32 beforeHash, , , , ) = escrow.deposits(id);
+        assertEq(beforeHash, bytes32(0), "nothing is committed at deposit time");
+
+        vm.prank(judge);
+        escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
+
+        (, , , , , , bytes32 afterHash, , , , ) = escrow.deposits(id);
+        assertEq(afterHash, BODY_HASH, "settlement names the message it judged");
     }
 
     // ------------------------------------------------------------------ //
@@ -280,7 +299,7 @@ contract PailEscrowTest is Test {
         uint256 id = _deposit();
 
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
         assertEq(escrow.forfeitCount(recipient), 1);
 
         vm.prank(sender);
@@ -301,7 +320,7 @@ contract PailEscrowTest is Test {
         uint256 id = _deposit();
 
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
 
         vm.prank(sender);
         escrow.appeal(id);
@@ -316,7 +335,7 @@ contract PailEscrowTest is Test {
     function test_RevertWhen_AppealOutsideWindow() public {
         uint256 id = _deposit();
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
 
         vm.warp(block.timestamp + APPEAL_WINDOW + 2);
         vm.prank(sender);
@@ -327,7 +346,7 @@ contract PailEscrowTest is Test {
     function test_RevertWhen_AppealAfterSweep() public {
         uint256 id = _deposit();
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
 
         vm.warp(block.timestamp + APPEAL_WINDOW + 1);
         escrow.sweep(id);
@@ -340,7 +359,7 @@ contract PailEscrowTest is Test {
     function test_RevertWhen_NonSenderAppeals() public {
         uint256 id = _deposit();
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
 
         vm.prank(stranger);
         vm.expectRevert(PailEscrow.NotSender.selector);
@@ -350,7 +369,7 @@ contract PailEscrowTest is Test {
     function test_RevertWhen_UnauthorisedResolveAppeal() public {
         uint256 id = _deposit();
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
         vm.prank(sender);
         escrow.appeal(id);
 
@@ -362,7 +381,7 @@ contract PailEscrowTest is Test {
     function test_RevertWhen_DoubleSweep() public {
         uint256 id = _deposit();
         vm.prank(judge);
-        escrow.settle(id, false, REASON_HASH, GOV_REF);
+        escrow.settle(id, false, BODY_HASH, REASON_HASH, GOV_REF);
         vm.warp(block.timestamp + APPEAL_WINDOW + 1);
         escrow.sweep(id);
 
@@ -382,7 +401,7 @@ contract PailEscrowTest is Test {
 
         vm.prank(judge);
         vm.expectRevert(PailEscrow.TransferFailed.selector);
-        escrow.settle(id, true, REASON_HASH, GOV_REF);
+        escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
 
         assertEq(uint8(escrow.getDeposit(id).status), uint8(PailEscrow.Status.Open), "status moved without payment");
     }
@@ -391,7 +410,7 @@ contract PailEscrowTest is Test {
         usdc.mint(stranger, PRICE);
         vm.prank(stranger);
         vm.expectRevert(PailEscrow.TransferFailed.selector);
-        escrow.deposit(recipient, BODY_HASH);
+        escrow.deposit(recipient);
     }
 
     function test_ReentrancyProbeOnExpire() public {
@@ -417,7 +436,7 @@ contract PailEscrowTest is Test {
         vm.prank(sender);
         evil.approve(address(escrow), type(uint256).max);
         vm.prank(sender);
-        uint256 id = escrow.deposit(evilRecipient, BODY_HASH);
+        uint256 id = escrow.deposit(evilRecipient);
 
         evil.configure(address(escrow), id);
         evil.arm(true);
@@ -439,11 +458,11 @@ contract PailEscrowTest is Test {
         for (uint256 i = 0; i < 3; i++) {
             uint256 id = _deposit();
             vm.prank(judge);
-            escrow.settle(id, true, REASON_HASH, GOV_REF);
+            escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
         }
         uint256 forfeitId = _deposit();
         vm.prank(judge);
-        escrow.settle(forfeitId, false, REASON_HASH, GOV_REF);
+        escrow.settle(forfeitId, false, BODY_HASH, REASON_HASH, GOV_REF);
 
         assertEq(escrow.refundCount(recipient), 3);
         assertEq(escrow.forfeitCount(recipient), 1);
@@ -480,9 +499,9 @@ contract PailEscrowTest is Test {
         uint256 before = usdc.balanceOf(sender);
 
         vm.prank(sender);
-        uint256 id = escrow.deposit(recipient, BODY_HASH);
+        uint256 id = escrow.deposit(recipient);
         vm.prank(judge);
-        escrow.settle(id, true, REASON_HASH, GOV_REF);
+        escrow.settle(id, true, BODY_HASH, REASON_HASH, GOV_REF);
 
         assertEq(usdc.balanceOf(sender), before);
     }

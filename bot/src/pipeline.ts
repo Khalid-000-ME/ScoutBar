@@ -185,6 +185,10 @@ export async function processStakedMessage(
   const settlement = await deps.relayer.settle({
     escrowId: message.escrowId,
     refund: verdict === "refund",
+    // The commitment to what was judged. This is the message's real body hash,
+    // sealed in the queue before judging - the deposit itself committed to
+    // nothing, because it was paid before this text existed.
+    bodyHash: message.bodyHash as Hex,
     reasonHash: rHash,
     settlementId: proposal.settlementId,
   });

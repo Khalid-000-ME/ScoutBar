@@ -291,6 +291,11 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
 
       const messageId = crypto.randomUUID();
       const now = new Date();
+
+      // A placeholder until the sender writes something. It used to be sealed
+      // and its hash sent to the escrow as a "commitment", which committed to
+      // nothing: the deposit is paid before the message exists. The real hash is
+      // sealed in the queue and recorded on-chain by settle().
       const sealed = sealBody("", config.encryptionKey);
 
       await store.insertMessage({

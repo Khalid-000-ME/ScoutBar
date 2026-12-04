@@ -72,6 +72,8 @@ export class SettlementRelayer {
    * claim about a server rather than a fact on a ledger.
    */
   async settle(input: {
+    /** The body actually judged. The chain records it; HCS carries the same hash. */
+    bodyHash: Hex;
     escrowId: string;
     refund: boolean;
     reasonHash: Hex;
@@ -81,7 +83,13 @@ export class SettlementRelayer {
       address: this.config.escrowAddress,
       abi: PAIL_ESCROW_SETTLE_ABI,
       functionName: "settle",
-      args: [BigInt(input.escrowId), input.refund, input.reasonHash, input.settlementId],
+      args: [
+        BigInt(input.escrowId),
+        input.refund,
+        input.bodyHash,
+        input.reasonHash,
+        input.settlementId,
+      ],
       account: this.account,
       chain: this.chain,
     });

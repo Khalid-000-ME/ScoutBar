@@ -31,7 +31,7 @@ import type { Verdict } from "@pail/shared";
  *                              registry: refused by the function whitelist
  *
  *   step 2 (Hedera)       on `VerdictAuthorized`, the relayer calls
- *                         `settle(id, refund, reasonHash, settlementId)`
+ *                         `settle(id, refund, bodyHash, reasonHash, settlementId)`
  *
  * If the owner cancels in step 1, step 2 never happens, the escrow's SLA lapses
  * and `expire()` returns the stake to the sender. The agent earns the money and
@@ -118,6 +118,7 @@ export const PAIL_ESCROW_SETTLE_ABI = [
     inputs: [
       { name: "id", type: "uint256" },
       { name: "refund", type: "bool" },
+      { name: "bodyHash", type: "bytes32" },
       { name: "reasonHash", type: "bytes32" },
       { name: "govRef", type: "bytes32" },
     ],
