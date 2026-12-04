@@ -63,7 +63,7 @@ export function Footer() {
           style={{
             fontSize: "clamp(4rem, 20vw, 14rem)",
             lineHeight: 0.85,
-            color: "rgba(244, 244, 242, 0.055)",
+            color: "rgba(214, 218, 223, 0.06)",
             letterSpacing: "-0.03em",
             userSelect: "none",
           }}

@@ -1,5 +1,6 @@
 import { BRAND, SPONSOR_CLAIMS } from "@pail/shared";
 import { Nav } from "@/components/Nav";
+import { AsciiField } from "@/components/AsciiField";
 import { Reveal } from "@/components/Reveal";
 import { CoreLoop } from "@/components/CoreLoop";
 import { BigNumber, PainInbox } from "@/components/PainInbox";
@@ -32,8 +33,15 @@ export default function Home() {
       <Nav />
       <main>
         {/* ---------------------------------------------------- 1. hero -- */}
-        <section className="beat" id="top">
-          <div className="shell">
+        {/*
+          The ASCII field sits behind the hero, not over it. It is the snow
+          country gradient rendered as glyphs from the ramp, so the page opens
+          on the texture the whole palette is cut from - and then the texture
+          fades out downward, handing the screen to the words.
+        */}
+        <section className="beat beat--textured" id="top">
+          <AsciiField opacity={0.62} cell={13} turbulence={0.26} scrim />
+          <div className="shell" style={{ position: "relative", zIndex: 1 }}>
             <Reveal>
               <h1
                 className="hero-face"
@@ -85,8 +93,9 @@ export default function Home() {
 
         {/* ----------------------------------------------------- 2. pain -- */}
         {/* ---------------------------------------------------- 2. scale -- */}
-        <section className="beat" id="scale">
-          <div className="shell">
+        <section className="beat beat--textured" id="scale">
+          <AsciiField opacity={0.22} cell={11} turbulence={0.2} scrim />
+          <div className="shell" style={{ position: "relative", zIndex: 1 }}>
             <Reveal>
               <p className="eyebrow">What it costs today</p>
             </Reveal>
@@ -440,8 +449,12 @@ export default function Home() {
         </section>
 
         {/* ----------------------------------------------------- 8. dare -- */}
-        <section className="beat" id="try">
-          <div className="shell" style={{ textAlign: "center" }}>
+        <section className="beat beat--textured" id="try">
+          {/* The field returns to close the page, centred rather than held to
+              one side: nothing has to stay readable through it here except a
+              short line and two buttons, so it can be the loudest it gets. */}
+          <AsciiField opacity={0.33} cell={14} turbulence={0.3} />
+          <div className="shell" style={{ textAlign: "center", position: "relative", zIndex: 1 }}>
             <Reveal>
               <h2
                 style={{

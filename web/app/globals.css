@@ -6,30 +6,60 @@
  *
  * Dark by default: the product is a gate on a chat app people read at night,
  * and the whole page is built for a screen recording where a bright page would
- * blow out.
+ * blow out. The palette is the snow-country scale - a cool grey run from near
+ * white to near black - because the hero texture is an ASCII rendering of that
+ * same gradient, and the interface should look like it was cut from it.
  */
 
 :root {
-  /* surfaces, darkest to lightest */
-  --ink-900: #08080a;
-  --ink-850: #0b0b0d;
-  --ink-800: #101013;
-  --ink-700: #16161a;
-  --ink-600: #1e1e24;
-  --line: rgba(244, 244, 242, 0.1);
-  --line-strong: rgba(244, 244, 242, 0.2);
+  /*
+   * The snow-country scale.
+   *
+   * Five stops, light to dark, and every surface and every piece of text in the
+   * page is drawn from them. The ASCII field behind the hero samples this same
+   * scale, so the texture and the interface are literally the same colours
+   * rather than two palettes that happen to sit near each other.
+   */
+  --snow-0: #d6dadf;
+  --snow-25: #c7cdd4;
+  --snow-50: #9ba2ac;
+  --snow-75: #59606b;
+  --snow-100: #252a32;
+
+  --gradient-snow-country: linear-gradient(
+    to bottom,
+    var(--snow-0) 0%,
+    var(--snow-25) 25%,
+    var(--snow-50) 50%,
+    var(--snow-75) 75%,
+    var(--snow-100) 100%
+  );
+
+  /* surfaces, darkest to lightest - below the scale's dark end, so the dark
+     stop itself is usable as a raised surface rather than as the floor */
+  --ink-900: #14171c;
+  --ink-850: #181c21;
+  --ink-800: #1c2027;
+  --ink-700: #252a32;
+  --ink-600: #2e343e;
+  --line: rgba(214, 218, 223, 0.12);
+  --line-strong: rgba(214, 218, 223, 0.24);
 
   /* text */
-  --text: #f4f4f2;
-  --text-dim: rgba(244, 244, 242, 0.62);
-  --text-faint: rgba(244, 244, 242, 0.36);
+  --text: #d6dadf;
+  --text-dim: rgba(214, 218, 223, 0.64);
+  --text-faint: rgba(214, 218, 223, 0.38);
 
-  /* the only two colours that carry meaning: refunded, and forfeited */
-  --refund: #5de4a0;
-  --refund-dim: rgba(93, 228, 160, 0.14);
-  --forfeit: #ff6b5a;
-  --forfeit-dim: rgba(255, 107, 90, 0.14);
-  --accent: #8ab4ff;
+  /* the only two colours that carry meaning: refunded, and forfeited.
+     Pulled toward the cool grey so they read as part of the scale rather than
+     as two stickers on top of it, and kept far enough apart in lightness to
+     survive a grayscale screenshot or a colour-blind viewer. */
+  --refund: #9fd3b0;
+  --refund-dim: rgba(159, 211, 176, 0.14);
+  --forfeit: #e08a72;
+  --forfeit-dim: rgba(224, 138, 114, 0.14);
+  /* The one warm note, borrowed from the dithered sunset. Interactive only. */
+  --accent: #e9c49c;
 
   /* radius + spacing, 4px based */
   --r-sm: 4px;
@@ -356,5 +386,48 @@ p {
   .pa-row {
     grid-template-columns: minmax(0, 1fr) !important;
     gap: var(--s-2) !important;
+  }
+}
+
+/* --------------------------------------------------- the ASCII texture - */
+
+/*
+ * A textured beat holds the canvas behind its content. `isolation` keeps the
+ * canvas's own stacking out of the page's, so the floating nav and the reveal
+ * transforms above it are unaffected by anything the field does.
+ */
+.beat--textured {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/*
+ * A rule of glyphs instead of a line.
+ *
+ * Used where a section needs separating but a 1px border would be one more
+ * hairline on a page that already has plenty. It is text, so it scales with the
+ * type and never lands on a half pixel.
+ */
+.ascii-rule {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--text-faint);
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+  opacity: 0.5;
+}
+
+/*
+ * On a phone the copy fills the width, so the horizontal scrim protects
+ * nothing. The field stays - it is the identity of the page - but drops to a
+ * wash that reads as texture rather than as characters competing with the
+ * sentence on top of them.
+ */
+@media (max-width: 759px) {
+  .ascii-field {
+    --ascii-op: 0.14 !important;
   }
 }

@@ -14,6 +14,8 @@
  * specific thing rather than a boast.
  */
 
+import { AsciiRule } from "./AsciiRule";
+
 interface Row {
   what: string;
   covers: string;
@@ -94,14 +96,18 @@ export function PriorArt() {
         ))}
       </div>
 
+      <div style={{ margin: "var(--s-4) 0" }}>
+        <AsciiRule />
+      </div>
+
       {/* The one claim, stated once, in the narrowest form that is true. */}
       <div
         style={{
-          marginTop: "var(--s-5)",
+          marginTop: 0,
           border: "1px solid var(--accent)",
           borderRadius: "var(--r-lg)",
           padding: "var(--s-5) var(--s-5) var(--s-4)",
-          background: "rgba(138, 180, 255, 0.05)",
+          background: "rgba(233, 196, 156, 0.05)",
         }}
       >
         <p
