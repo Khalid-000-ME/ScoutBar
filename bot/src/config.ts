@@ -10,7 +10,6 @@ export interface BotConfig {
   botToken: string;
   botUsername: string;
   webhookSecret: string;
-  miniAppUrl: string;
   publicBaseUrl: string;
   port: number;
 
@@ -105,7 +104,6 @@ export function loadConfig(): BotConfig {
     // join or a forged message to - and a message here triggers a judgment that
     // moves money.
     webhookSecret: required("TELEGRAM_WEBHOOK_SECRET"),
-    miniAppUrl: required("MINIAPP_URL"),
     publicBaseUrl: required("PUBLIC_BASE_URL"),
     port: Number(optional("PORT") ?? 8080),
 

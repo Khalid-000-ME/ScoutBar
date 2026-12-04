@@ -16,7 +16,8 @@ import { buildBot, chatActions, markStaked } from "./bot.js";
 import { auditMemberPost } from "./audit.js";
 import { processStakedMessage, type PipelineDeps } from "./pipeline.js";
 import { sealBody } from "./crypto.js";
-import { verifyInitData, verifyWebhookSecret } from "./initdata.js";
+import { verifyWebhookSecret } from "./initdata.js";
+import { StakeTokenError, verifyStakeToken } from "./staketoken.js";
 import type { PostQueue } from "./handlers/post.js";
 
 /**
@@ -25,7 +26,7 @@ import type { PostQueue } from "./handlers/post.js";
  * Two endpoints and a loop:
  *
  *   POST /telegram/webhook  updates from Telegram, secret-token checked
- *   POST /api/staked        the Mini App reporting a confirmed deposit
+ *   POST /api/staked        the staking page reporting a confirmed deposit
  *   expiry sweep            refunds anything the judge missed
  *
  * The expiry sweep is a safety net, not the mechanism. The escrow's `expire()`
@@ -213,6 +214,22 @@ const pipelineDeps: PipelineDeps = {
 
 const handleWebhook = webhookCallback(bot, "http");
 
+/**
+ * The staking page is its own origin.
+ *
+ * As a Mini App it was served inside Telegram and same-origin did not come up.
+ * A plain web page has to be allowed explicitly, and it is allowed by name: a
+ * wildcard here would let any site a user happens to have open post deposits on
+ * their behalf, and the token in the fragment is exactly the kind of thing a
+ * hostile page would like to spend.
+ */
+const corsHeaders = (): Record<string, string> => ({
+  "access-control-allow-origin": new URL(config.publicBaseUrl).origin,
+  "access-control-allow-headers": "content-type",
+  "access-control-allow-methods": "POST, OPTIONS",
+  vary: "origin",
+});
+
 async function readJson(req: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -241,25 +258,32 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
     return;
   }
 
+  if (req.method === "OPTIONS" && url.pathname === "/api/staked") {
+    res.writeHead(204, corsHeaders()).end();
+    return;
+  }
+
   if (req.method === "POST" && url.pathname === "/api/staked") {
     try {
       const body = (await readJson(req)) as {
-        initData?: string;
-        chatId?: number;
+        stakeToken?: string;
         escrowId?: string;
         walletAddr?: `0x${string}`;
       };
 
-      // Never trust the client's claim about who it is.
-      const verified = verifyInitData(body.initData ?? "", config.botToken);
+      // Never trust the client's claim about who it is. The token was minted
+      // into a DM that only this account could have received, and it names the
+      // group as well as the user - so the page cannot stake someone into a
+      // group the bot did not invite them to, even with a valid token.
+      const claim = verifyStakeToken(body.stakeToken ?? "", config.botToken);
 
-      if (!body.chatId || !body.escrowId || !body.walletAddr) {
-        res.writeHead(400, { "content-type": "application/json" });
-        res.end(JSON.stringify({ error: "chatId, escrowId and walletAddr are required" }));
+      if (!body.escrowId || !body.walletAddr) {
+        res.writeHead(400, { "content-type": "application/json", ...corsHeaders() });
+        res.end(JSON.stringify({ error: "escrowId and walletAddr are required" }));
         return;
       }
 
-      const group = await store.getGroup(body.chatId);
+      const group = await store.getGroup(claim.chatId);
       if (!group) {
         res.writeHead(404).end(JSON.stringify({ error: "unknown group" }));
         return;
@@ -273,7 +297,7 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
         id: messageId,
         recipientName: group.ensName,
         recipientAddr: group.treasury,
-        senderLabel: `tg:${verified.user.id}`,
+        senderLabel: `tg:${claim.tgUserId}`,
         senderAddr: body.walletAddr,
         subject: null,
         bodyCiphertext: sealed.ciphertext,
@@ -298,8 +322,8 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
       });
 
       await markStaked(store, {
-        chatId: body.chatId,
-        tgUserId: verified.user.id,
+        chatId: claim.chatId,
+        tgUserId: claim.tgUserId,
         escrowId: body.escrowId,
         messageId,
         walletAddr: body.walletAddr,
@@ -307,7 +331,7 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
 
       // The member can now post once; the next thing they write is held and
       // judged rather than deleted.
-      await bot.api.restrictChatMember(body.chatId, verified.user.id, {
+      await bot.api.restrictChatMember(claim.chatId, claim.tgUserId, {
         can_send_messages: true,
         can_send_other_messages: false,
         can_add_web_page_previews: false,
@@ -317,12 +341,20 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
         can_pin_messages: false,
       });
 
-      res.writeHead(200, { "content-type": "application/json" });
+      res.writeHead(200, { "content-type": "application/json", ...corsHeaders() });
       res.end(JSON.stringify({ messageId, slaSeconds: group.slaSeconds }));
     } catch (error) {
       console.error("[api/staked]", error);
-      res.writeHead(401, { "content-type": "application/json" });
-      res.end(JSON.stringify({ error: String(error instanceof Error ? error.message : error) }));
+      // A bad token is the caller's fault and they are told so. Anything else
+      // is ours, and returning 401 for it would send someone hunting a login
+      // problem that does not exist.
+      if (error instanceof StakeTokenError) {
+        res.writeHead(401, { "content-type": "application/json", ...corsHeaders() });
+        res.end(JSON.stringify({ error: error.message }));
+      } else {
+        res.writeHead(500, { "content-type": "application/json", ...corsHeaders() });
+        res.end(JSON.stringify({ error: "could not record the deposit" }));
+      }
     }
     return;
   }
