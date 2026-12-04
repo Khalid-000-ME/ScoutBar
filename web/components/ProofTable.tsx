@@ -33,15 +33,15 @@ export function ProofTable() {
               gridTemplateColumns: "minmax(0, 1fr) minmax(0, auto)",
               gap: "var(--s-4)",
               alignItems: "center",
-              padding: "var(--s-4) var(--s-5)",
+              padding: "var(--s-3) var(--s-5)",
               borderTop: index === 0 ? "none" : "1px solid var(--line)",
             }}
           >
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: "var(--t-sm)", fontWeight: 600, marginBottom: 2 }}>
+              <div style={{ fontSize: "var(--t-sm)", fontWeight: 600, marginBottom: 1 }}>
                 {artifact.label}
               </div>
-              <div style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.5 }}>
+              <div style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.45 }}>
                 {artifact.what}
               </div>
             </div>

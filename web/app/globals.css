@@ -341,3 +341,20 @@ p {
     display: none !important;
   }
 }
+
+/* ------------------------------------------------- the prior-art table - */
+
+/*
+ * Three columns of prose do not fit a phone. Below the breakpoint the header row
+ * goes and each row becomes a stack, with the two prose columns indented under
+ * the thing they describe - the same reading order, one column wide.
+ */
+@media (max-width: 759px) {
+  .pa-head {
+    display: none !important;
+  }
+  .pa-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--s-2) !important;
+  }
+}

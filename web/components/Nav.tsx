@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { BRAND } from "@pail/shared";
 
 const LINKS = [
-  { href: "#how", label: "How it works" },
+  { href: "#core", label: "How it works" },
+  { href: "#priorart", label: "Prior art" },
   { href: "#proof", label: "Proof" },
   { href: "/ledger", label: "Ledger" },
   { href: BRAND.repo, label: "GitHub", external: true },

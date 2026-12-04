@@ -3,6 +3,8 @@ import { Nav } from "@/components/Nav";
 import { Reveal } from "@/components/Reveal";
 import { CoreLoop } from "@/components/CoreLoop";
 import { BigNumber, PainInbox } from "@/components/PainInbox";
+import { Scale } from "@/components/Scale";
+import { PriorArt } from "@/components/PriorArt";
 import { SponsorRow } from "@/components/SponsorRow";
 import { ProofTable } from "@/components/ProofTable";
 import { Footer } from "@/components/Footer";
@@ -82,6 +84,35 @@ export default function Home() {
         </section>
 
         {/* ----------------------------------------------------- 2. pain -- */}
+        {/* ---------------------------------------------------- 2. scale -- */}
+        <section className="beat" id="scale">
+          <div className="shell">
+            <Reveal>
+              <p className="eyebrow">What it costs today</p>
+            </Reveal>
+            <Reveal delay={1}>
+              <h2 style={{ marginBottom: "var(--s-7)", maxWidth: "24ch" }}>
+                Approaching strangers at scale is the most profitable it has ever been.
+              </h2>
+            </Reveal>
+
+            <Reveal delay={2}>
+              <Scale />
+            </Reveal>
+
+            <Reveal delay={3}>
+              <p
+                className="body"
+                style={{ marginTop: "var(--s-7)", color: "var(--text)", maxWidth: "58ch" }}
+              >
+                Those figures cover crypto scams everywhere, not Telegram groups specifically. We
+                could not find a credible number for how much of this starts in a group chat, so we
+                are not going to invent one. What we can show you is what it looks like.
+              </p>
+            </Reveal>
+          </div>
+        </section>
+
         <section className="beat" id="pain">
           <div className="shell">
             <div className="grid grid--2" style={{ alignItems: "center", gap: "var(--s-7)" }}>
@@ -212,7 +243,81 @@ export default function Home() {
           </div>
         </section>
 
-        {/* -------------------------------------------------- 5. numbers -- */}
+        {/* ------------------------------------------------ 5. prior art -- */}
+        <section className="beat" id="priorart">
+          <div className="shell">
+            <Reveal>
+              <p className="eyebrow">Has nobody done this?</p>
+            </Reveal>
+            <Reveal delay={1}>
+              <h2 style={{ marginBottom: "var(--s-6)", maxWidth: "24ch" }}>
+                Most of it exists. One part does not.
+              </h2>
+            </Reveal>
+            <Reveal delay={2}>
+              <PriorArt />
+            </Reveal>
+
+          </div>
+        </section>
+
+        {/* --------------------------------------------------- 6. limits -- */}
+        <section className="beat" id="limits">
+          <div className="shell">
+            {/*
+              The limits, on the page rather than in the Q&A.
+              A judge finds these in two minutes anyway. Finding them listed by
+              us reads as rigour; finding them after a slide that implied the
+              problem was solved reads as a pitch that was hiding something.
+            */}
+            <Reveal>
+              <p className="eyebrow">What it does not do</p>
+            </Reveal>
+            <Reveal delay={1}>
+              <h2 style={{ marginBottom: "var(--s-6)", maxWidth: "22ch" }}>
+                The three things we are not claiming.
+              </h2>
+            </Reveal>
+            <Reveal delay={2}>
+              <ul
+                style={{
+                  listStyle: "none",
+                  margin: 0,
+                  padding: 0,
+                  display: "grid",
+                  gap: "var(--s-5)",
+                  maxWidth: "64ch",
+                }}
+              >
+                {[
+                  [
+                    "It does not stop direct messages.",
+                    "Someone can join, read, and DM your members privately without ever posting. Pail gates the room, not the inbox - and the fake-admin DM is the single most common Telegram scam there is.",
+                  ],
+                  [
+                    "It does not make the agent infallible.",
+                    "It makes the agent accountable. Every verdict is published, the refund rate is published, a forfeit can be appealed, and a judgment the agent will not make returns the deposit rather than keeping it.",
+                  ],
+                  [
+                    "It does not stop a funded attacker on its own.",
+                    "At $0.50 a message, a well-capitalised operation can pay to post - and then keep paying, because a cleared account is still read. What it ends is cost-free spam, which is most of it.",
+                  ],
+                ].map(([title, body]) => (
+                  <li key={title} style={{ borderLeft: "2px solid var(--line)", paddingLeft: "var(--s-5)" }}>
+                    <div style={{ fontSize: "var(--t-md)", fontWeight: 600, marginBottom: "var(--s-2)" }}>
+                      {title}
+                    </div>
+                    <p style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", lineHeight: 1.65 }}>
+                      {body}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* -------------------------------------------------- 7. numbers -- */}
         <section className="beat" id="numbers">
           <div className="shell">
             <Reveal>
@@ -245,13 +350,13 @@ export default function Home() {
                 decimals={2}
                 label="what a real member pays"
                 tone="refund"
-                note="Refunded in full on the first message, and never charged again."
+                note="Refunded in full on the first message, and not charged again for as long as they keep posting in good faith."
               />
               <BigNumber
                 value={1}
-                label="times you ever stake"
+                label="deposits a good member pays"
                 tone="refund"
-                note="The deposit is an onboarding cost, not a per-message tax."
+                note="The deposit is an onboarding cost, not a per-message tax. It comes back only once, because it is only ever charged once."
               />
             </div>
 
