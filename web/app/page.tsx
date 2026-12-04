@@ -53,12 +53,10 @@ export default function Home() {
 
             <Reveal delay={1}>
               <p
+                className="display"
                 style={{
                   fontSize: "var(--t-xl)",
-                  lineHeight: 1.18,
-                  letterSpacing: "-0.025em",
-                  fontWeight: 700,
-                  maxWidth: "26ch",
+                  maxWidth: "24ch",
                   marginBottom: "var(--s-5)",
                 }}
               >

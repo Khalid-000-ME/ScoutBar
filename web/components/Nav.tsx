@@ -1,126 +1,140 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BRAND } from "@pail/shared";
 
+/**
+ * The navigation bar.
+ *
+ * Three behaviours, and each one earns its place on a page that gets scrolled
+ * through while someone talks over it:
+ *
+ *   - It hides when you scroll down and comes back the moment you scroll up.
+ *     During a demo the bar is in the way of the thing being presented; the
+ *     instant you reach for it, it is there.
+ *   - It is transparent over the hero and solid once you have left it, so the
+ *     ASCII field opens the page without a slab across the top of it.
+ *   - The link for the section you are actually in underlines itself, the rule
+ *     growing from the left rather than fading in. On a page narrated by
+ *     scrolling, that underline is the only thing telling a viewer where in the
+ *     argument they are.
+ *
+ * The bar is a three-column grid - brand, links, actions - so the links sit
+ * optically centred regardless of how wide the brand or the actions get. A flex
+ * row with space-between would drift as soon as one side changed.
+ */
+
 const LINKS = [
-  { href: "#core", label: "How it works" },
-  { href: "#priorart", label: "Prior art" },
-  { href: "#proof", label: "Proof" },
-  { href: "/ledger", label: "Ledger" },
-  { href: BRAND.repo, label: "GitHub", external: true },
+  { href: "#core", label: "How it works", id: "core" },
+  { href: "#priorart", label: "Prior art", id: "priorart" },
+  { href: "#proof", label: "Proof", id: "proof" },
+  { href: "/ledger", label: "Ledger", id: null },
+  { href: BRAND.repo, label: "GitHub", id: null, external: true },
 ];
 
-/**
- * The navbar.
- *
- * Over the hero there is no bar at all - no background, no border, no blur -
- * but the wordmark and links stay fully legible on top of it. The hero owns the
- * top of the screen.
- *
- * Once the hero is behind you, a bar fades in: sticky, inset from the edges with
- * a gap above, so it floats as its own element rather than being glued to the
- * viewport. Softly rounded, never a capsule.
- */
 export function Nav() {
+  const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState<string | null>(null);
+  const lastY = useRef(0);
 
   useEffect(() => {
-    // A threshold on the hero's own height rather than a fixed pixel value, so
-    // the handover happens at the same moment on a laptop and a phone.
-    const onScroll = () => setScrolled(window.scrollY > window.innerHeight * 0.6);
+    lastY.current = window.scrollY;
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY.current;
+
+      setScrolled(y > 24);
+
+      // A threshold on the delta, not just the direction. Without it the bar
+      // flickers on trackpad jitter and on the rubber-band at the top of the
+      // page, which is far more distracting than the bar simply staying put.
+      if (Math.abs(delta) > 6) {
+        setHidden(delta > 0 && y > window.innerHeight * 0.5);
+        lastY.current = y;
+      }
+    };
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Which beat is on screen. The band is the middle of the viewport, so a
+  // section counts as current when it is being looked at rather than when its
+  // top edge happens to have crossed zero.
+  useEffect(() => {
+    const ids = LINKS.map((link) => link.id).filter((id): id is string => Boolean(id));
+    const sections = ids
+      .map((id) => document.getElementById(id))
+      .filter((node): node is HTMLElement => Boolean(node));
+    if (sections.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(entry.target.id);
+        }
+      },
+      { rootMargin: "-45% 0px -45% 0px", threshold: 0 },
+    );
+
+    for (const section of sections) observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <header
-      style={{
-        position: "fixed",
-        inset: "0 0 auto 0",
-        zIndex: 50,
-        display: "flex",
-        justifyContent: "center",
-        paddingTop: scrolled ? "12px" : "26px",
-        transition: "padding-top 0.3s var(--ease)",
-        pointerEvents: "none",
-      }}
-    >
-      <nav
-        style={{
-          width: "min(1120px, calc(100% - 2.5rem))",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "var(--s-5)",
-          padding: scrolled ? "10px 16px" : "10px 2px",
-          borderRadius: "var(--r-lg)",
-          border: `1px solid ${scrolled ? "var(--line)" : "transparent"}`,
-          background: scrolled ? "rgba(11, 11, 13, 0.72)" : "transparent",
-          backdropFilter: scrolled ? "blur(18px)" : "none",
-          WebkitBackdropFilter: scrolled ? "blur(18px)" : "none",
-          boxShadow: scrolled ? "0 8px 30px rgba(0, 0, 0, 0.35)" : "none",
-          transition: "all 0.3s var(--ease)",
-          pointerEvents: "auto",
-        }}
-      >
-        <a
-          href="/"
-          style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}
-          aria-label={`${BRAND.name} home`}
-        >
+    <header className={`nav${hidden ? " nav--hidden" : ""}${scrolled ? " nav--scrolled" : ""}`}>
+      <div className="nav__bar">
+        <a className="nav__brand" href="/" aria-label={`${BRAND.name}, home`}>
           <Mark />
-          <span className="hero-face" style={{ fontSize: "1.1rem", letterSpacing: "0.01em" }}>
+          <span className="hero-face" style={{ fontSize: "1.0625rem" }}>
             {BRAND.name}
           </span>
         </a>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--s-5)" }}>
-          <ul
-            style={{
-              display: "none",
-              gap: "var(--s-5)",
-              listStyle: "none",
-              margin: 0,
-              padding: 0,
-              fontSize: "var(--t-sm)",
-            }}
-            className="nav-links"
-          >
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  target={link.external ? "_blank" : undefined}
-                  rel={link.external ? "noreferrer" : undefined}
-                  style={{ color: "var(--text-dim)" }}
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <nav className="nav__links" aria-label="Sections">
+          {LINKS.map((link) => (
+            <a
+              key={link.href}
+              className={`nav__link${active && link.id === active ? " nav__link--active" : ""}`}
+              href={link.href}
+              target={link.external ? "_blank" : undefined}
+              rel={link.external ? "noreferrer" : undefined}
+              aria-current={active && link.id === active ? "true" : undefined}
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
 
-        <style>{`
-          @media (min-width: 860px) {
-            .nav-links { display: flex !important; }
-          }
-        `}</style>
-      </nav>
+        <div className="nav__actions">
+          <a className="btn" href="#try">
+            Try it
+          </a>
+        </div>
+      </div>
     </header>
   );
 }
 
+/** The bucket, drawn on the same pixel grid as the wordmark. */
 function Mark() {
   return (
-    <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <g stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-        <path d="M9 9V7.5A7 7 0 0 1 23 7.5V9" strokeDasharray="5.5 7" />
-        <path d="M5 11h22l-2.5 15.5a1.5 1.5 0 0 1-1.5 1.25H9a1.5 1.5 0 0 1-1.5-1.25Z" />
-      </g>
-      <circle cx="16" cy="19.5" r="3.75" fill="currentColor" />
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 9h14l-1.4 10.2a1 1 0 0 1-1 .8H7.4a1 1 0 0 1-1-.8L5 9Z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M8.5 9V6.5a3.5 3.5 0 0 1 7 0"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
