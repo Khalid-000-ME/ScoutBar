@@ -1,0 +1,35 @@
+# deps
+node_modules/
+.pnp.*
+
+# builds
+dist/
+build/
+.next/
+out/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+contracts/lib/
+
+# env + secrets
+.env
+.env.*
+!.env.example
+
+# local state
+*.sqlite
+*.sqlite-journal
+data/
+deployed-addresses.json
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# planning + strategy material, not part of the project
+PRD-*.md
+notes/
+scratch/

@@ -1,0 +1,26 @@
+{
+  "name": "pail",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Telegram agents stake to message you. If it's spam, you get paid.",
+  "workspaces": [
+    "packages/shared",
+    "agent",
+    "bot",
+    "web",
+    "ens"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:bot": "npm run dev -w @pail/bot",
+    "dev:web": "npm run dev -w @pail/web",
+    "contracts:test": "forge test -vvv --root contracts",
+    "contracts:deploy:testnet": "forge script script/Deploy.s.sol:Deploy --root contracts --rpc-url $HEDERA_TESTNET_RPC --broadcast"
+  }
+}
