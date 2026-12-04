@@ -39,6 +39,15 @@ export interface BotConfig {
   judgeName: string;
 
   hbarUsdPrice: number;
+  /**
+   * Share of a cleared member's post-probation messages that get read, 0 to 1.
+   *
+   * Audits earn nothing, so this is the dial between "a cleared account is an
+   * unlimited licence to shill" at 0 and "every message in the group is paid for
+   * by the agent" at 1. The default reads roughly one post in six, which is
+   * frequent enough that a shiller cannot tell which message is being watched.
+   */
+  auditRate: number;
 }
 
 class ConfigError extends Error {}
@@ -77,6 +86,11 @@ function hex32(name: string): `0x${string}` {
   if (!/^0x[0-9a-fA-F]{64}$/.test(value)) throw new ConfigError(`${name} is not a 32-byte hex value.`);
   return value as `0x${string}`;
 }
+
+const clamp01 = (value: number): number => {
+  if (!Number.isFinite(value)) throw new Error("AUDIT_RATE must be a number between 0 and 1");
+  return Math.min(1, Math.max(0, value));
+};
 
 export function loadConfig(): BotConfig {
   const network = (optional("HEDERA_NETWORK") ?? "testnet") as "testnet" | "mainnet";
@@ -120,5 +134,6 @@ export function loadConfig(): BotConfig {
     judgeName: optional("JUDGE_ENS_NAME") ?? "gate.demo.pail.eth",
 
     hbarUsdPrice: Number(optional("HBAR_USD_PRICE") ?? "0.28"),
+    auditRate: clamp01(Number(optional("AUDIT_RATE") ?? "0.15")),
   };
 }

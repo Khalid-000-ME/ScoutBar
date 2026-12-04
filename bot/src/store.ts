@@ -6,9 +6,9 @@ import type { LedgerStore } from "@pail/agent";
  * Local state.
  *
  * One thing in here is sensitive and shapes the whole schema: the mapping from a
- * Telegram user id to a wallet address. That mapping is what makes "paid once,
- * free forever" possible - the bot has to recognise a cleared member when they
- * post again - and it is exactly what must never be published. The verdict log
+ * Telegram user id to a wallet address. That mapping is what lets the bot
+ * recognise a cleared member when they post again, and it is exactly what must
+ * never be published. The verdict log
  * on HCS carries the body hash and the outcome; this table carries the identity;
  * nothing joins the two in public.
  *
@@ -61,6 +61,8 @@ CREATE TABLE IF NOT EXISTS memberships (
   first_post_text       TEXT,
   wallet_addr           TEXT,
   cleared_at            TEXT,
+  posts_since_cleared   INTEGER NOT NULL DEFAULT 0,
+  strikes               INTEGER NOT NULL DEFAULT 0,
   updated_at            TEXT    NOT NULL,
   PRIMARY KEY (chat_id, tg_user_id)
 );
@@ -129,6 +131,30 @@ export class SqliteStore implements Store {
     this.db.exec("PRAGMA journal_mode = WAL;");
     this.db.exec("PRAGMA foreign_keys = ON;");
     this.db.exec(SCHEMA);
+    this.migrate();
+  }
+
+  /**
+   * Columns added after the first databases were created.
+   *
+   * `CREATE TABLE IF NOT EXISTS` will not add a column to a table that already
+   * exists, so a database from before probation would read `posts_since_cleared`
+   * as undefined and silently treat every cleared member as if they had never
+   * posted. Adding the column explicitly, and ignoring the duplicate-column
+   * error, is the whole migration.
+   */
+  private migrate(): void {
+    const additions = [
+      "ALTER TABLE memberships ADD COLUMN posts_since_cleared INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE memberships ADD COLUMN strikes INTEGER NOT NULL DEFAULT 0",
+    ];
+    for (const statement of additions) {
+      try {
+        this.db.exec(statement);
+      } catch {
+        // Already present. SQLite has no ADD COLUMN IF NOT EXISTS.
+      }
+    }
   }
 
   // ---------------------------------------------------------------- groups //
@@ -213,6 +239,8 @@ export class SqliteStore implements Store {
       firstPostText: nstr(row.first_post_text),
       walletAddr: nstr(row.wallet_addr) as `0x${string}` | null,
       clearedAt: nstr(row.cleared_at),
+      postsSinceCleared: num(row.posts_since_cleared),
+      strikes: num(row.strikes),
       updatedAt: str(row.updated_at),
     };
   }
@@ -222,8 +250,8 @@ export class SqliteStore implements Store {
       .prepare(
         `INSERT INTO memberships (chat_id, tg_user_id, state, escrow_id, message_id,
                                   first_post_message_id, first_post_text, wallet_addr,
-                                  cleared_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                  cleared_at, posts_since_cleared, strikes, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(chat_id, tg_user_id) DO UPDATE SET
            state = excluded.state,
            escrow_id = excluded.escrow_id,
@@ -232,6 +260,8 @@ export class SqliteStore implements Store {
            first_post_text = excluded.first_post_text,
            wallet_addr = excluded.wallet_addr,
            cleared_at = excluded.cleared_at,
+           posts_since_cleared = excluded.posts_since_cleared,
+           strikes = excluded.strikes,
            updated_at = excluded.updated_at`,
       )
       .run(
@@ -244,6 +274,8 @@ export class SqliteStore implements Store {
         membership.firstPostText,
         membership.walletAddr,
         membership.clearedAt,
+        membership.postsSinceCleared,
+        membership.strikes,
         membership.updatedAt,
       );
   }

@@ -64,7 +64,7 @@ export const hcsVerdictSchema = z.object({
 export type HcsVerdict = z.infer<typeof hcsVerdictSchema>;
 
 export const LEDGER_REVENUE = ["forfeit", "appeal_fee"] as const;
-export const LEDGER_COST = ["inference", "hcs_submit", "gas", "ens_write"] as const;
+export const LEDGER_COST = ["inference", "audit", "hcs_submit", "gas", "ens_write"] as const;
 
 export const hcsLedgerSchema = z.discriminatedUnion("kind", [
   z.object({

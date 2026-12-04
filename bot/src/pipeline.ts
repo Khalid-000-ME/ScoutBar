@@ -44,8 +44,10 @@ import type { Store } from "./store.js";
  */
 
 export interface ChatActions {
-  /** Grant full permissions. The member is cleared and never pays again. */
+  /** Grant full permissions. The member posts freely from here on. */
   admit(chatId: number, tgUserId: number): Promise<void>;
+  /** Take those permissions back. Used when an audit withdraws a clearance. */
+  revoke(chatId: number, tgUserId: number): Promise<void>;
   /** Put the held post back, attributed to its author. */
   restorePost(chatId: number, tgUserId: number, text: string): Promise<void>;
   /** Remove a member outright. Reserved for deception. */
@@ -245,6 +247,8 @@ export async function processStakedMessage(
       firstPostText: null,
       walletAddr: message.senderAddr,
       clearedAt: new Date().toISOString(),
+      postsSinceCleared: 0,
+      strikes: 0,
       updatedAt: new Date().toISOString(),
     });
 
@@ -255,7 +259,7 @@ export async function processStakedMessage(
         "",
         outcome.reasonText,
         "",
-        "You are a member of this group now, and you will never pay to post in it again.",
+        "You are a member of this group now and you post without waiting. Keep writing like that and it stays that way.",
         explorer,
       ].join("\n"),
     );
@@ -272,6 +276,8 @@ export async function processStakedMessage(
       firstPostText: null,
       walletAddr: message.senderAddr,
       clearedAt: null,
+      postsSinceCleared: 0,
+      strikes: 0,
       updatedAt: new Date().toISOString(),
     });
 

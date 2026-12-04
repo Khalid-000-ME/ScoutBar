@@ -13,7 +13,7 @@ export const BRAND = {
   /** Two or three plain sentences. No pitch voice. */
   what: [
     "Pail puts a small refundable deposit in front of a stranger's first message in a Telegram group.",
-    "An agent reads what they actually wrote and judges it afterwards: genuine messages are refunded in full and the sender never pays again, while shills and copy-paste forfeit to the group treasury.",
+    "An agent reads what they actually wrote and judges it afterwards: genuine messages are refunded in full and the sender posts freely from then on, while shills and copy-paste forfeit to the group treasury.",
     "Deposits are held in USDC on Hedera, every verdict is written to Hedera Consensus Service, and the price of reaching someone is published as ENS records.",
   ].join(" "),
 

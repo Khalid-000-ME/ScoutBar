@@ -41,7 +41,7 @@ describe("sealBody / openBody", () => {
   it("refuses to decrypt a tampered ciphertext rather than returning garbage", () => {
     const sealed = sealBody("original message", KEY);
     const raw = Buffer.from(sealed.ciphertext, "base64");
-    raw[raw.length - 1] ^= 0xff;
+    raw[raw.length - 1] = (raw[raw.length - 1] ?? 0) ^ 0xff;
     assert.throws(() => openBody(raw.toString("base64"), KEY));
   });
 

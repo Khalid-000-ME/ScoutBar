@@ -95,6 +95,8 @@ describe("membership lifecycle", () => {
     firstPostText: null,
     walletAddr: null,
     clearedAt: null,
+    postsSinceCleared: 0,
+    strikes: 0,
   };
 
   it("has no record for a stranger", async () => {

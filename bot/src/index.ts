@@ -12,3 +12,4 @@ export {
 } from "./initdata.js";
 export { processStakedMessage, type ChatActions, type PipelineDeps, type PipelineResult } from "./pipeline.js";
 export { NO_PERMISSIONS, MEMBER_PERMISSIONS } from "./handlers/join.js";
+export * from "./audit.js";

@@ -86,9 +86,17 @@ export type MembershipState = "restricted" | "staked_pending" | "member" | "bann
  * A member's standing in one group.
  *
  * The wallet is the identity that pays; the Telegram id is the identity that
- * posts. The mapping between them is what makes "paid once, free forever"
- * possible, and it is also why the mapping never leaves this table: HCS carries
- * the body hash and the verdict, never the Telegram user id.
+ * posts. The mapping between them is what lets the gate recognise a cleared
+ * member on their next post, and it is also why the mapping never leaves this
+ * table: HCS carries the body hash and the verdict, never the Telegram user id.
+ *
+ * Clearance is not a permanent amnesty. One good question costs $0.50 and would
+ * otherwise buy an unlimited licence to shill, so `postsSinceCleared` and
+ * `strikes` keep the account open: a cleared member's later posts are still
+ * read, and a pattern of junk sends them back to `restricted`, where the next
+ * post needs a fresh deposit. The money is never clawed back - a refund that has
+ * settled is final - so the only thing a later judgment can take away is the
+ * free pass.
  */
 export interface Membership {
   chatId: number;
@@ -101,6 +109,10 @@ export interface Membership {
   firstPostText: string | null;
   walletAddr: `0x${string}` | null;
   clearedAt: string | null;
+  /** Posts made since clearing. Drives probation: the early ones are all read. */
+  postsSinceCleared: number;
+  /** Forfeit-worthy judgments since clearing. At STRIKE_LIMIT the gate returns. */
+  strikes: number;
   updatedAt: string;
 }
 

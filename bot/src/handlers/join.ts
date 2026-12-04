@@ -72,7 +72,7 @@ export function registerJoinHandler(bot: Bot, store: Store, config: BotConfig): 
 
     const existing = await store.getMembership(chatId, user.id);
 
-    // Paid once, free forever. This is the line that makes Pail an onboarding
+    // Cleared once, posting freely. This is the line that makes Pail an onboarding
     // cost rather than a toll, so a returning cleared member is never gated
     // again - not even after they leave and rejoin.
     if (existing?.state === "member" && group.firstMessageOnly) {
@@ -103,6 +103,8 @@ export function registerJoinHandler(bot: Bot, store: Store, config: BotConfig): 
       firstPostText: null,
       walletAddr: existing?.walletAddr ?? null,
       clearedAt: null,
+      postsSinceCleared: 0,
+      strikes: 0,
       updatedAt: new Date().toISOString(),
     });
 
@@ -117,7 +119,7 @@ export function registerJoinHandler(bot: Bot, store: Store, config: BotConfig): 
       "",
       `Your first message there needs a ${stake} deposit. An agent reads what you wrote and judges it afterwards.`,
       "",
-      "Write something real and you get every cent back, and you never pay to post in this group again. Shill or paste a template and it goes to the group.",
+      "Write something real and you get every cent back, and you post without waiting from then on. Shill or paste a template and it goes to the group.",
       "",
       group.rules ? `The group's rules, which the agent is held to as well:\n${group.rules}` : "",
     ]

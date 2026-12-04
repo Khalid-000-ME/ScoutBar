@@ -4,7 +4,7 @@ import type { Ledger, PolicyResolver, SelfRegulator } from "@pail/agent";
 import type { BotConfig } from "./config.js";
 import type { Store } from "./store.js";
 import { registerJoinHandler } from "./handlers/join.js";
-import { admitMember, registerPostHandler, restorePost, type PostQueue } from "./handlers/post.js";
+import { admitMember, registerPostHandler, restorePost, revokeMember, type PostQueue } from "./handlers/post.js";
 import { registerAdminHandlers, type AdminDeps } from "./handlers/admin.js";
 import { registerAppealHandler, type AppealDeps } from "./handlers/appeal.js";
 import type { ChatActions } from "./pipeline.js";
@@ -46,7 +46,7 @@ export function buildBot(deps: BuildBotDeps): Bot {
         [
           "Pail gates the first message in a Telegram group with a refundable deposit.",
           "",
-          "An agent reads what you actually wrote. Genuine, and you get every cent back and never pay again. Shill, and it goes to the group.",
+          "An agent reads what you actually wrote. Genuine, and you get every cent back and post freely from then on. Shill, and it goes to the group.",
           "",
           "Join a gated group and I will send you the link to stake.",
         ].join("\n"),
@@ -112,6 +112,12 @@ export function chatActions(bot: Bot, store: Store): ChatActions {
       await admitMember(bot, chatId, tgUserId);
     },
 
+    async revoke(chatId, tgUserId) {
+      await revokeMember(bot, chatId, tgUserId).catch((error: unknown) => {
+        console.error(`[chat] could not revoke ${tgUserId} in ${chatId}:`, error);
+      });
+    },
+
     async restorePost(chatId, tgUserId, text) {
       const member = await bot.api.getChatMember(chatId, tgUserId).catch(() => null);
       const displayName = member?.user.first_name ?? "A new member";
@@ -152,6 +158,8 @@ export async function markStaked(
     firstPostText: existing?.firstPostText ?? null,
     walletAddr: input.walletAddr,
     clearedAt: null,
+    postsSinceCleared: 0,
+    strikes: 0,
     updatedAt: new Date().toISOString(),
   });
 }

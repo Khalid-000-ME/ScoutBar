@@ -1,4 +1,4 @@
-import { fromMinor, type HcsLedgerEntry, type LedgerRow } from "@pail/shared";
+import { LEDGER_COST, fromMinor, type HcsLedgerEntry, type LedgerRow } from "@pail/shared";
 import type { HcsWriter } from "./hcs.js";
 
 /**
@@ -14,7 +14,15 @@ import type { HcsWriter } from "./hcs.js";
  */
 
 export type RevenueCategory = "forfeit" | "appeal_fee";
-export type CostCategory = "inference" | "hcs_submit" | "gas" | "ens_write";
+/**
+ * Derived from the published schema, not restated, so the type the code uses and
+ * the enum the HCS log validates against cannot drift apart.
+ *
+ * `audit` is inference the agent is never paid for: reading a cleared member's
+ * later posts. It is a separate category precisely so it cannot hide inside
+ * `inference` and flatter the margin.
+ */
+export type CostCategory = (typeof LEDGER_COST)[number];
 
 export interface LedgerStore {
   append(row: LedgerRow): Promise<void>;

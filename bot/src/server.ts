@@ -13,6 +13,7 @@ import {
 import { loadConfig } from "./config.js";
 import { SqliteStore } from "./store.js";
 import { buildBot, chatActions, markStaked } from "./bot.js";
+import { auditMemberPost } from "./audit.js";
 import { processStakedMessage, type PipelineDeps } from "./pipeline.js";
 import { sealBody } from "./crypto.js";
 import { verifyInitData, verifyWebhookSecret } from "./initdata.js";
@@ -83,7 +84,10 @@ const relayer = new SettlementRelayer({
 class SerialQueue implements PostQueue {
   private chain: Promise<void> = Promise.resolve();
 
-  constructor(private readonly run: (input: QueueItem) => Promise<void>) {}
+  constructor(
+    private readonly run: (input: QueueItem) => Promise<void>,
+    private readonly runAudit: (input: AuditItem) => Promise<void>,
+  ) {}
 
   async enqueue(input: QueueItem): Promise<void> {
     this.chain = this.chain.then(() =>
@@ -93,6 +97,23 @@ class SerialQueue implements PostQueue {
     );
     return this.chain;
   }
+
+  /**
+   * Audits join the same queue, behind the staked messages.
+   *
+   * They share the relayer only indirectly - an audit never settles anything -
+   * but they do share the Telegram rate limit, and a staked sender is waiting on
+   * their money while an audited member is not. Last in line is the right place
+   * for work nobody is blocked on. The returned promise is not awaited by the
+   * caller, so a failure is logged here rather than thrown into the chat.
+   */
+  async enqueueAudit(input: AuditItem): Promise<void> {
+    this.chain = this.chain.then(() =>
+      this.runAudit(input).catch((error: unknown) => {
+        console.error("[queue] audit failed:", error);
+      }),
+    );
+  }
 }
 
 interface QueueItem {
@@ -100,6 +121,10 @@ interface QueueItem {
   tgUserId: number;
   text: string;
   messageId: number;
+}
+
+interface AuditItem extends QueueItem {
+  senderLabel: string;
 }
 
 const queue = new SerialQueue(async (item) => {
@@ -118,6 +143,36 @@ const queue = new SerialQueue(async (item) => {
   const message = { ...stored, bodyCiphertext: sealed.ciphertext, bodyHash: sealed.bodyHash };
 
   await processStakedMessage(pipelineDeps, { message, group, tgUserId: item.tgUserId });
+},
+async (item) => {
+  const group = await store.getGroup(item.chatId);
+  if (!group) return;
+
+  const membership = await store.getMembership(item.chatId, item.tgUserId);
+  if (membership?.state !== "member") return;
+
+  const result = await auditMemberPost(
+    {
+      store,
+      ledger,
+      regulator,
+      chat: pipelineDeps.chat,
+      auditRate: config.auditRate,
+    },
+    {
+      membership,
+      group,
+      text: item.text,
+      senderLabel: item.senderLabel,
+      messageId: item.messageId,
+    },
+  );
+
+  // Withdrawing a clearance has to touch Telegram too, or the member keeps the
+  // permissions they were just told they had lost.
+  if (result.action === "revoked") {
+    await pipelineDeps.chat.revoke(item.chatId, item.tgUserId);
+  }
 });
 
 const bot = buildBot({
