@@ -11,6 +11,12 @@ import { useInView } from "./Reveal";
  * money either comes back in full or goes to the group. Everything else on the
  * site is detail around this.
  *
+ * It is drawn as a schematic rather than as three cards. Sharp boxes on a ruled
+ * grid, mono labels, and the connectors set as literal runs of box-drawing
+ * characters that colour and reverse with the money. A card with a soft corner
+ * and a drop shadow says "interface"; this says "diagram", and a diagram is what
+ * someone is trying to read when they stop at this part of the page.
+ *
  * Two deliberate choices for narrating it on camera:
  *
  *   - It advances on a timer only while it is on screen, so it starts at step
@@ -53,169 +59,138 @@ export function CoreLoop() {
     if (!inView) setStep(0);
   }, [inView]);
 
-  const replay = useCallback(
-    (next: Branch) => {
-      setBranch(next);
-      setStep(0);
-      setPaused(false);
-    },
-    [],
-  );
+  const replay = useCallback((next: Branch) => {
+    setBranch(next);
+    setStep(0);
+    setPaused(false);
+  }, []);
 
   const refunded = branch === "genuine";
   const outcome = step >= 4;
 
   return (
-    <div ref={ref} style={{ display: "grid", gap: "var(--s-6)" }}>
-      {/* --------------------------------------------------------- stage -- */}
-      <div
-        style={{
-          position: "relative",
-          border: "1px solid var(--line)",
-          borderRadius: "var(--r-lg)",
-          background: "var(--ink-850)",
-          padding: "clamp(16px, 4vw, 36px)",
-          overflow: "hidden",
-        }}
-      >
-        <Track step={step} branch={branch} />
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(0, 0.85fr) auto minmax(0, 1.5fr) auto minmax(0, 0.85fr)",
-            alignItems: "center",
-            gap: "clamp(6px, 1.4vw, 16px)",
-          }}
-          className="loop-stage"
-        >
-          {/* the sender */}
-          <Node
-            title="Stranger"
-            sub={step === 0 ? "muted" : step >= 4 && refunded ? "cleared for good" : "staked"}
-            active={step <= 2}
-            tone={step >= 4 ? (refunded ? "refund" : "neutral") : "neutral"}
+    <div ref={ref} className="loop">
+      {/* ------------------------------------------------------- ticker -- */}
+      {/*
+        The five steps as ticks, the current one inverted. Same device as the
+        rail down the side of the page, for the same reason: it says how long
+        this is and how far through it you are, which matters most to someone
+        who joined the recording halfway.
+      */}
+      <div className="loop__ticker">
+        {STEPS.map((item, index) => (
+          <button
+            key={item.label}
+            type="button"
+            className={`loop__tick${index === step ? " loop__tick--active" : ""}${
+              index < step ? " loop__tick--done" : ""
+            }`}
+            onClick={() => {
+              setStep(index as Step);
+              setPaused(true);
+            }}
+            aria-current={index === step ? "step" : undefined}
           >
-            <Coin
-              state={
-                step === 0
-                  ? "hidden"
-                  : step >= 4 && refunded
-                    ? "returned"
-                    : step >= 1
-                      ? "spent"
-                      : "hidden"
-              }
-            />
-          </Node>
-
-          {/* the deposit going in - and, on a refund, coming back */}
-          <Connector
-            lit={step >= 1}
-            tone={outcome && refunded ? "refund" : "accent"}
-            reverse={outcome && refunded}
-          />
-
-          {/* the message, and the agent reading it */}
-          <div style={{ display: "grid", gap: "var(--s-3)", justifyItems: "center", minWidth: 0, alignContent: "center" }}>
-            <MessageCard step={step} branch={branch} />
-            <Judge reading={step === 3} decided={outcome} refunded={refunded} />
-          </div>
-
-          {/* what reaches the group: the post on a refund, the money on a forfeit */}
-          <Connector
-            lit={outcome}
-            tone={outcome && !refunded ? "forfeit" : "accent"}
-          />
-
-          {/* the group, and its treasury */}
-          <Node
-            title="The group"
-            sub={outcome ? (refunded ? "post appears" : "post never appears") : "waiting"}
-            active={outcome}
-            tone={outcome ? (refunded ? "refund" : "forfeit") : "neutral"}
-            alignEnd
-          >
-            <Coin state={outcome && !refunded ? "collected" : "hidden"} tone="forfeit" />
-          </Node>
-        </div>
-
-        {/* ------------------------------------------------------ outcome -- */}
-        <div
-          style={{
-            marginTop: "var(--s-5)",
-            paddingTop: "var(--s-4)",
-            borderTop: "1px solid var(--line)",
-            minHeight: 68,
-            display: "flex",
-            alignItems: "center",
-            gap: "var(--s-4)",
-            opacity: outcome ? 1 : 0.35,
-            transition: "opacity 0.4s var(--ease)",
-          }}
-        >
-          {outcome ? (
-            <>
-              <span className={refunded ? "pill pill--refund" : "pill pill--forfeit"}>
-                {refunded ? "Refunded in full" : "Forfeited to the group"}
-              </span>
-              <p style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", margin: 0 }}>
-                {refunded
-                  ? "Every cent back, and they never pay to post here again."
-                  : "The group keeps the deposit. The agent that judged it cannot touch that money."}
-              </p>
-            </>
-          ) : (
-            <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", margin: 0 }}>
-              {STEPS[step]?.caption}
-            </p>
-          )}
-        </div>
+            <span className="loop__tick-num">{String(index + 1).padStart(2, "0")}</span>
+            <span className="loop__tick-label">{item.label}</span>
+          </button>
+        ))}
       </div>
 
-      {/* ------------------------------------------------------- controls -- */}
+      {/* -------------------------------------------------------- stage -- */}
+      <div className="loop__stage">
+        <Node
+          title="Stranger"
+          sub={step === 0 ? "muted" : outcome && refunded ? "cleared for good" : "staked"}
+          tone={outcome ? (refunded ? "refund" : "neutral") : "neutral"}
+          amount={
+            step === 0
+              ? null
+              : outcome && refunded
+                ? { value: "+0.50", tone: "refund" }
+                : { value: "−0.50", tone: "accent" }
+          }
+        />
+
+        {/* The deposit going in - and, on a refund, coming back. */}
+        <Wire lit={step >= 1} tone={outcome && refunded ? "refund" : "accent"} reverse={outcome && refunded} />
+
+        <div className="loop__middle">
+          <MessageCard step={step} branch={branch} />
+          <Judge reading={step === 3} decided={outcome} refunded={refunded} />
+        </div>
+
+        {/* What reaches the group: the post on a refund, the money on a forfeit. */}
+        <Wire lit={outcome} tone={outcome && !refunded ? "forfeit" : "accent"} />
+
+        <Node
+          title="The group"
+          sub={outcome ? (refunded ? "post appears" : "post never appears") : "waiting"}
+          tone={outcome ? (refunded ? "refund" : "forfeit") : "neutral"}
+          amount={outcome && !refunded ? { value: "+0.50", tone: "forfeit" } : null}
+          alignEnd
+        />
+      </div>
+
+      {/* ------------------------------------------------------ outcome -- */}
+      {/*
+        The resolved frame inverts the whole strip. It is the frame the pitch
+        spends longest on and the one that has to survive a projector, so it is
+        the single strongest statement the page's palette can make rather than
+        a tinted badge.
+      */}
       <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: "var(--s-3)",
-          justifyContent: "space-between",
-        }}
+        className={`loop__outcome${outcome ? " loop__outcome--settled" : ""}${
+          outcome && !refunded ? " loop__outcome--forfeit" : ""
+        }`}
+        aria-live="polite"
       >
-        <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap" }}>
+        {outcome ? (
+          <>
+            <span className="loop__verdict-word">
+              {refunded ? "Refunded in full" : "Forfeited to the group"}
+            </span>
+            <p className="loop__outcome-note">
+              {refunded
+                ? "Every cent back, and they never pay to post here again."
+                : "The group keeps the deposit. The agent that judged it cannot touch that money."}
+            </p>
+          </>
+        ) : (
+          <p className="loop__caption mono">{STEPS[step]?.caption}</p>
+        )}
+      </div>
+
+      {/* ----------------------------------------------------- controls -- */}
+      <div className="loop__controls">
+        <div className="loop__branches">
+          <span className="loop__controls-label mono">Branch</span>
           <button
             type="button"
-            className={`btn ${refunded ? "" : "btn--ghost"}`}
+            className={`loop__branch${refunded ? " loop__branch--on" : ""}`}
             onClick={() => replay("genuine")}
-            style={{ fontSize: "var(--t-xs)", padding: "0.55rem 0.95rem" }}
+            aria-pressed={refunded}
           >
             They meant it
           </button>
           <button
             type="button"
-            className={`btn ${!refunded ? "" : "btn--ghost"}`}
+            className={`loop__branch${!refunded ? " loop__branch--on" : ""}`}
             onClick={() => replay("spam")}
-            style={{ fontSize: "var(--t-xs)", padding: "0.55rem 0.95rem" }}
+            aria-pressed={!refunded}
           >
             They were working a script
           </button>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--s-3)" }}>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => setPaused((value) => !value)}
-            style={{ fontSize: "var(--t-xs)", padding: "0.55rem 0.95rem" }}
-            aria-pressed={paused}
-          >
-            {paused ? "Resume" : "Hold"}
-          </button>
-          <span className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
-            {Math.min(step + 1, 5)}/5 {STEPS[step]?.label}
-          </span>
-        </div>
+        <button
+          type="button"
+          className="loop__branch"
+          onClick={() => setPaused((value) => !value)}
+          aria-pressed={paused}
+        >
+          {paused ? "Resume" : "Hold"}
+        </button>
       </div>
     </div>
   );
@@ -224,16 +199,16 @@ export function CoreLoop() {
 /* ------------------------------------------------------------------ parts - */
 
 /**
- * The line between two nodes.
+ * The line between two boxes, set as characters rather than drawn.
  *
- * It is not decoration: it is the direction the money is moving. Dim grey means
- * nothing has happened on this leg yet. Lit in the accent means the deposit is
- * on its way forward. Lit green and pointing back at the sender means the
- * refund. Lit red and pointing on at the group means the forfeit. The arrowhead
- * flips, so the one frame the pitch spends longest on reads correctly even with
- * the sound off.
+ * It is not decoration: it is the direction the money is moving. Dim means
+ * nothing has happened on this leg yet. The accent means the deposit is on its
+ * way forward. Green and pointing back at the sender is the refund; red and
+ * pointing on at the group is the forfeit. The arrowhead moves to the other end
+ * of the run, so the frame the pitch spends longest on reads correctly with the
+ * sound off and in a screenshot.
  */
-function Connector({
+function Wire({
   lit,
   tone,
   reverse = false,
@@ -242,156 +217,47 @@ function Connector({
   tone: "accent" | "refund" | "forfeit";
   reverse?: boolean;
 }) {
-  const colour = lit ? `var(--${tone})` : "var(--line)";
+  const run = "────";
   return (
-    <div
+    <span
       aria-hidden="true"
-      className="loop-link"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: "clamp(16px, 3.2vw, 46px)",
-        color: colour,
-        transition: "color 0.4s var(--ease)",
-        transform: reverse ? "scaleX(-1)" : "none",
-      }}
+      className={`loop__wire${lit ? " loop__wire--lit" : ""}`}
+      style={{ color: lit ? `var(--${tone})` : "var(--line-strong)" }}
     >
-      <div
-        style={{
-          flex: 1,
-          height: 1,
-          background: "currentColor",
-          opacity: lit ? 1 : 0.55,
-          transition: "opacity 0.4s var(--ease)",
-        }}
-      />
-      <svg width="7" height="10" viewBox="0 0 7 10" fill="none" style={{ flexShrink: 0 }}>
-        <path d="M1 1l4.5 4-4.5 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-      </svg>
-    </div>
-  );
-}
-
-function Track({ step, branch }: { step: Step; branch: Branch }) {
-  const pct = (step / 4) * 100;
-  const done = step >= 4;
-  const colour = done ? (branch === "genuine" ? "var(--refund)" : "var(--forfeit)") : "var(--accent)";
-  return (
-    <div
-      style={{
-        position: "absolute",
-        inset: "0 0 auto 0",
-        height: 2,
-        background: "var(--line)",
-      }}
-    >
-      <div
-        style={{
-          height: "100%",
-          width: `${pct}%`,
-          background: colour,
-          transition: "width 0.6s var(--ease), background 0.4s var(--ease)",
-        }}
-      />
-    </div>
+      {reverse ? `◀${run}` : `${run}▶`}
+    </span>
   );
 }
 
 function Node({
   title,
   sub,
-  active,
   tone,
-  children,
+  amount,
   alignEnd = false,
 }: {
   title: string;
   sub: string;
-  active: boolean;
   tone: "neutral" | "refund" | "forfeit";
-  children?: React.ReactNode;
+  amount: { value: string; tone: "accent" | "refund" | "forfeit" } | null;
   alignEnd?: boolean;
 }) {
-  const border =
-    tone === "refund" ? "var(--refund)" : tone === "forfeit" ? "var(--forfeit)" : "var(--line)";
   return (
     <div
-      style={{
-        display: "grid",
-        gap: "var(--s-2)",
-        justifyItems: alignEnd ? "end" : "start",
-        textAlign: alignEnd ? "right" : "left",
-        minWidth: 0,
-      }}
+      className={`loop__node${alignEnd ? " loop__node--end" : ""}${
+        tone !== "neutral" ? ` loop__node--${tone}` : ""
+      }`}
     >
-      <div
+      <span className="loop__node-title">{title}</span>
+      <span className="loop__node-sub mono">{sub}</span>
+      <span
+        className="loop__node-amount mono"
         style={{
-          border: `1px solid ${border}`,
-          borderRadius: "var(--r-md)",
-          padding: "12px 14px",
-          background: active ? "var(--ink-700)" : "var(--ink-800)",
-          transition: "all 0.4s var(--ease)",
-          width: "100%",
-          minHeight: 104,
-          display: "grid",
-          alignContent: "center",
-          gap: 3,
+          color: amount ? `var(--${amount.tone})` : undefined,
+          opacity: amount ? 1 : 0,
         }}
       >
-        <div style={{ fontSize: "var(--t-sm)", fontWeight: 600, lineHeight: 1.2 }}>{title}</div>
-        <div
-          className="mono"
-          style={{
-            fontSize: "0.6875rem",
-            color: "var(--text-faint)",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {sub}
-        </div>
-        <div style={{ marginTop: 6, minHeight: 20 }}>{children}</div>
-      </div>
-    </div>
-  );
-}
-
-function Coin({
-  state,
-  tone = "accent",
-}: {
-  state: "hidden" | "spent" | "returned" | "collected";
-  tone?: "accent" | "forfeit";
-}) {
-  const visible = state !== "hidden";
-  const colour =
-    state === "returned" ? "var(--refund)" : tone === "forfeit" ? "var(--forfeit)" : "var(--accent)";
-  return (
-    <div
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        opacity: visible ? 1 : 0,
-        transform: visible ? "none" : "scale(0.6)",
-        transition: "all 0.45s var(--ease)",
-      }}
-    >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 12,
-          height: 12,
-          borderRadius: "50%",
-          border: `2px solid ${colour}`,
-          background: state === "returned" || state === "collected" ? colour : "transparent",
-          transition: "all 0.45s var(--ease)",
-        }}
-      />
-      <span className="mono" style={{ fontSize: "var(--t-xs)", color: colour }}>
-        {state === "returned" ? "+0.50" : state === "collected" ? "+0.50" : "-0.50"}
+        {amount?.value ?? " 0.00"}
       </span>
     </div>
   );
@@ -413,45 +279,9 @@ function MessageCard({ step, branch }: { step: Step; branch: Branch }) {
       : "Great project! Really bullish on what you're building here. Our agency has grown 200+ communities - happy to share our deck.";
 
   return (
-    <div
-      style={{
-        width: "100%",
-        border: "1px solid var(--line)",
-        borderRadius: "var(--r-md)",
-        background: "var(--ink-800)",
-        padding: "12px 14px",
-        minHeight: 78,
-        position: "relative",
-        overflow: "hidden",
-        opacity: written ? 1 : 0.3,
-        transition: "opacity 0.4s var(--ease)",
-      }}
-    >
-      <p style={{ fontSize: "var(--t-xs)", lineHeight: 1.55, color: "var(--text)", margin: 0 }}>
-        {written ? text : "…"}
-      </p>
-
-      {/* the read: a single pass over the text, not a loading spinner */}
-      {step === 3 && (
-        <>
-          <div
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              inset: 0,
-              background:
-                "linear-gradient(90deg, transparent 0%, rgba(138,180,255,0.16) 50%, transparent 100%)",
-              animation: "pail-scan 1.5s var(--ease) infinite",
-            }}
-          />
-          <style>{`
-            @keyframes pail-scan {
-              0% { transform: translateX(-100%); }
-              100% { transform: translateX(100%); }
-            }
-          `}</style>
-        </>
-      )}
+    <div className={`loop__msg${step === 3 ? " loop__msg--reading" : ""}`}>
+      <span className="loop__msg-head mono">{written ? "message.txt" : "awaiting input"}</span>
+      <p className="loop__msg-body">{written ? text : "…"}</p>
     </div>
   );
 }
@@ -470,49 +300,17 @@ function Judge({
       ? "ON_TOPIC_GENUINE"
       : "MASS_TEMPLATED"
     : reading
-      ? "reading…"
-      : "idle";
-  const colour = decided
-    ? refunded
-      ? "var(--refund)"
-      : "var(--forfeit)"
-    : reading
-      ? "var(--accent)"
-      : "var(--text-faint)";
+      ? "READING"
+      : "IDLE";
+  const tone = decided ? (refunded ? "refund" : "forfeit") : reading ? "accent" : null;
 
   return (
     <div
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 8,
-        border: `1px solid ${decided || reading ? colour : "var(--line)"}`,
-        borderRadius: 999,
-        padding: "5px 12px",
-        background: "var(--ink-800)",
-        transition: "all 0.4s var(--ease)",
-      }}
+      className={`loop__judge${tone ? " loop__judge--on" : ""}${reading ? " loop__judge--reading" : ""}`}
+      style={tone ? { color: `var(--${tone})`, borderColor: `var(--${tone})` } : undefined}
     >
-      <span
-        aria-hidden="true"
-        style={{
-          width: 7,
-          height: 7,
-          borderRadius: "50%",
-          background: colour,
-          transition: "background 0.4s var(--ease)",
-          animation: reading ? "pail-pulse 1.1s ease-in-out infinite" : "none",
-        }}
-      />
-      <span className="mono" style={{ fontSize: "var(--t-xs)", color: colour }}>
-        {label}
-      </span>
-      <style>{`
-        @keyframes pail-pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.25; }
-        }
-      `}</style>
+      <span className="loop__judge-label mono">agent</span>
+      <span className="loop__judge-value mono">{label}</span>
     </div>
   );
 }

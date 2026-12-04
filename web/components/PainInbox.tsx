@@ -42,98 +42,43 @@ export function PainInbox() {
   const shown = INCOMING.slice(0, count);
 
   return (
-    <div ref={ref} style={{ display: "grid", gap: "var(--s-4)" }}>
-      <div
-        style={{
-          border: "1px solid var(--line)",
-          borderRadius: "var(--r-lg)",
-          background: "var(--ink-850)",
-          overflow: "hidden",
-        }}
-      >
-        {/* chat header, so it is immediately legible as a group */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "12px 16px",
-            borderBottom: "1px solid var(--line)",
-            background: "var(--ink-800)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span
-              aria-hidden="true"
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: "50%",
-                background: "var(--ink-600)",
-                border: "1px solid var(--line)",
-              }}
-            />
-            <div>
-              <div style={{ fontSize: "var(--t-sm)", fontWeight: 600 }}>Any crypto group</div>
-              <div className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
-                4,812 members
-              </div>
-            </div>
-          </div>
-          <span
-            className="mono"
-            style={{ fontSize: "var(--t-xs)", color: "var(--forfeit)" }}
-            aria-live="polite"
-          >
-            {count} new from strangers
-          </span>
+    <div ref={ref} className="inbox">
+      {/* The header, so it is immediately legible as a group rather than a list. */}
+      <div className="inbox__head">
+        <div className="inbox__who">
+          <span className="inbox__name">Any crypto group</span>
+          <span className="inbox__members mono">4,812 members</span>
         </div>
-
-        {/* the messages */}
-        <ul style={{ listStyle: "none", margin: 0, padding: "var(--s-3)", display: "grid", gap: 8, minHeight: 330 }}>
-          {shown.map((message, index) => (
-            <li
-              key={message.from}
-              style={{
-                display: "grid",
-                gap: 3,
-                padding: "9px 12px",
-                borderRadius: "var(--r-md)",
-                background: "var(--ink-800)",
-                border: "1px solid var(--line)",
-                animation: "pail-slide 0.42s var(--ease) both",
-                animationDelay: `${index * 0.03}s`,
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10 }}>
-                <span className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--accent)" }}>
-                  @{message.from}
-                </span>
-                <span
-                  className="mono"
-                  style={{ fontSize: "0.6875rem", color: "var(--text-faint)", whiteSpace: "nowrap" }}
-                >
-                  {message.tell}
-                </span>
-              </div>
-              <p style={{ fontSize: "var(--t-xs)", color: "var(--text-dim)", margin: 0, lineHeight: 1.5 }}>
-                {message.text}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <span className="inbox__count mono" aria-live="polite">
+          {count} new from strangers
+        </span>
       </div>
 
-      <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", margin: 0 }}>
+      {/*
+        Records, not bubbles. A chat bubble says "this is a screenshot of
+        Telegram", which invites the reader to check whether it is a real one;
+        a ruled record list says "this is the shape of the problem", which is
+        the only claim being made. Every line is a kind of message anyone who
+        runs a crypto group will recognise, and the counter counts what it is
+        showing - nothing here is presented as research.
+      */}
+      <ul className="inbox__list">
+        {shown.map((message, index) => (
+          <li
+            key={message.from}
+            className="inbox__row"
+            style={{ animationDelay: `${index * 0.03}s` }}
+          >
+            <span className="inbox__from mono">@{message.from}</span>
+            <p className="inbox__text">{message.text}</p>
+            <span className="inbox__tell mono">{message.tell}</span>
+          </li>
+        ))}
+      </ul>
+
+      <p className="inbox__foot mono">
         Every one of these is typed by a human, or by something that types like one.
       </p>
-
-      <style>{`
-        @keyframes pail-slide {
-          from { opacity: 0; transform: translateY(-8px); }
-          to { opacity: 1; transform: none; }
-        }
-      `}</style>
     </div>
   );
 }

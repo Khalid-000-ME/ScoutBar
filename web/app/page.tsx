@@ -296,56 +296,58 @@ export default function Home() {
 
         {/* --------------------------------------------------- 6. limits -- */}
         <section className="beat" id="limits">
-          <div className="shell">
+          <div className="bleed">
             {/*
               The limits, on the page rather than in the Q&A.
               A judge finds these in two minutes anyway. Finding them listed by
               us reads as rigour; finding them after a slide that implied the
               problem was solved reads as a pitch that was hiding something.
+
+              Three cells rather than a bulleted column: an admission set in the
+              same frame as every other claim on the page reads as part of the
+              argument, which it is. Indented under a rule it reads as a
+              footnote someone hoped would be skipped.
             */}
             <Reveal>
-              <p className="eyebrow">What it does not do</p>
+              <div className="split" style={{ marginBottom: "var(--s-6)" }}>
+                <div>
+                  <p className="eyebrow eyebrow--path">
+                    <span>[07]</span> What it does not do
+                  </p>
+                  <h2 className="plate plate--lg">We don&rsquo;t claim three things.</h2>
+                </div>
+                <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.7 }}>
+                  Each of these is a real edge, stated here rather than found later.
+                </p>
+              </div>
             </Reveal>
+
             <Reveal delay={1}>
-              <h2 style={{ marginBottom: "var(--s-6)", maxWidth: "22ch" }}>
-                The three things we are not claiming.
-              </h2>
-            </Reveal>
-            <Reveal delay={2}>
-              <ul
-                style={{
-                  listStyle: "none",
-                  margin: 0,
-                  padding: 0,
-                  display: "grid",
-                  gap: "var(--s-5)",
-                  maxWidth: "64ch",
-                }}
-              >
+              <div className="cells cells--3">
                 {[
                   [
-                    "It does not stop direct messages.",
+                    "Direct messages",
+                    "It does not stop them.",
                     "Someone can join, read, and DM your members privately without ever posting. Pail gates the room, not the inbox - and the fake-admin DM is the single most common Telegram scam there is.",
                   ],
                   [
-                    "It does not make the agent infallible.",
-                    "It makes the agent accountable. Every verdict is published, the refund rate is published, a forfeit can be appealed, and a judgment the agent will not make returns the deposit rather than keeping it.",
+                    "The agent",
+                    "It is not infallible.",
+                    "It is accountable instead. Every verdict is published, the refund rate is published, a forfeit can be appealed, and a judgment the agent will not make returns the deposit rather than keeping it.",
                   ],
                   [
-                    "It does not stop a funded attacker on its own.",
+                    "A funded attacker",
+                    "It does not stop one alone.",
                     "At $0.50 a message, a well-capitalised operation can pay to post - and then keep paying, because a cleared account is still read. What it ends is cost-free spam, which is most of it.",
                   ],
-                ].map(([title, body]) => (
-                  <li key={title} style={{ borderLeft: "2px solid var(--line)", paddingLeft: "var(--s-5)" }}>
-                    <div style={{ fontSize: "var(--t-md)", fontWeight: 600, marginBottom: "var(--s-2)" }}>
-                      {title}
-                    </div>
-                    <p style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", lineHeight: 1.65 }}>
-                      {body}
-                    </p>
-                  </li>
+                ].map(([label, title, body]) => (
+                  <div key={label} className="limit">
+                    <span className="limit__label mono">{label}</span>
+                    <h3 className="limit__title">{title}</h3>
+                    <p className="limit__body">{body}</p>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </Reveal>
           </div>
         </section>
@@ -482,38 +484,60 @@ export default function Home() {
         </section>
 
         {/* ----------------------------------------------------- 8. dare -- */}
-        <section className="beat beat--textured" id="try">
-          {/* The field returns to close the page, centred rather than held to
-              one side: nothing has to stay readable through it here except a
-              short line and two buttons, so it can be the loudest it gets. */}
-          <AsciiField opacity={0.33} cell={14} turbulence={0.3} />
-          <div className="shell" style={{ textAlign: "center", position: "relative", zIndex: 1 }}>
+        {/*
+          The close, inverted and full bleed. The page has argued in the dark
+          for ten beats; the last thing on it is the one place a reader is being
+          asked to do something, so it changes material entirely. There is no
+          third option to weigh here, which is why it is a band and not a column.
+        */}
+        <section className="beat invert beat--close" id="try">
+          <div className="bleed">
             <Reveal>
-              <h2
-                style={{
-                  fontSize: "var(--t-xl)",
-                  marginBottom: "var(--s-5)",
-                  marginInline: "auto",
-                  maxWidth: "26ch",
-                }}
-              >
-                Your first message costs 50 cents. Come try to lose it.
-              </h2>
+              <div className="close">
+                <div className="close__lead">
+                  <p className="eyebrow eyebrow--path">
+                    <span>[11]</span> Try it
+                  </p>
+                  <h2 className="plate plate--xl">
+                    Your first message costs 50&nbsp;cents.
+                    <br />
+                    Come try to lose it.
+                  </h2>
+                </div>
+
+                <div className="close__side">
+                  <p className="close__note">
+                    Join the demo group, write whatever you like, and find out whether an agent thought
+                    you meant it. Testnet USDC, and there is a faucet.
+                  </p>
+                  <div className="close__actions">
+                    <a className="btn" href="/g/demo.pail.eth">
+                      Open the demo group
+                    </a>
+                    <a className="btn btn--ghost" href="/ledger">
+                      See the ledger
+                    </a>
+                  </div>
+                </div>
+              </div>
             </Reveal>
+
+            {/* The terms of the thing being clicked, on the same screen as the
+                button. A reader deciding here should not have to scroll back. */}
             <Reveal delay={1}>
-              <p className="body" style={{ marginInline: "auto", marginBottom: "var(--s-6)", maxWidth: "46ch" }}>
-                Join the demo group, write whatever you like, and find out whether an agent thought you meant
-                it. Testnet USDC, and there is a faucet.
-              </p>
-            </Reveal>
-            <Reveal delay={2}>
-              <div style={{ display: "flex", gap: "var(--s-3)", justifyContent: "center", flexWrap: "wrap" }}>
-                <a className="btn" href="/g/demo.pail.eth">
-                  Open the demo group
-                </a>
-                <a className="btn btn--ghost" href="/ledger">
-                  See the ledger
-                </a>
+              <div className="stats close__stats">
+                {[
+                  { label: "Costs you", value: "$0.50", note: "Testnet USDC, refundable." },
+                  { label: "You get it back if", value: "You meant it", note: "Judged on the message." },
+                  { label: "Time to a verdict", value: "Under a minute", note: "Or it returns itself." },
+                  { label: "Wallet", value: "Your own", note: "Approval is for exactly $0.50." },
+                ].map((item) => (
+                  <div key={item.label} className="stat">
+                    <span className="stat__label">{item.label}</span>
+                    <span className="stat__value">{item.value}</span>
+                    <span className="stat__note">{item.note}</span>
+                  </div>
+                ))}
               </div>
             </Reveal>
           </div>

@@ -3,73 +3,57 @@ import { BRAND } from "@pail/shared";
 /**
  * The footer.
  *
- * The wordmark large and faded, a thin row of links that go somewhere real, and
- * nothing else. No sitemap of empty columns, no newsletter box, no invented
- * company address.
+ * Three ruled cells of things that are actually true about this project, the
+ * links, and then the wordmark run the full width of the page as the last thing
+ * on it. No sitemap of empty columns, no newsletter box, no invented company
+ * address.
+ *
+ * The wordmark is set to the viewport rather than to a type scale: it is the
+ * one element on the site whose job is to be the end of the page, and a
+ * full-bleed mark reads as an ending in a way a large-but-contained one does
+ * not. It is `aria-hidden` because it is the site's name repeated for the third
+ * time in the document, and the first two are in the nav and the title.
  */
 export function Footer() {
   return (
-    <footer style={{ borderTop: "1px solid var(--line)", paddingTop: "var(--s-7)", paddingBottom: "var(--s-5)" }}>
-      <div className="shell">
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "var(--s-5)",
-            justifyContent: "space-between",
-            alignItems: "baseline",
-            marginBottom: "var(--s-7)",
-          }}
-        >
-          <nav>
-            <ul
-              style={{
-                listStyle: "none",
-                margin: 0,
-                padding: 0,
-                display: "flex",
-                gap: "var(--s-5)",
-                flexWrap: "wrap",
-                fontSize: "var(--t-sm)",
-              }}
-            >
-              <li>
-                <a href="/ledger" style={{ color: "var(--text-dim)" }}>
-                  Ledger
-                </a>
-              </li>
-              <li>
-                <a href="/g/demo.pail.eth" style={{ color: "var(--text-dim)" }}>
-                  Demo group
-                </a>
-              </li>
-              <li>
-                <a href={BRAND.repo} target="_blank" rel="noreferrer" style={{ color: "var(--text-dim)" }}>
-                  GitHub
-                </a>
-              </li>
-            </ul>
-          </nav>
+    <footer className="foot">
+      <div className="bleed">
+        <div className="cells cells--3 foot__facts">
+          <div className="foot__fact">
+            <span className="foot__label mono">Source</span>
+            <a className="foot__value" href={BRAND.repo} target="_blank" rel="noreferrer">
+              github.com/Khalid-000-ME/pail
+            </a>
+            <span className="foot__note">Every contract, the agent, the bot and this page.</span>
+          </div>
 
-          <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
-            MIT licensed
-          </p>
+          <div className="foot__fact">
+            <span className="foot__label mono">Licence</span>
+            <span className="foot__value">MIT</span>
+            <span className="foot__note">Use it, fork it, run your own gate.</span>
+          </div>
+
+          <div className="foot__fact">
+            <span className="foot__label mono">Verdicts</span>
+            <a className="foot__value" href="/ledger">
+              Published, all of them
+            </a>
+            <span className="foot__note">Including the ones where the agent declined to judge.</span>
+          </div>
         </div>
 
-        {/* The wordmark, large and faded. */}
-        <div
-          className="hero-face"
-          aria-hidden="true"
-          style={{
-            fontSize: "clamp(4rem, 20vw, 14rem)",
-            lineHeight: 0.85,
-            color: "rgba(214, 218, 223, 0.06)",
-            letterSpacing: "-0.03em",
-            userSelect: "none",
-          }}
-        >
-          {BRAND.name}
-        </div>
+        <nav className="foot__nav" aria-label="Footer">
+          <a href="/ledger">Ledger</a>
+          <a href="/g/demo.pail.eth">Demo group</a>
+          <a href={BRAND.repo} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </nav>
+      </div>
+
+      {/* The wordmark, set to the page rather than to the type scale. */}
+      <div className="foot__mark hero-face" aria-hidden="true">
+        {BRAND.name}
       </div>
     </footer>
   );
