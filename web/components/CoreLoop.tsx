@@ -83,16 +83,16 @@ export function CoreLoop() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr auto 1fr",
+            gridTemplateColumns: "minmax(0, 0.85fr) auto minmax(0, 1.5fr) auto minmax(0, 0.85fr)",
             alignItems: "center",
-            gap: "clamp(8px, 2.5vw, 28px)",
-            minHeight: 220,
+            gap: "clamp(6px, 1.4vw, 16px)",
           }}
+          className="loop-stage"
         >
           {/* the sender */}
           <Node
             title="Stranger"
-            sub={step === 0 ? "muted" : step >= 4 && refunded ? "member, forever" : "staked"}
+            sub={step === 0 ? "muted" : step >= 4 && refunded ? "cleared for good" : "staked"}
             active={step <= 2}
             tone={step >= 4 ? (refunded ? "refund" : "neutral") : "neutral"}
           >
@@ -109,11 +109,24 @@ export function CoreLoop() {
             />
           </Node>
 
+          {/* the deposit going in - and, on a refund, coming back */}
+          <Connector
+            lit={step >= 1}
+            tone={outcome && refunded ? "refund" : "accent"}
+            reverse={outcome && refunded}
+          />
+
           {/* the message, and the agent reading it */}
-          <div style={{ display: "grid", gap: "var(--s-3)", justifyItems: "center", minWidth: 0 }}>
+          <div style={{ display: "grid", gap: "var(--s-3)", justifyItems: "center", minWidth: 0, alignContent: "center" }}>
             <MessageCard step={step} branch={branch} />
             <Judge reading={step === 3} decided={outcome} refunded={refunded} />
           </div>
+
+          {/* what reaches the group: the post on a refund, the money on a forfeit */}
+          <Connector
+            lit={outcome}
+            tone={outcome && !refunded ? "forfeit" : "accent"}
+          />
 
           {/* the group, and its treasury */}
           <Node
@@ -210,6 +223,56 @@ export function CoreLoop() {
 
 /* ------------------------------------------------------------------ parts - */
 
+/**
+ * The line between two nodes.
+ *
+ * It is not decoration: it is the direction the money is moving. Dim grey means
+ * nothing has happened on this leg yet. Lit in the accent means the deposit is
+ * on its way forward. Lit green and pointing back at the sender means the
+ * refund. Lit red and pointing on at the group means the forfeit. The arrowhead
+ * flips, so the one frame the pitch spends longest on reads correctly even with
+ * the sound off.
+ */
+function Connector({
+  lit,
+  tone,
+  reverse = false,
+}: {
+  lit: boolean;
+  tone: "accent" | "refund" | "forfeit";
+  reverse?: boolean;
+}) {
+  const colour = lit ? `var(--${tone})` : "var(--line)";
+  return (
+    <div
+      aria-hidden="true"
+      className="loop-link"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: "clamp(16px, 3.2vw, 46px)",
+        color: colour,
+        transition: "color 0.4s var(--ease)",
+        transform: reverse ? "scaleX(-1)" : "none",
+      }}
+    >
+      <div
+        style={{
+          flex: 1,
+          height: 1,
+          background: "currentColor",
+          opacity: lit ? 1 : 0.55,
+          transition: "opacity 0.4s var(--ease)",
+        }}
+      />
+      <svg width="7" height="10" viewBox="0 0 7 10" fill="none" style={{ flexShrink: 0 }}>
+        <path d="M1 1l4.5 4-4.5 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 function Track({ step, branch }: { step: Step; branch: Branch }) {
   const pct = (step / 4) * 100;
   const done = step >= 4;
@@ -266,17 +329,30 @@ function Node({
         style={{
           border: `1px solid ${border}`,
           borderRadius: "var(--r-md)",
-          padding: "10px 12px",
+          padding: "12px 14px",
           background: active ? "var(--ink-700)" : "var(--ink-800)",
           transition: "all 0.4s var(--ease)",
           width: "100%",
+          minHeight: 104,
+          display: "grid",
+          alignContent: "center",
+          gap: 3,
         }}
       >
-        <div style={{ fontSize: "var(--t-sm)", fontWeight: 600 }}>{title}</div>
-        <div className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
+        <div style={{ fontSize: "var(--t-sm)", fontWeight: 600, lineHeight: 1.2 }}>{title}</div>
+        <div
+          className="mono"
+          style={{
+            fontSize: "0.6875rem",
+            color: "var(--text-faint)",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
           {sub}
         </div>
-        <div style={{ marginTop: 8, minHeight: 20 }}>{children}</div>
+        <div style={{ marginTop: 6, minHeight: 20 }}>{children}</div>
       </div>
     </div>
   );
@@ -339,12 +415,12 @@ function MessageCard({ step, branch }: { step: Step; branch: Branch }) {
   return (
     <div
       style={{
-        width: "min(360px, 100%)",
+        width: "100%",
         border: "1px solid var(--line)",
         borderRadius: "var(--r-md)",
         background: "var(--ink-800)",
         padding: "12px 14px",
-        minHeight: 86,
+        minHeight: 78,
         position: "relative",
         overflow: "hidden",
         opacity: written ? 1 : 0.3,

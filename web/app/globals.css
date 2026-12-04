@@ -322,3 +322,22 @@ p {
     transform: none;
   }
 }
+
+/* ---------------------------------------------------------- the core loop - */
+
+/*
+ * The five-column stage - sender, link, message, link, group - only works while
+ * there is room for the two connectors. Below that the links would be a few
+ * pixels of nothing between squeezed boxes, so they go and the stage becomes one
+ * column: the narration order is top to bottom instead of left to right, which
+ * is the same order.
+ */
+@media (max-width: 719px) {
+  .loop-stage {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--s-4) !important;
+  }
+  .loop-link {
+    display: none !important;
+  }
+}
