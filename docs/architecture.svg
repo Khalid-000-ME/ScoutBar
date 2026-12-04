@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" role="img" aria-label="Pail architecture">
+  <title>Pail architecture</title>
+  <defs>
+    <marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.5L7 4L0 7.5" fill="none" stroke="#5B6370" stroke-width="1.2"/></marker>
+    <marker id="ac" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0.5L7 4L0 7.5" fill="none" stroke="#8A5A28" stroke-width="1.2"/></marker>
+  </defs>
+  <rect width="1120" height="700" fill="#F2F3F5"/>
+  <text x="40" y="44" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="20" fill="#14171C" font-weight="500" text-anchor="start">PAIL</text>
+  <text x="40" y="64" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11" fill="#5B6370" font-weight="400" text-anchor="start">a staked inbox for Telegram</text>
+  <text x="1080" y="44" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="#8A5A28" font-weight="400" text-anchor="end">accent = the path a stranger's deposit travels</text>
+  <path d="M40 82L1080 82" stroke="#2A2F38" stroke-width="1"/>
+  <rect x="40" y="108" width="480" height="132" rx="0" fill="none" stroke="#2A2F38" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="50" y="126" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="#5B6370" font-weight="400" text-anchor="start">SURFACE / what a stranger touches</text>
+  <rect x="62" y="146" width="196" height="72" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <g transform="translate(76,164)">
+    <circle cx="15.0" cy="15.0" r="15.0" fill="#26A5E4"/>
+    <g transform="translate(6.00,6.00) scale(0.7500)" fill="#FFFFFF">
+      <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+    </g>
+  </g>
+  <text x="118" y="176" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="12.5" fill="#14171C" font-weight="500" text-anchor="start">Group + bot</text>
+  <text x="118" y="194" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="#5B6370" font-weight="400" text-anchor="start">grammY, webhook</text>
+  <rect x="300" y="146" width="196" height="72" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <text x="318" y="176" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="12.5" fill="#14171C" font-weight="500" text-anchor="start">Stake page</text>
+  <text x="318" y="194" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="#5B6370" font-weight="400" text-anchor="start">Next.js, viem, wallet</text>
+  <path d="M258 182L300 182" stroke="#5B6370" stroke-width="1.2" marker-end="url(#a)"/>
+  <text x="279" y="176" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#5B6370" font-weight="400" text-anchor="middle">link</text>
+  <rect x="560" y="108" width="520" height="132" rx="0" fill="none" stroke="#2A2F38" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="570" y="126" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="#5B6370" font-weight="400" text-anchor="start">JUDGMENT / the agent</text>
+  <rect x="582" y="146" width="476" height="72" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <g transform="translate(596,164)">
+    <circle cx="15.0" cy="15.0" r="15.0" fill="#D97757"/>
+    <g transform="translate(6.00,6.00) scale(0.7500)" fill="#FFFFFF">
+      <path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/>
+    </g>
+  </g>
+  <text x="638" y="176" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="12.5" fill="#14171C" font-weight="500" text-anchor="start">Gatekeeper agent</text>
+  <text x="638" y="194" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="#5B6370" font-weight="400" text-anchor="start">Claude Opus 5.5 - judge / policy / ledger / selfreg</text>
+  <path d="M496 182L582 182" stroke="#8A5A28" stroke-width="1.2" marker-end="url(#ac)"/>
+  <text x="539" y="166" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#8A5A28" font-weight="400" text-anchor="middle">message</text>
+  <text x="539" y="202" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#8A5A28" font-weight="400" text-anchor="middle">+ deposit id</text>
+  <rect x="40" y="300" width="320" height="236" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <g transform="translate(58,318)">
+    <circle cx="15.0" cy="15.0" r="15.0" fill="#0080BC"/>
+    <g transform="translate(6.00,6.00) scale(0.7500)" fill="#FFFFFF">
+      <path d="M11.725.223 5.107 11.13a.146.146 0 0 1-.237.018c-.583-.692-2.753-3.64-.067-6.327 2.45-2.452 5.572-4.2 6.73-4.804.13-.068.269.08.192.206m-.366 23.747c.132.093.295-.064.206-.2-1.478-2.251-6.392-9.744-7.07-10.869-.67-1.11-1.987-2.953-2.097-4.53-.011-.158-.228-.19-.283-.042a10 10 0 0 0-.27.85c-1.105 4.11.5 8.472 3.985 10.916zm.909-.193 6.618-10.907a.146.146 0 0 1 .237-.018c.582.692 2.753 3.64.067 6.327-2.45 2.452-5.572 4.2-6.73 4.804-.13.068-.269-.08-.192-.206M12.641.028c-.132-.093-.295.065-.206.2 1.478 2.252 6.392 9.745 7.07 10.87.67 1.109 1.987 2.952 2.097 4.53.011.157.228.19.283.041.088-.239.182-.524.27-.85 1.105-4.11-.5-8.472-3.985-10.915z"/>
+    </g>
+  </g>
+  <text x="100" y="334" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" fill="#14171C" font-weight="500" text-anchor="start">ENS</text>
+  <text x="100" y="350" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#5B6370" font-weight="400" text-anchor="start">Sepolia + Mainnet</text>
+  <path d="M40 368L360 368" stroke="#2A2F38" stroke-width="1"/>
+  <text x="58" y="394" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#14171C" font-weight="400" text-anchor="start">price / asset / chain</text>
+  <text x="58" y="420" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">topics / rules / SLA</text>
+  <text x="58" y="446" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">agent:mcp, agent:endpoint</text>
+  <text x="58" y="472" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">ENSIP-28 account consent</text>
+  <text x="58" y="498" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">pail:refundrate (delegated)</text>
+  <rect x="400" y="300" width="320" height="236" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <g transform="translate(418,318)">
+    <circle cx="15.0" cy="15.0" r="15.0" fill="#000000"/>
+    <g transform="translate(6.00,6.00) scale(0.7500)" fill="#FFFFFF">
+      <path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24Zm4.9571 17.3963h-1.5812V14.01H8.6224v3.3777H7.0498V6.6037H8.631v3.3845h6.7535V6.6037h1.5812zm-1.5812-6.2592H8.6224v1.7241h6.7535Z"/>
+    </g>
+  </g>
+  <text x="460" y="334" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" fill="#14171C" font-weight="500" text-anchor="start">HEDERA</text>
+  <text x="460" y="350" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#5B6370" font-weight="400" text-anchor="start">testnet 296 / mainnet 295</text>
+  <path d="M400 368L720 368" stroke="#2A2F38" stroke-width="1"/>
+  <text x="418" y="394" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#14171C" font-weight="400" text-anchor="start">PailEscrow.sol</text>
+  <text x="418" y="420" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">USDC via HTS facade</text>
+  <text x="418" y="446" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">HCS verdict topic</text>
+  <text x="418" y="472" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">HCS ledger topic</text>
+  <text x="418" y="498" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">expire() is permissionless</text>
+  <rect x="760" y="300" width="320" height="236" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <g transform="translate(778,318)">
+    <circle cx="15.0" cy="15.0" r="15.0" fill="#3C3C3D"/>
+    <g transform="translate(6.00,6.00) scale(0.7500)" fill="#FFFFFF">
+      <path d="M11.944 17.97L4.58 13.62 11.943 24l7.37-10.38-7.372 4.35h.003zM12.056 0L4.69 12.223l7.365 4.354 7.365-4.35L12.056 0z"/>
+    </g>
+  </g>
+  <text x="820" y="334" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" fill="#14171C" font-weight="500" text-anchor="start">BLOXCHAIN</text>
+  <text x="820" y="350" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#5B6370" font-weight="400" text-anchor="start">Sepolia</text>
+  <path d="M760 368L1080 368" stroke="#2A2F38" stroke-width="1"/>
+  <text x="778" y="394" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#14171C" font-weight="400" text-anchor="start">governed Account = treasury</text>
+  <text x="778" y="420" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">PailSettlementRegistry</text>
+  <text x="778" y="446" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">agent proposes, cannot approve</text>
+  <text x="778" y="472" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">forfeit > $2 waits for a human</text>
+  <text x="778" y="498" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10.5" fill="#5B6370" font-weight="400" text-anchor="start">govRef recorded on settle</text>
+  <path d="M700 240L200 292" stroke="#5B6370" stroke-width="1.2" marker-end="url(#a)"/>
+  <text x="400" y="262" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#5B6370" font-weight="400" text-anchor="middle">resolve the quote</text>
+  <path d="M820 240L560 292" stroke="#8A5A28" stroke-width="1.2" marker-end="url(#ac)"/>
+  <text x="700" y="262" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#8A5A28" font-weight="400" text-anchor="middle">settle + append</text>
+  <path d="M920 240L920 292" stroke="#5B6370" stroke-width="1.2" marker-end="url(#a)"/>
+  <text x="932" y="268" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9.5" fill="#5B6370" font-weight="400" text-anchor="start">propose</text>
+  <rect x="40" y="576" width="1040" height="96" rx="0" fill="none" stroke="#2A2F38" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="50" y="594" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="10" fill="#5B6370" font-weight="400" text-anchor="start">PUBLIC / what anyone can read without asking</text>
+  <rect x="62" y="604" width="216" height="48" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <text x="76" y="624" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5" fill="#14171C" font-weight="500" text-anchor="start">HashScan</text>
+  <text x="76" y="640" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9" fill="#5B6370" font-weight="400" text-anchor="start">deposits, refunds, forfeits</text>
+  <rect x="322" y="604" width="216" height="48" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <text x="336" y="624" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5" fill="#14171C" font-weight="500" text-anchor="start">HCS topics</text>
+  <text x="336" y="640" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9" fill="#5B6370" font-weight="400" text-anchor="start">every verdict, refusals too</text>
+  <rect x="582" y="604" width="216" height="48" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <text x="596" y="624" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5" fill="#14171C" font-weight="500" text-anchor="start">The ledger</text>
+  <text x="596" y="640" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9" fill="#5B6370" font-weight="400" text-anchor="start">earnings and costs, itemised</text>
+  <rect x="842" y="604" width="216" height="48" rx="0" fill="none" stroke="#2A2F38" stroke-width="1.2"/>
+  <text x="856" y="624" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="11.5" fill="#14171C" font-weight="500" text-anchor="start">ENS records</text>
+  <text x="856" y="640" font-family="'JetBrains Mono','IBM Plex Mono','Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace" font-size="9" fill="#5B6370" font-weight="400" text-anchor="start">the terms, read by any agent</text>
+  <path d="M200 536L200 576" stroke="#5B6370" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M560 536L560 576" stroke="#5B6370" stroke-width="1.2" marker-end="url(#a)"/>
+  <path d="M920 536L920 576" stroke="#5B6370" stroke-width="1.2" marker-end="url(#a)"/>
+</svg>
