@@ -5,10 +5,13 @@
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "judge:fixtures": "node --experimental-strip-types src/scripts/run-fixtures.ts"
+    "judge:fixtures": "tsx src/scripts/run-fixtures.ts",
+    "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.74.0",

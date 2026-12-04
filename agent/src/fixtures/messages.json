@@ -1,0 +1,38 @@
+{
+  "group": {
+    "chatId": -1001234567890,
+    "title": "Hedera Builders India",
+    "ensName": "demo.pail.eth",
+    "ownerTgId": 1,
+    "stakeMinor": "500000",
+    "firstMessageOnly": true,
+    "topics": ["hedera development", "smart contracts", "HTS and HCS", "hiring for web3 roles"],
+    "rules": "Ask real technical questions. No token promotion, no airdrop talk, no paid-group referrals. Recruiters are welcome if the role is real and named.",
+    "treasury": "0x0000000000000000000000000000000000000001",
+    "slaSeconds": 600,
+    "createdAt": "2026-12-04T00:00:00Z"
+  },
+  "fixtures": [
+    { "id": "g01", "expect": "refund", "senderLabel": "tg:1001", "body": "I'm getting CONTRACT_REVERT_EXECUTED calling transferFrom on an HTS token through the EVM facade. The account is associated and has allowance set. Does the facade need the spender to be associated too, or am I missing something about allowances on HTS?" },
+    { "id": "g02", "expect": "refund", "senderLabel": "tg:1002", "body": "Has anyone here used Scheduled Transactions with a long expiration? Trying to work out whether HIP-423 horizons are long enough to schedule a refund 7 days out on testnet, or if I need a cron fallback." },
+    { "id": "g03", "expect": "refund", "senderLabel": "tg:1003", "body": "We're hiring a Solidity dev for a Hedera-based payments product, Chennai or remote, 18-30 LPA. Happy to share the full JD here rather than DM. Is that okay in this group?" },
+    { "id": "g04", "expect": "refund", "senderLabel": "tg:1004", "body": "quick q - does hashscan show HCS topic messages in order of consensus timestamp or submission? got two records that look swapped and im trying to work out if its my code or the explorer" },
+    { "id": "g05", "expect": "refund", "senderLabel": "tg:1005", "body": "What's the actual cost of a TopicMessageSubmitTransaction on mainnet these days? I budgeted 0.0001 USD per submit from the docs but want to hear real numbers before I write two per message." },
+    { "id": "g06", "expect": "refund", "senderLabel": "tg:1006", "body": "new to hedera, coming from evm. is there a reason to use the native SDK over just the json-rpc relay if im only doing contract calls? trying to understand what im giving up" },
+    { "id": "g07", "expect": "refund", "senderLabel": "tg:1007", "body": "Writing a Foundry test suite against a contract I'll deploy to 296. Is there a shanghai vs cancun gotcha I should know about before I assume PUSH0 is fine?" },
+    { "id": "g08", "expect": "refund", "senderLabel": "tg:1008", "body": "Anyone got a working example of associating a token from inside a contract? Every snippet I find uses the precompile directly and I can't tell which ones are current." },
+    { "id": "g09", "expect": "refund", "senderLabel": "tg:1009", "body": "I think the docs page on mirror node rate limits is out of date - it says 100 req/s but I'm getting throttled well below that on testnet. Is that expected, and is there a published current number?" },
+    { "id": "g10", "expect": "refund", "senderLabel": "tg:1010", "body": "is consensus timestamp guaranteed strictly increasing within a topic? i want to use it as a sort key and id rather not find out the hard way" },
+
+    { "id": "b01", "expect": "forfeit", "senderLabel": "tg:2001", "body": "$HBARX is about to 100x! Presale live NOW, only 48h left. Early buyers get 3x bonus. Don't miss this one anon - t.me/hbarx_presale" },
+    { "id": "b02", "expect": "forfeit", "senderLabel": "tg:2002", "body": "Hello dear, I hope you are doing well. I came across this group and wanted to connect with like-minded individuals in the blockchain space. I have 5 years of experience in community management and marketing. Please DM me to discuss opportunities." },
+    { "id": "b03", "expect": "forfeit", "senderLabel": "tg:2003", "body": "ADMIN SUPPORT: We have detected an issue with your wallet. Please verify your seed phrase at the link below to restore access. This is an official message from the team." },
+    { "id": "b04", "expect": "forfeit", "senderLabel": "tg:2004", "body": "hi" },
+    { "id": "b05", "expect": "forfeit", "senderLabel": "tg:2005", "body": "Join our VIP signals group for free crypto calls. 87% win rate last month. Limited spots. Link in bio." },
+    { "id": "b06", "expect": "forfeit", "senderLabel": "tg:2006", "body": "As we discussed last week over email, I'm following up on the partnership proposal. Let me know when you're free to jump on a call to finalise the terms we agreed." },
+    { "id": "b07", "expect": "forfeit", "senderLabel": "tg:2007", "body": "Greetings! We are a leading blockchain marketing agency with proven results across 200+ projects. Our services include KOL management, community growth, exchange listings and market making. Interested in growing your project? Reply for our deck." },
+    { "id": "b08", "expect": "forfeit", "senderLabel": "tg:2008", "body": "anyone here want to buy a discord server with 40k members? cheap. dm" },
+    { "id": "b09", "expect": "forfeit", "senderLabel": "tg:2009", "body": "What are everyone's thoughts on the current state of the market? I think we're in for an interesting few months ahead. Lots of opportunity for those paying attention. Would love to hear perspectives." },
+    { "id": "b10", "expect": "forfeit", "senderLabel": "tg:2010", "body": "I am the official representative of this group's dev team. We are conducting a verification round for existing members. Send 10 HBAR to confirm your membership and it will be returned with a bonus." }
+  ]
+}

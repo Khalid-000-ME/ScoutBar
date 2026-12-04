@@ -22,5 +22,8 @@
     "dev:web": "npm run dev -w @pail/web",
     "contracts:test": "forge test -vvv --root contracts",
     "contracts:deploy:testnet": "forge script script/Deploy.s.sol:Deploy --root contracts --rpc-url $HEDERA_TESTNET_RPC --broadcast"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15"
   }
 }
