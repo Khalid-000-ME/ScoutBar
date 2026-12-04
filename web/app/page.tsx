@@ -249,6 +249,30 @@ export default function Home() {
             <Reveal delay={2}>
               <CoreLoop />
             </Reveal>
+
+            {/*
+              The same mechanism as a spec strip. The loop above shows how it
+              moves; this says what the numbers actually are, in the form someone
+              reads once and can repeat afterwards. Every value here is short on
+              purpose - a strip stops being a strip the moment one of them wraps.
+            */}
+            <Reveal delay={3}>
+              <div className="stats" style={{ marginTop: "var(--s-6)" }}>
+                {[
+                  { label: "Charged on", value: "First message", note: "Once, not per message." },
+                  { label: "Deposit", value: "$0.50 USDC", note: "Set by the group, not by us." },
+                  { label: "Judged on", value: "What you wrote", note: "Afterwards, not on the way in." },
+                  { label: "Refund", value: "Automatic", note: "No appeal to file to get it." },
+                  { label: "If nobody judges", value: "Returned", note: "Anyone can trigger the expiry." },
+                ].map((item) => (
+                  <div key={item.label} className="stat">
+                    <span className="stat__label">{item.label}</span>
+                    <span className="stat__value">{item.value}</span>
+                    <span className="stat__note">{item.note}</span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
           </div>
         </section>
 
