@@ -26,6 +26,7 @@ import type { PostQueue } from "./handlers/post.js";
  * Two endpoints and a loop:
  *
  *   POST /telegram/webhook  updates from Telegram, secret-token checked
+ *   POST /api/quote         the staking page asking what this group costs
  *   POST /api/staked        the staking page reporting a confirmed deposit
  *   expiry sweep            refunds anything the judge missed
  *
@@ -258,7 +259,47 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
     return;
   }
 
-  if (req.method === "OPTIONS" && url.pathname === "/api/staked") {
+  // What the staking page needs before it can ask for money: whose group this
+  // is, what it costs, and the rules the judge will be held to. Behind the same
+  // token as the deposit itself, because a group's price and rules are not
+  // something a stranger should be able to enumerate by guessing chat ids.
+  if (req.method === "POST" && url.pathname === "/api/quote") {
+    try {
+      const body = (await readJson(req)) as { stakeToken?: string };
+      const claim = verifyStakeToken(body.stakeToken ?? "", config.botToken);
+
+      const group = await store.getGroup(claim.chatId);
+      if (!group) {
+        res.writeHead(404, { "content-type": "application/json", ...corsHeaders() });
+        res.end(JSON.stringify({ error: "unknown group" }));
+        return;
+      }
+
+      res.writeHead(200, { "content-type": "application/json", ...corsHeaders() });
+      res.end(
+        JSON.stringify({
+          title: group.title,
+          ensName: group.ensName,
+          stakeMinor: group.stakeMinor,
+          rules: group.rules,
+          topics: group.topics,
+          slaSeconds: group.slaSeconds,
+          treasury: group.treasury,
+          chainId: config.hederaNetwork === "mainnet" ? 295 : 296,
+          usdc: config.usdcAddress,
+          escrow: config.escrowAddress,
+        }),
+      );
+    } catch (error) {
+      const known = error instanceof StakeTokenError;
+      if (!known) console.error("[api/quote]", error);
+      res.writeHead(known ? 401 : 500, { "content-type": "application/json", ...corsHeaders() });
+      res.end(JSON.stringify({ error: known ? error.message : "could not load the group" }));
+    }
+    return;
+  }
+
+  if (req.method === "OPTIONS" && (url.pathname === "/api/staked" || url.pathname === "/api/quote")) {
     res.writeHead(204, corsHeaders()).end();
     return;
   }
