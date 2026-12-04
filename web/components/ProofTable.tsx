@@ -15,35 +15,29 @@ export function ProofTable() {
   const artifacts = deployedArtifacts();
 
   return (
-    <div
-      style={{
-        border: "1px solid var(--line)",
-        borderRadius: "var(--r-lg)",
-        overflow: "hidden",
-        background: "var(--ink-850)",
-      }}
-    >
+    <div className="index">
       {artifacts.map((artifact, index) => {
         const live = Boolean(artifact.value && artifact.href);
         return (
           <div
             key={artifact.label}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 1fr) minmax(0, auto)",
-              gap: "var(--s-4)",
-              alignItems: "center",
-              padding: "var(--s-3) var(--s-5)",
-              borderTop: index === 0 ? "none" : "1px solid var(--line)",
-            }}
+            className={`index__row${live ? " index__row--live" : ""}`}
           >
+            <span className="index__num">{String(index + 1).padStart(2, "0")}</span>
+
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: "var(--t-sm)", fontWeight: 600, marginBottom: 1 }}>
-                {artifact.label}
-              </div>
-              <div style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.45 }}>
-                {artifact.what}
-              </div>
+              <div className="index__name">{artifact.label}</div>
+            </div>
+
+            <div
+              style={{
+                fontSize: "var(--t-xs)",
+                color: "var(--text-faint)",
+                lineHeight: 1.45,
+                minWidth: 0,
+              }}
+            >
+              {artifact.what}
             </div>
 
             {live ? (

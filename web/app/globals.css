@@ -83,6 +83,7 @@
   --control-m: 2.5rem;
   --control-l: 3.25rem;
   --nav-height: 3.5rem;
+  --rail-width: 3rem;
   --page-margin: clamp(1rem, 0.5rem + 2.4vw, 3rem);
 
   /* spacing, 4px based */
@@ -805,5 +806,320 @@ p {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-5);
     align-items: start;
+  }
+}
+
+/* ------------------------------------------------------------ section rail - */
+
+.rail {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  width: var(--rail-width);
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: var(--s-1);
+  border-left: 1px solid var(--line);
+  background: var(--ink-900);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+}
+
+.rail__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-1);
+}
+
+.rail__item {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.rail__tick,
+.rail__arrow {
+  width: 100%;
+  padding-block: 0.4rem;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover-out) var(--ease-out),
+    color var(--dur-hover-out) var(--ease-out);
+}
+
+.rail__tick:hover,
+.rail__arrow:hover {
+  color: var(--text);
+  transition-duration: var(--dur-hover-in);
+}
+
+/* The current beat is inverted, not merely brighter. At this size a colour
+   change alone is invisible from across a room, which is where a demo is
+   watched from. */
+.rail__tick--active {
+  background: var(--snow-0);
+  color: var(--ink-900);
+}
+
+/*
+ * The label sits to the left of its tick, outside the rail, in a chip that
+ * reads as attached to it. Pointer events off: it is a readout, and it covers
+ * page content it must not intercept clicks for.
+ */
+.rail__label {
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.4rem var(--s-3);
+  border: 1px solid var(--line);
+  background: var(--ink-900);
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+  /*
+   * Transient. The name of the beat answers a question you only ask when you
+   * have just arrived somewhere, and a chip parked permanently against the right
+   * edge of the page sits on top of whatever line of body copy happens to run
+   * that far. It shows on arrival and gets out of the way.
+   */
+  opacity: 0;
+  transition: opacity var(--dur-settle) var(--ease-out);
+}
+
+.rail__label--shown { opacity: 1; }
+
+.rail:hover .rail__label { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rail__label { transition: none; }
+}
+
+/*
+ * The rail only exists where there is width to spare, and the page is inset by
+ * exactly its width so nothing ever runs underneath it.
+ */
+@media (min-width: 1100px) {
+  .rail {
+    display: flex;
+  }
+  body {
+    padding-right: var(--rail-width);
+  }
+  .nav {
+    right: var(--rail-width);
+  }
+}
+
+/* ------------------------------------------------- pixel display headings - */
+
+/*
+ * Section headings set in the pixel face, uppercase, with a full stop.
+ *
+ * The pixel font has no lowercase worth using at display size and no weight
+ * axis, so the whole treatment is caps, tracking and size - which is why it
+ * reads as a plate rather than as a sentence. The trailing period is part of
+ * it: it makes each heading a statement that has finished rather than a label
+ * the eye expects more after.
+ *
+ * `h2` keeps Inter where a heading is long enough to need the lowercase, so
+ * this is a class rather than a blanket element rule.
+ */
+.plate {
+  font-family: var(--font-hero), var(--font-mono), monospace;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.95;
+  text-wrap: balance;
+  margin: 0;
+}
+
+.plate--xl { font-size: clamp(2.25rem, 6.5vw, 5rem); }
+.plate--lg { font-size: clamp(1.75rem, 4vw, 3.25rem); }
+
+/*
+ * The eyebrow as a path: SIGNAL DESK / HAVE A GO. Two fragments separated by a
+ * slash, the first naming where you are and the second what this beat does. It
+ * carries more than a single label and costs the same line.
+ */
+.eyebrow--path {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin: 0 0 var(--s-4);
+}
+
+.eyebrow--path span {
+  opacity: 0.55;
+  padding-inline: 0.4em;
+}
+
+/* ------------------------------------------------------- numbered panels - */
+
+/*
+ * Tall panels, one per step, each a full column with its number at the top, its
+ * title on the lower third and its explanation at the foot. The empty middle is
+ * deliberate - it is what makes three steps read as three places rather than
+ * three paragraphs, and it is the arrangement that survives being read from the
+ * back of a room.
+ */
+.panels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto 1fr auto;
+  border: 1px solid var(--line);
+}
+
+.panels > * {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--s-5);
+  min-height: clamp(18rem, 42vh, 26rem);
+  padding: var(--s-5);
+  border-right: 1px solid var(--line);
+}
+
+/*
+ * The three rows are shared across the columns rather than resolved inside each
+ * one. Without this a panel whose explanation runs to two lines instead of three
+ * pushes its own title down, and three titles that should sit on one line step
+ * down the page like a staircase - the one thing that makes a row of panels look
+ * accidental rather than set.
+ */
+@supports (grid-template-rows: subgrid) {
+  /*
+   * The height moves up with the rows. A min-height on a panel that no longer
+   * owns its own rows has nothing to give it to, so the tall empty middle - the
+   * whole reason these are panels and not paragraphs - collapses.
+   */
+  .panels {
+    row-gap: var(--s-5);
+    min-height: clamp(18rem, 42vh, 26rem);
+  }
+  .panels > * {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+  }
+}
+
+.panels > *:last-child { border-right: none; }
+
+.panel__num {
+  font-family: var(--font-mono), monospace;
+  font-size: var(--t-xs);
+  letter-spacing: 0.1em;
+  color: var(--text-faint);
+}
+
+.panel__title {
+  align-self: end;
+  font-family: var(--font-hero), var(--font-mono), monospace;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+}
+
+.panel__body {
+  font-size: var(--t-sm);
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin: 0;
+}
+
+@media (max-width: 859px) {
+  .panels { grid-template-columns: minmax(0, 1fr); }
+  .panels > * {
+    min-height: 0;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .panels > *:last-child { border-bottom: none; }
+}
+
+/* --------------------------------------------------------- the index list - */
+
+/*
+ * Numbered records, the name set large in the pixel face, read left to right:
+ * number, name, what it is, where it lives. It is a directory listing, which is
+ * exactly the right register for a page whose whole claim is that you can go
+ * and check.
+ *
+ * A row that is live inverts on hover. The inversion is the affordance - at a
+ * glance you can see which rows have something behind them and which do not,
+ * before reading a word.
+ */
+.index {
+  border-top: 1px solid var(--line);
+}
+
+.index__row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 4fr) minmax(0, 6fr) minmax(0, 3fr);
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 4.25rem;
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  transition:
+    background-color var(--dur-hover-out) var(--ease-out),
+    color var(--dur-hover-out) var(--ease-out);
+}
+
+.index__num {
+  font-family: var(--font-mono), monospace;
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+.index__name {
+  font-family: var(--font-hero), var(--font-mono), monospace;
+  font-size: clamp(1.1rem, 2vw, 1.6rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+.index__row--live:hover {
+  background: var(--snow-0);
+  color: var(--ink-900);
+  transition-duration: var(--dur-hover-in);
+}
+
+/* Everything inside the row has to follow the inversion, including the link
+   and the muted description, or the row turns light and the text vanishes. */
+.index__row--live:hover .index__num,
+.index__row--live:hover div {
+  color: var(--ink-900);
+}
+
+.index__row--live:hover a {
+  color: var(--ink-900);
+}
+
+@media (max-width: 859px) {
+  .index__row {
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--s-2);
+    padding-block: var(--s-4);
+  }
+  .index__row > :nth-child(3),
+  .index__row > :nth-child(4) {
+    grid-column: 2;
   }
 }

@@ -1,5 +1,6 @@
 import { BRAND, SPONSOR_CLAIMS } from "@pail/shared";
 import { Nav } from "@/components/Nav";
+import { SectionRail } from "@/components/SectionRail";
 import { AsciiField } from "@/components/AsciiField";
 import { Reveal } from "@/components/Reveal";
 import { CoreLoop } from "@/components/CoreLoop";
@@ -27,10 +28,26 @@ import { Footer } from "@/components/Footer";
  * Scrolling advances exactly one beat, so the page can be talked over without
  * anything half-visible on screen.
  */
+/** The beats, in order, for the right-edge index. */
+const RAIL = [
+  { id: "top", label: "PAIL" },
+  { id: "scale", label: "THE COST" },
+  { id: "pain", label: "THE ROOM" },
+  { id: "removal", label: "REMOVED" },
+  { id: "core", label: "MECHANISM" },
+  { id: "priorart", label: "PRIOR ART" },
+  { id: "limits", label: "LIMITS" },
+  { id: "numbers", label: "ECONOMICS" },
+  { id: "how", label: "BUILT WITH" },
+  { id: "proof", label: "PROOF" },
+  { id: "try", label: "TRY IT" },
+];
+
 export default function Home() {
   return (
     <>
       <Nav />
+      <SectionRail sections={RAIL} />
       <main>
         {/* ---------------------------------------------------- 1. hero -- */}
         {/*
@@ -89,11 +106,13 @@ export default function Home() {
           <AsciiField opacity={0.22} cell={11} turbulence={0.2} scrim />
           <div className="shell" style={{ position: "relative", zIndex: 1 }}>
             <Reveal>
-              <p className="eyebrow">What it costs today</p>
+              <p className="eyebrow--path">
+                The cost today<span>/</span>three numbers
+              </p>
             </Reveal>
             <Reveal delay={1}>
-              <h2 style={{ marginBottom: "var(--s-7)", maxWidth: "24ch" }}>
-                Approaching strangers at scale is the most profitable it has ever been.
+              <h2 className="plate plate--xl" style={{ marginBottom: "var(--s-7)", maxWidth: "18ch" }}>
+                Spam has never paid better.
               </h2>
             </Reveal>
 
@@ -155,7 +174,9 @@ export default function Home() {
                 Same words, read as a register. */}
             <Reveal>
               <div className="split" style={{ marginBottom: "var(--s-7)" }}>
-                <h2 style={{ maxWidth: "18ch" }}>We don&rsquo;t check whether you&rsquo;re human.</h2>
+                <h2 className="plate plate--lg" style={{ maxWidth: "20ch" }}>
+                  We don&rsquo;t check if you&rsquo;re human.
+                </h2>
                 <p className="body" style={{ color: "var(--text-dim)" }}>
                   Every tool below asks the stranger to prove something about themselves. Pail asks
                   them to put money on what they said.
@@ -313,8 +334,8 @@ export default function Home() {
           <div className="bleed">
             <Reveal>
               <div className="split" style={{ marginBottom: "var(--s-7)" }}>
-                <h2 style={{ maxWidth: "20ch" }}>
-                  The gate pays for itself out of the people it turns away.
+                <h2 className="plate plate--lg" style={{ maxWidth: "22ch" }}>
+                  It pays for itself out of the people it turns away.
                 </h2>
                 <p className="body" style={{ color: "var(--text-dim)" }}>
                   An agent that cannot cover its own inference is a demo. These are the four numbers
@@ -369,7 +390,9 @@ export default function Home() {
           <div className="bleed">
             <Reveal>
               <div className="split" style={{ marginBottom: "var(--s-6)" }}>
-                <h2 style={{ maxWidth: "22ch" }}>Three parts, none of them decorative.</h2>
+                <h2 className="plate plate--lg" style={{ maxWidth: "20ch" }}>
+                  Three parts. None decorative.
+                </h2>
                 <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.6 }}>
                   Each one is load-bearing: remove it and a specific guarantee on this page stops
                   being true.
@@ -379,7 +402,7 @@ export default function Home() {
 
             {/* Ruled cells rather than three floating cards. The frame is what
                 makes them read as one mechanism in three parts. */}
-            <div className="cells cells--3">
+            <div className="panels">
               {[
                 {
                   title: "Hedera holds the deposit",
@@ -397,18 +420,10 @@ export default function Home() {
                   icon: <IconGavel />,
                 },
               ].map((item, index) => (
-                <div
-                  key={item.title}
-                  className="reveal"
-                  data-shown="true"
-                  data-delay={Math.min(index + 1, 4)}
-                  style={{ display: "grid", alignContent: "start", gap: "var(--s-3)" }}
-                >
-                  <span className="card__icon">{item.icon}</span>
-                  <h3>{item.title}</h3>
-                  <p style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", lineHeight: 1.6, margin: 0 }}>
-                    {item.body}
-                  </p>
+                <div key={item.title} className="reveal" data-shown="true" data-delay={Math.min(index + 1, 4)}>
+                  <span className="panel__num">{String(index + 1).padStart(2, "0")}</span>
+                  <h3 className="panel__title">{item.title}</h3>
+                  <p className="panel__body">{item.body}</p>
                 </div>
               ))}
             </div>
