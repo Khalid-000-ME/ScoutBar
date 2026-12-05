@@ -1,9 +1,9 @@
 /**
  * One diagram per data slide.
  *
- * Plain SVG, one palette, no ornament: a diagram earns its place only if the
- * point is clearer than the numbers alone. Ink for structure, blue for the
- * thing being measured, green for money well spent, red for money wasted.
+ * Plain SVG, black and white: a diagram earns its place only if the
+ * point is clearer than the numbers alone. Ink for structure, greys for the
+ * thing being measured. Colour is spent only where a number is the alarm.
  */
 
 const C = {
@@ -12,13 +12,13 @@ const C = {
   faint: "#9aa1ab",
   line: "#e2e5ea",
   fill: "#f2f3f5",
-  blue: "#2f5fd0",
-  blue2: "#7f9de3",
-  blue3: "#c9d6f5",
-  green: "#17804b",
-  greenSoft: "#dff1e6",
+  blue: "#111418",
+  blue2: "#8b929c",
+  blue3: "#d8dbe0",
+  green: "#111418",
+  greenSoft: "#f2f3f5",
   red: "#c4321f",
-  redSoft: "#f9e2dd",
+  redSoft: "#f2f3f5",
 };
 
 const T = {
@@ -39,7 +39,7 @@ function Svg({ h, children }: { h: number; children: React.ReactNode }) {
           <path d="M0 0 10 5 0 10z" fill={C.green} />
         </marker>
         <marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-          <path d="M0 0 10 5 0 10z" fill={C.blue} />
+          <path d="M0 0 10 5 0 10z" fill={C.blue2} />
         </marker>
       </defs>
       {children}
@@ -50,9 +50,9 @@ function Svg({ h, children }: { h: number; children: React.ReactNode }) {
 /* 1 - Where the money goes today: a leak, on a log scale. */
 function Waste() {
   const rows: [string, number, string, string][] = [
-    ["Followers", 214000, "214,000", C.blue],
+    ["Followers", 214000, "214,000", C.blue3],
     ["Saw the post", 856, "856 · 0.4%", C.blue2],
-    ["Signed up", 3, "3", C.red],
+    ["Signed up", 3, "3", C.ink],
   ];
   const w = (v: number) => 40 + (360 * Math.log10(v)) / Math.log10(214000);
   return (
@@ -72,7 +72,7 @@ function Waste() {
         <rect width={240} height={230} rx={14} fill={C.redSoft} />
         <text x={24} y={46} {...T.label}>A $4,000 post</text>
         <text x={24} y={80} {...T.label}>÷ 3 signups</text>
-        <line x1={24} x2={216} y1={104} y2={104} stroke={C.red} strokeOpacity={0.3} />
+        <line x1={24} x2={216} y1={104} y2={104} stroke={C.line} />
         <text x={24} y={160} {...T.big} fill={C.red}>$1,333</text>
         <text x={24} y={196} {...T.label}>per signup</text>
       </g>
@@ -103,8 +103,8 @@ function Brief() {
 /* 3 - Small accounts beat big ones: followers on the left, value on the right. */
 function Compare() {
   const rows = [
-    { who: "214,000 followers", meta: "0.4% reach · 3 signups", f: 214000, v: 14, vl: "$14", col: C.red },
-    { who: "4,100 followers", meta: "12% reach · 18 signups", f: 4100, v: 57.6, vl: "$57.60", col: C.green },
+    { who: "214,000 followers", meta: "0.4% reach · 3 signups", f: 214000, v: 14, vl: "$14", col: C.blue2 },
+    { who: "4,100 followers", meta: "12% reach · 18 signups", f: 4100, v: 57.6, vl: "$57.60", col: C.ink },
   ];
   const mid = 500;
   return (
@@ -145,14 +145,14 @@ function Funnel() {
       {st.map((s, i) => {
         const x = i * 260;
         const next = st[i + 1]?.h ?? s.h * 0.75;
-        const col = i === 3 ? C.green : [C.blue, C.blue2, C.blue3][i];
+        const col = ["#d8dbe0", "#aab0b8", "#6b7280", C.ink][i];
         return (
           <g key={s.k}>
             <path
               d={`M${x} ${mid - s.h / 2} L${x + 200} ${mid - next / 2} L${x + 200} ${mid + next / 2} L${x} ${mid + s.h / 2} Z`}
               fill={col}
             />
-            <text x={x + 14} y={mid + 10} {...T.value} fill={i === 2 ? C.ink : "#fff"}>{s.n}</text>
+            <text x={x + 14} y={mid + 10} {...T.value} fill={i < 2 ? C.ink : "#fff"}>{s.n}</text>
             <text x={x} y={310} {...T.label} fill={C.ink}>{s.k}</text>
             {i < 3 && (
               <text x={x + 230} y={mid + 6} {...T.mono} textAnchor="middle" fill={C.faint}>{rates[i]}</text>
@@ -186,7 +186,7 @@ function Ceiling() {
             {i < 3 && (
               <g>
                 <line x1={x + 196} x2={x + 262} y1={105} y2={105} stroke={C.sub} strokeWidth={2} markerEnd="url(#arr)" />
-                <text x={x + 229} y={26} {...T.mono} fontSize={14} fill={C.blue} textAnchor="middle">{ops[i]}</text>
+                <text x={x + 229} y={26} {...T.mono} fontSize={14} fill={C.sub} textAnchor="middle">{ops[i]}</text>
                 <line x1={x + 229} x2={x + 229} y1={34} y2={96} stroke={C.blue3} strokeDasharray="3 4" />
               </g>
             )}
@@ -200,10 +200,10 @@ function Ceiling() {
 /* 6 - Forty negotiations: one square per creator. */
 function Outcomes() {
   const groups: [string, number, string, string][] = [
-    ["Agreed under the ceiling", 5, C.green, "paid only on a verified post"],
-    ["Asked above the ceiling", 11, C.red, "the agent walked away"],
-    ["Refused", 9, "#6b7280", "a no is permanent"],
-    ["Never replied", 15, "#d1d5db", "dropped after the deadline"],
+    ["Agreed under the ceiling", 5, C.ink, "paid only on a verified post"],
+    ["Asked above the ceiling", 11, "#6b7280", "the agent walked away"],
+    ["Refused", 9, "#aab0b8", "a no is permanent"],
+    ["Never replied", 15, "#e6e8eb", "dropped after the deadline"],
   ];
   const cells: string[] = groups.flatMap(([, n, c]) => Array(n).fill(c));
   return (
@@ -249,18 +249,18 @@ function Escrow() {
         const dir = s.to > s.from ? 1 : -1;
         const x1 = lx(s.from) + dir * 6;
         const x2 = lx(s.to) - dir * 8;
-        const col = s.money ? C.green : C.blue;
+        const col = s.money ? C.ink : C.blue2;
         return (
           <g key={i}>
-            <line x1={x1} x2={x2} y1={y} y2={y} stroke={col} strokeWidth={2.5} markerEnd={s.money ? "url(#arrG)" : "url(#arrB)"} />
-            <text x={(x1 + x2) / 2} y={y - 10} {...T.mono} fontSize={14} fill={col} textAnchor="middle">{s.text}</text>
+            <line x1={x1} x2={x2} y1={y} y2={y} stroke={col} strokeWidth={s.money ? 3.5 : 2} strokeDasharray={s.money ? undefined : "7 5"} markerEnd={s.money ? "url(#arrG)" : "url(#arrB)"} />
+            <text x={(x1 + x2) / 2} y={y - 10} {...T.mono} fontSize={14} fill={C.ink} textAnchor="middle">{s.text}</text>
           </g>
         );
       })}
       <g transform="translate(0 408)">
-        <rect x={0} y={-10} width={12} height={4} fill={C.blue} />
+        <line x1={0} x2={14} y1={-8} y2={-8} stroke={C.blue2} strokeWidth={2} strokeDasharray="4 3" />
         <text x={20} y={-4} {...T.mono} fontSize={12}>signed call</text>
-        <rect x={130} y={-10} width={12} height={4} fill={C.green} />
+        <line x1={130} x2={144} y1={-8} y2={-8} stroke={C.ink} strokeWidth={3.5} />
         <text x={150} y={-4} {...T.mono} fontSize={12}>USDC moves</text>
       </g>
     </Svg>
@@ -273,21 +273,21 @@ function Result() {
     <Svg h={320}>
       <text x={0} y={22} {...T.mono}>COST PER SIGNUP</text>
       <text x={0} y={70} {...T.label} fill={C.ink}>Big-account post</text>
-      <rect x={220} y={44} width={640} height={40} rx={5} fill={C.red} />
-      <text x={876} y={74} {...T.value} fill={C.red}>$1,333</text>
+      <rect x={220} y={44} width={640} height={40} rx={5} fill={C.blue3} />
+      <text x={876} y={74} {...T.value}>$1,333</text>
       <text x={0} y={130} {...T.label} fill={C.ink}>Scout Bar</text>
-      <rect x={220} y={104} width={4} height={40} rx={2} fill={C.green} />
-      <text x={238} y={134} {...T.value} fill={C.green}>$2.88</text>
+      <rect x={220} y={104} width={4} height={40} rx={2} fill={C.ink} />
+      <text x={238} y={134} {...T.value}>$2.88</text>
       <text x={330} y={133} {...T.mono} fontSize={14}>per projected signup · 95 projected</text>
 
       <text x={0} y={206} {...T.mono}>WHERE THE $1,600 BUDGET WENT</text>
       <rect x={0} y={222} width={1000} height={44} rx={6} fill={C.fill} />
       <rect x={0} y={222} width={171} height={44} rx={6} fill={C.ink} />
-      <rect x={171} y={222} width={26} height={44} fill={C.blue} />
+      <rect x={171} y={222} width={26} height={44} fill={C.blue2} />
       <g transform="translate(0 300)">
         <rect y={-12} width={12} height={12} rx={2} fill={C.ink} />
         <text x={20} y={-1} {...T.mono} fontSize={14}>creators $274</text>
-        <rect x={170} y={-12} width={12} height={12} rx={2} fill={C.blue} />
+        <rect x={170} y={-12} width={12} height={12} rx={2} fill={C.blue2} />
         <text x={190} y={-1} {...T.mono} fontSize={14}>Scout Bar fee 15% · $41.10</text>
         <rect x={460} y={-12} width={12} height={12} rx={2} fill={C.fill} stroke={C.line} />
         <text x={480} y={-1} {...T.mono} fontSize={14}>unspent $1,284.90</text>

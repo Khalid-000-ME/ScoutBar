@@ -3423,3 +3423,6 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 /* ---- deck diagrams */
 .dia { width: 100%; height: auto; max-height: 52vh; display: block; overflow: visible; }
 .deck .slide__body { gap: 28px; }
+
+/* deck: black and white. Colour only where a figure is the alarm. */
+.deck .sl-stats .is-bad b, .deck .sl-stats .is-good b, .deck .sl-table tr.is-good td, .deck .sl-table tr.is-bad td { color: #0a0a0a; }
