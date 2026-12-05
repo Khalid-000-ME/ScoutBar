@@ -456,6 +456,21 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const stream = new THREE.InstancedMesh(candGeo, candMat, N);
   stream.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   stream.castShadow = false;
+  /*
+   * Never frustum-culled.
+   *
+   * An InstancedMesh is tested against the bounding sphere of its geometry
+   * placed at the object's own origin - not against where its instances
+   * actually are. This one's origin is a half-metre box at world zero while
+   * its instances are spread over ninety metres of pipeline, so the moment
+   * the camera stopped containing world zero the renderer dropped all
+   * eleven hundred cards in a single frame. That is what "everything
+   * disappears" was: not an animation, a cull.
+   *
+   * The alternative is recomputing a bounding sphere big enough to hold the
+   * whole pipeline, which would never cull anyway. One draw call either way.
+   */
+  stream.frustumCulled = false;
   scene.add(stream);
 
   interface Cand {
