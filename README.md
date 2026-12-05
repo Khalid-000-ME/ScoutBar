@@ -1,337 +1,192 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="72" height="72" alt="">
+<img src="docs/logo.svg" width="72" height="72" alt="Scout Bar">
 
-# Scout
+# Scout Bar
 
-### It doesn't tell you how many followers they have. It tells you what a customer will cost.
+### Brand promos priced in cost-per-signup.
 
-<img src="docs/architecture.svg" alt="Scout architecture: a brief feeds discovery and audience-fit scoring, a ceiling engine turns the brief's economics into a hard price limit, forty negotiations run in parallel under it, and every approved deal passes through a Bloxchain governed Account into a Hedera escrow that releases only once the post is verified." width="100%">
+**The agent negotiates. You approve the payment in USDC.**
+
+<img src="web/public/brands/hedera.svg" height="28" alt="Hedera">&nbsp;&nbsp;&nbsp;
+<img src="web/public/brands/ens.svg" height="28" alt="ENS">&nbsp;&nbsp;&nbsp;
+<img src="web/public/brands/bloxchain.png" height="32" alt="Bloxchain">
 
 </div>
 
 ---
 
-## What this is
+## What it is
 
-Scout buys promotional posts from very small creators, on behalf of a business, at a price derived
-from what a customer is actually worth to that business.
+Scout Bar buys promotional posts from small creators on behalf of a business. The price comes from what one customer is worth to that business, not from the creator's follower count.
 
-You give it a brief: what you sell, who should see it, what counts as a conversion and what one of
-those is worth to you. It finds small creators in that niche, judges how much of each audience is
-plausibly yours, and works out **the most it can pay before the deal stops making money**. Then it
-negotiates with forty of them at once, under that ceiling, and comes back with a slate: price,
-projected conversions, cost per conversion, and the reasoning for each.
+The business states what it sells and what one signup is worth. A team of agents, run by a lead agent, scores how well each creator's audience fits. It turns that into a hard price ceiling per creator and negotiates under it. Then it hands the business a slate of deals to approve. Each approved deal is paid in USDC from an escrow contract on Hedera, which releases the money only once the post is delivered.
 
-You approve the ones you want. Nothing is paid until the post exists.
+## Proof it runs
 
-Every other tool in this space quotes you reach — *47,000 followers, $400, CPM $8.50*. None of
-those numbers is about your business, because nobody asked what a customer is worth to you. Scout
-quotes you **$70, twenty-four signups, $2.92 each**, and publishes the working.
-
-The commission is **15% flat** on approved deal value, visible to both sides, with no markup on
-the creator's fee.
-
----
-
-## The one claim worth checking
-
-> **The agent cannot sell the business a losing deal, even if its own prompt is compromised.**
-
-That is a strong claim and it is the reason this is a contract and not a dashboard. Three things
-make it true rather than aspirational:
-
-1. **The model never sets a price.** It is asked for an audience-fit score and a conversion range,
-   and it is never shown the budget or the target margin — the only two inputs it would need to
-   reason towards a number. The ceiling is arithmetic over what it judged
-   ([`packages/shared/src/price.ts`](packages/shared/src/price.ts)).
-2. **The contract refuses the approval.** `PromoDeal.approve` reverts whenever
-   `priceMinor > ceilingMinor`, including when the business itself is the caller, and including
-   when the price has been written into storage behind `quote`'s back — there is a test that pokes
-   the slot directly to prove it.
-3. **The concession engine has no model in it.** The words of a negotiation are worth generating;
-   the figures are not. A function decides how much to concede, deterministically, and it cannot
-   name a figure above the ceiling at any point in the exchange
-   ([`agent/src/negotiate/concede.ts`](agent/src/negotiate/concede.ts)).
-
-An agent that can be talked into a higher number has not solved the problem it looks like it
-solved.
-
----
-
-## Verify it yourself
-
-Nothing below needs a deployment, an API key, or our help. From a clean clone:
-
-| What | Command | What it proves |
-|---|---|---|
-| The escrow | `npm run contracts:test` | 42 tests, organised around the contract's five claims: the ceiling holds, nothing moves without the business, no creator is paid before the post, neither side can be blocked from finishing, and the quote's timestamp cannot be rewritten. |
-| The agent and the shared core | `npm test` | 119 tests across three workspaces: the price engine against the worked example, the concession ladder against a refusing and an over-ceiling counterparty, eligibility, the floor book's publication threshold, the server's approval rules, and a corpus test that no published record can carry a plaintext handle. |
-| The site | `npm run dev:web` | The argument, the ceiling animated, a worked slate and a worked ledger — at `localhost:3000`. |
-
-### Deployed artifacts
-
-Addresses are read from the environment and rendered on the site's proof section with explorer
-links; an address that is not set renders as "not deployed yet" rather than as a plausible-looking
-hex string, because a dead explorer link costs more trust than an honest gap
-([`web/lib/deployments.ts`](web/lib/deployments.ts)).
-
-| Artifact | Chain | Env var |
-|---|---|---|
-| `PromoDeal` | Hedera testnet (296) | `NEXT_PUBLIC_PROMODEAL_ADDRESS` |
-| `PromoDeal` | Hedera mainnet (295) | `NEXT_PUBLIC_PROMODEAL_ADDRESS_MAINNET` |
-| The business's governed Account | Sepolia | `NEXT_PUBLIC_BLOXCHAIN_ACCOUNT` |
-| HCS assessment topic | Hedera | `NEXT_PUBLIC_HCS_ASSESS_TOPIC` |
-| HCS negotiation topic | Hedera | `NEXT_PUBLIC_HCS_NEG_TOPIC` |
-| HCS deal topic | Hedera | `NEXT_PUBLIC_HCS_DEALS_TOPIC` |
-| HCS revenue + cost ledger | Hedera | `NEXT_PUBLIC_HCS_LEDGER_TOPIC` |
-| The roster root | ENS | `NEXT_PUBLIC_ENS_NAME` |
-
-**Live on Hedera testnet (296), settling in real USDC.**
+**Escrow contract, live on Hedera testnet (chain 296), settling in Circle's USDC:**
 
 | | |
 |---|---|
 | `PromoDeal` | [`0xF9f824931BDC7E30d0fF9BAd49861b55c8259D0E`](https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e) |
-| Settles in | Circle's testnet USDC, [`0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
+| Deployed in | [`0xa37628b0…69bbab`](https://hashscan.io/testnet/transaction/0xa37628b089765c5113fdfc8885f073e24c73efa09309faa485b767175869bbab) |
+| Settles in | Circle's testnet USDC, HTS token [`0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
 
-There is no mock token in this repository. The escrow takes a USDC address or
-it does not deploy.
+There is no mock token in this repository. The contract takes a real USDC address or it does not deploy.
 
-One deal ran end to end on it. The creator received **10.000000 USDC** and the
-fee recipient **1.500000**, in Circle's token, in one transaction
-([`deployments/296.proof.json`](deployments/296.proof.json) has all seven
-hashes).
+**One deal, quoted to settled, every step on chain** ([`deployments/296.proof.json`](deployments/296.proof.json)):
 
-The agent is a different key from the business, so the two calls that must
-fail were made by two different signers and did:
+| Step | Who signs | What happened | Transaction |
+|---|---|---|---|
+| associate | anyone | The escrow associates itself with the USDC token (required on Hedera) | [`0xda15f596…3bf915`](https://hashscan.io/testnet/transaction/0xda15f59657da1e2ef7ed6ce5b686181bf442fd5ac6d2bae5f9819fecc73bf915) |
+| allowance | treasury | The treasury lets the escrow pull USDC | [`0x60821db9…e215926`](https://hashscan.io/testnet/transaction/0x60821db9274046fd439374ecf913892fd6f5f6531319f887c8bc31448e215926) |
+| quote | agent | $10.00 quoted under a $14.00 ceiling | [`0xa6986cca…ed4460`](https://hashscan.io/testnet/transaction/0xa6986cca2d5986b0b8abf4e870ac99edc681c825e1b61f42eb1eaf6053ed4460) |
+| approve | business | Only the business address can approve | [`0xf54f5a48…7c711`](https://hashscan.io/testnet/transaction/0xf54f5a4839b3f637e1a03dae48938e7d8d179bf7db99b0e55a291c73e197c711) |
+| escrow | treasury | $11.50 USDC (price plus 15%) moves into the contract | [`0x360f324a…85febe`](https://hashscan.io/testnet/transaction/0x360f324aa239a2afd3447a9e98baedac20befb6e9e516011520f480a0c85febe) |
+| deliver | agent | The post's hash is recorded | [`0x12d95aef…78d311`](https://hashscan.io/testnet/transaction/0x12d95aefdf27cb748534d9169282918bc2f56ead4bb2d0d46a4550c3ba78d311) |
+| settle | anyone | Creator receives 10.000000 USDC and the fee recipient 1.500000, in one transaction | [`0xe70861ce…827503`](https://hashscan.io/testnet/transaction/0xe70861ce5ce649380db1f6bd71a2efbb32b60d65e4eb0562d8fb286e35827503) |
+
+**Calls that must fail, and did**, made by two separate keys:
 
 | Caller | Call | Reverted with |
 |---|---|---|
 | agent | `approve(bytes32)` | `NotBusiness` |
 | business | `quote(...)` | `NotAgent` |
 
-That pair is the safety claim. Money moving is the easy half.
+**Run it again yourself.** `npm run sim:guards` drives a fresh deal through the deployed contract and checks five refusals along the way: `AboveCeiling` for a price over the ceiling, then `WrongState` for escrow before approval, payout before anything is escrowed, payout before the post is delivered, and paying the same deal twice. Every step appears live on the app's **Runs** page with a HashScan link. See [SIMULATIONS.md](SIMULATIONS.md).
 
-On Hedera a token is a ledger entity, not a contract, and an account cannot
-receive one it has not been *associated* with — so `PromoDeal.associate()`
-calls the HTS precompile at `0x167`, and the treasury, agent and creator
-accounts are each associated too. An escrow that skipped this would accept a
-quote and an approval and then fail at the only moment that matters.
+## Sponsor technology
 
-Not deployed, stated plainly: the HCS topics, the ENS roster, and anything on
-mainnet. The treasury is still the business's own address, and the business
-address is a plain EOA rather than a governed Account.
+| Technology | What it does in Scout Bar | Where in the code | Proof |
+|---|---|---|---|
+| <img src="web/public/brands/hedera.svg" height="16"> **Hedera** | Escrow contract. Holds USDC from approval until delivery, pays the creator and the 15% fee in one transaction, and refunds both if the deadline passes | [`contracts/src/PromoDeal.sol`](contracts/src/PromoDeal.sol) | [Contract on HashScan](https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e) |
+| **Hedera Token Service** | USDC is an HTS token. The escrow associates itself through the HTS precompile at `0x167` before it can hold it | [`PromoDeal.sol#L210`](contracts/src/PromoDeal.sol#L210) | [associate tx](https://hashscan.io/testnet/transaction/0xda15f59657da1e2ef7ed6ce5b686181bf442fd5ac6d2bae5f9819fecc73bf915) |
+| **Circle USDC** | The only currency deals settle in | [`deployments/296.json`](deployments/296.json) | [Token `0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
+| <img src="web/public/brands/ens.svg" height="16"> **ENS** | Each creator's public rate card: a price band and payout address at `<hash7>.roster.scout.eth`, readable by any other buyer without asking Scout Bar | [`packages/shared/src/ens-records.ts`](packages/shared/src/ens-records.ts) | Record schema and namespace defined |
+| <img src="web/public/brands/bloxchain.png" height="16"> **Bloxchain** | Review before settle: the business's governed Account becomes the approval step, so no deal commits without a human, and an over-ceiling deal is blocked before it reaches the queue | Approval flow, see [What's next](#whats-next) | Next |
+| **NVIDIA Nemotron** | Runs every agent that reasons in language: the lead agent's tool calls, fit scoring, negotiation messages and brief intake | [`web/lib/nvidia.ts`](web/lib/nvidia.ts) | Live run in the app's chat |
 
 ---
 
-## How it works
+## Architecture
 
-### 1. The brief
+<img src="docs/architecture.svg" alt="Scout Bar architecture: the business's brief goes to a lead agent, which calls Scout, Pricer, Negotiator and Closer agents in turn. The negotiator talks to a simulated creator. Agreed deals go to the business for approval (Bloxchain governed Account, next), then into the PromoDeal escrow on Hedera testnet, which pays the creator and the 15% fee in USDC. ENS roster records hold each creator's price band." width="100%">
 
-```ts
-interface Brief {
-  product: string;                 // what you sell
-  audience: string;                // who should see it
-  conversionDef: string;           // "a free-trial signup"
-  valuePerConversionMinor: string; // what one is worth to you
-  targetMarginBps: number;         // 6000 = keep 60%
-  budgetMinor: string;
-  deadline: string;
-  excludeHandles: string[];        // enforced in code, never in a prompt
-}
+Solid boxes are live. Dashed boxes are either next (Bloxchain approval, ENS roster writes) or the simulated creator that plays the other side of a negotiation.
+
+## The agents
+
+Scout Bar is a multi-agent system. A **lead agent** orchestrates four specialists, calling each one as a tool. The lead is a language model and decides what happens next. The tools enforce the order: if the lead asks for a negotiation before anything is priced, the tool refuses and tells it why.
+
+| Agent | Kind | Job |
+|---|---|---|
+| **Lead** | model (Nemotron, tool calling) | Plans the run and calls the specialists in order |
+| **Scout** | model | Reads each creator's recent posts and returns a fit score (0–100) and a conversion range. It never sees or returns a price |
+| **Pricer** | rules | Turns fit, reach and conversion into a hard price ceiling with `ceilingFor` from `@scout/shared` |
+| **Negotiator** | rules + model | Fixed concession rules decide every number, up to six turns. The model only writes the words of each message |
+| **Simulated creator** | model | Plays the creator's side, with a private minimum that is enforced in code, so a negotiation runs end to end in the demo |
+| **Closer** | rules | Ranks agreed deals by cost per projected customer, drops any that would exceed the budget, and hands the rest to the business. Moves no money |
+
+```mermaid
+flowchart TB
+  B([Business brief]) --> L
+
+  subgraph AG["Agents · web/lib/agents"]
+    L[["Lead agent<br/>tool calling"]]
+    L -->|scout_creators| S[Scout<br/>fit + conversion range]
+    L -->|price_shortlist| P[Pricer<br/>ceilingFor]
+    L -->|negotiate| N[Negotiator<br/>concession rules]
+    L -->|hand_to_business| C[Closer<br/>budget check]
+    N <-->|up to 6 turns| SC[Simulated creator]
+  end
+
+  C -->|agreed deals| A{{Business approves}}
+
+  subgraph HED["Hedera testnet"]
+    E[(PromoDeal escrow)]
+  end
+
+  A -->|escrow price + 15% USDC| E
+  E -->|on delivery| CR([Creator paid])
 ```
 
-The last four lines are what makes this different from a creator search box. Without a conversion
-definition and a value, there is no ceiling, and without a ceiling the agent is just haggling.
+The run streams to the chat as newline-delimited JSON, so every agent's step appears as it happens ([`web/app/api/agents/route.ts`](web/app/api/agents/route.ts)). Per-creator scoring and negotiations run in parallel.
 
-### 2. Discovery and fit
+Three rules hold whatever any model says:
 
-Several thousand candidates go through a cheap model with the rubric cached in the system block —
-one score, one line, no decision. The survivors go through `claude-opus-5-5` with adaptive
-thinking for a real judgement.
+1. **No model produces a price or a ceiling.** The Scout returns fit and a conversion range. The ceiling is arithmetic in [`packages/shared/src/price.ts#L69`](packages/shared/src/price.ts#L69), the same function anyone can rerun to audit a deal.
+2. **No agreed price is above its ceiling.** The concession rules ([`web/lib/agents/concede.ts`](web/lib/agents/concede.ts)) can never name a figure above it, `apply` throws if an acceptance would exceed it, and the contract reverts with `AboveCeiling` on both `quote` and `approve`.
+3. **No money moves without the business.** The agents stop at a slate. `approve` is `onlyBusiness`, and `escrow` is `onlyTreasury`.
 
-Splitting the pass in two is not an optimisation, it is what makes the campaign affordable: the
-cache is the difference between roughly $16 and roughly $200 for a pool sweep, and every call
-returns its `cacheReads` so a run can assert the cache is engaging rather than hope.
-
-The deep pass returns a fit score, a conversion range and a confidence that has to match the
-range's width. It does not return a price.
-
-### 3. The walk-away price engine
+## The ceiling
 
 ```
-reachable       = followers × observed_reach_rate
-relevant        = reachable × fit_fraction          # judged, not counted
-conversions_est = relevant × conv_rate_est          # judged, with a stated range
-max_value       = conversions_est × value_per_conversion
-ceiling         = max_value × (1 − target_margin)
-open_at         = min(creator_rate_card, ceiling) × open_factor
+reachable          = followers × observed reach rate
+relevant audience  = reachable × fit score
+projected signups  = relevant audience × conversion rate (judged, with a low–mid–high range)
+ceiling            = projected signups × value per signup × (1 − share the business keeps)
+open at            = min(creator's rate card, ceiling) × opening factor
 ```
 
-Worked through, on a real shape of candidate: 6,000 followers at 5% observed reach is 300
-reachable; 70% of that reach being in the market is 210 relevant people; 11% of those converting
-is 23 signups; at $8 each that is $184 of value; keeping a 60% margin leaves **$73.60**. Their
-rate card says $150. It settled at **$68** — $2.96 a signup.
+The model judges the audience. Everything after that is code. The ceiling is fixed before the first message is sent, and the agent cannot be talked above it.
 
-Two rules, and neither is a guideline:
+## The escrow
 
-- The ceiling is a hard stop, enforced in the governed Account and in the contract.
-- The conversion estimate must carry an explicit range and a confidence, and both are shown to the
-  business. A point estimate here would be a lie with a decimal place on it.
+```mermaid
+sequenceDiagram
+  participant Agent as Scout Bar agent
+  participant Biz as Business
+  participant Esc as PromoDeal (Hedera)
+  participant Cr as Creator
 
-### 4. Forty negotiations
+  Agent->>Esc: quote(price, ceiling) — reverts if price > ceiling
+  Biz->>Esc: approve — business only
+  Biz->>Esc: escrow — price + 15% in USDC
+  Agent->>Esc: markDelivered(post hash)
+  Note over Esc: settle is permissionless
+  Esc->>Cr: price in USDC
+  Esc->>Agent: 15% fee
+```
 
-Concurrent, each under its own ceiling. Six turns, hard. A no is permanent — recorded against the
-handle hash and honoured before the next campaign's discovery ever runs. The agent never implies a
-budget or an urgency it does not have, never quotes a creator's own engagement numbers back at
-them to argue the price down, and never asks for anything the brief did not authorise.
+```mermaid
+stateDiagram-v2
+  [*] --> Quoted: quote (agent)
+  Quoted --> Approved: approve (business)
+  Approved --> Escrowed: escrow (treasury)
+  Escrowed --> Delivered: markDelivered (agent)
+  Delivered --> Settled: settle (anyone)
+  Escrowed --> Expired: expire after deadline (anyone)
+  Settled --> [*]
+  Expired --> [*]: price and fee refunded
+```
 
-When somebody holds above the ceiling, it says so plainly and stops. There is no escalation path
-to a human for an exception, because the contract would refuse the approval anyway.
+| Function | Who may call | Line |
+|---|---|---|
+| `quote` | agent | [`L249`](contracts/src/PromoDeal.sol#L249) |
+| `approve` | business | [`L310`](contracts/src/PromoDeal.sol#L310) |
+| `escrow` | treasury | [`L353`](contracts/src/PromoDeal.sol#L353) |
+| `markDelivered` | agent | [`L290`](contracts/src/PromoDeal.sol#L290) |
+| `settle` | anyone | [`L372`](contracts/src/PromoDeal.sol#L372) |
+| `expire` | anyone, after the deadline | [`L391`](contracts/src/PromoDeal.sol#L391) |
 
-The policy is frozen, hashed from disk, and published with every negotiation record
-([`agent/src/negotiate/policy.md`](agent/src/negotiate/policy.md)), so a creator who was approached
-can check which rules applied rather than take our word for it.
+`settle` and `expire` are permissionless on purpose. A creator who has delivered never needs Scout Bar's cooperation to get paid, and a business whose post never ran gets its money back without asking.
 
-### 5. The slate, and the approval
+The fee is capped in the contract at `MAX_FEE_BPS = 1500` ([`L87`](contracts/src/PromoDeal.sol#L87)). USDC on Hedera moves through the HTS facade, which can return `false` instead of reverting. The escrow checks the return value and reverts with `TransferFailed`.
 
-One row per creator: price, projected conversions, **cost per conversion**, the confidence range,
-the agent's reasoning, and an inline warning where two creators' audiences overlap.
+## Business model
 
-Approval goes through the business's Bloxchain governed Account, one deal at a time:
-
-| action | rule |
-|---|---|
-| discover, score, negotiate | auto |
-| **commit to any deal** | **held for business approval, always, at any size** |
-| escrow an approved deal | auto |
-| release escrow | auto, and only on a verified deliverable |
-| transfer funds out | held |
-| negotiate above the ceiling | **blocked, not held** |
-
-There is no threshold below which the agent may commit on its own. A one-cent deal takes the same
-approval as a thousand-dollar one, and there is a test that says so.
-
-### 6. Escrow, verify, settle
-
-On approval the business's treasury escrows the price and the commission together. The creator
-writes and publishes their own post, in their own words. The agent fetches it, hashes it as
-fetched, and marks delivery; `settle` then pays the creator and takes the commission, and it is
-callable by anyone, so a creator who has delivered never needs Scout's cooperation to get paid.
-
-If nothing is delivered by the deadline, `expire` refunds the price **and** the fee to the
-business, and it is permissionless for the mirror-image reason.
+Scout Bar earns a **15% fee on settlement only**, paid by the contract in the same transaction as the creator. There is no subscription, and no fee on a post that never runs: if nothing is delivered by the deadline, `expire` refunds the price and the fee.
 
 ---
 
-## Sponsor integrations, in detail
+## Verify it yourself
 
-### Bloxchain — review before settle
-
-This is the primary track, and review-before-settle is the product flow rather than a safety
-feature bolted on the side of it. The pitch is one sentence: *the agent did forty negotiations,
-you did twelve approvals, and nothing moved without you.*
-
-The ceiling guard is the part worth looking at. A governed Account that can only hold an action
-for review would still be useful; one that can enforce a numeric constraint means an
-over-ceiling deal never reaches a human's queue at all, so nobody is ever asked to rubber-stamp
-something the economics already rule out. Both that and the contract's own check are tested.
-
-### Hedera — the unit economics
-
-Deals are $20 to $200 and commissions $3 to $30. A thirty-cent settlement fee destroys that
-arithmetic. This business is not *cheaper* on Hedera, it is arithmetically impossible anywhere
-that charges more than a cent to move money — which is also why the demo-window ledger is a real
-number rather than a projection.
-
-USDC moves through the HTS EVM facade, which returns a polite `false` rather than reverting when a
-transfer cannot be made. The escrow checks the return value, and there is a test with a token that
-fails silently, because a contract that read that as success would mark money escrowed while it
-was still in the treasury.
-
-### HCS — the timestamp on the projection
-
-The valuable field is the date. Anyone can claim a conversion rate after a campaign; only an
-unforgeable consensus timestamp proves the projection predated the outcome. Four topics, created
-without admin keys — a topic whose rules can be changed later proves nothing about the records
-already on it.
-
-Privacy is enforced structurally rather than by convention. No published record carries a
-plaintext handle, a creator's name, a URL or a full transcript, and the test that guarantees it
-walks every published schema and fails the build on a field called `username`
-([`packages/shared/test/shared.test.ts`](packages/shared/test/shared.test.ts)). A permanent,
-public, named judgement that somebody's audience is worthless is a harm with no upside to this
-product.
-
-### ENS — the rate card as a protocol
-
-A creator's price band, payout address and terms live at
-`<handleHash7>.roster.scout.eth`. Resolving that name is how a second business — or another
-team's agent — reads what this creator costs, without asking Scout's database and without trusting
-Scout's answer.
-
-A roster name publishes a **band**, never an exact settled figure, and only once at least three
-deals exist to compute it over. An exact floor published against a creator's own name would be a
-number every future buyer anchors to: we would be using a creator's cooperation to permanently
-reduce what they can charge.
-
-### Anthropic
-
-`claude-opus-5-5` with adaptive thinking for the assessment, `claude-haiku-5-5` for the wide pass,
-structured output through `zodOutputFormat`, and the rubric cached on the system block. A
-malformed assessment is retried, never patched: a repaired judgement is a published claim the
-agent never made.
-
----
-
-## Economics
-
-One campaign, worked through:
-
-| line | amount |
-|---|---|
-| discovery — ~4,000 candidates, cheap model, brief cached | −$16 |
-| assessment — 60 candidates, `claude-opus-5-5`, adaptive | −$2 |
-| negotiation — 40 conversations, ~15 turns each | −$24 |
-| Hedera escrows, settlements, consensus | −$0.50 |
-| approved deal value — 20 creators, ~$70 each | $1,400 |
-| **commission at 15%** | **+$210** |
-| **net** | **+$167** |
-
-Positive on the first campaign, with **no capital at risk**: the business's money funds the deals
-and sits in escrow until a post is verified. Scout never fronts anything, which is why there is no
-creator-payout line in its ledger.
-
-A second brief in the same niche reuses most of the candidate pool and the floor book, so the
-marginal cost of campaign two is roughly the negotiation line alone. **Scout gets cheaper per
-campaign as the floor book grows** — the same mechanism as the moat.
-
-### The one thing not to overclaim
-
-Five days cannot prove a conversion rate, and nothing here pretends otherwise. What is provable is
-that the projection was written and timestamped before the campaign ran. Treat the conversion
-figures as the agent's reasoning, checkable after the fact, not as a measurement.
-
----
-
-## The floor book
-
-Scout owns no inventory and has no exclusive relationships. The only durable asset is the record
-of what small creators in a given niche actually accept, which exists nowhere else because every
-other party to these negotiations is a brand that does three of them a year.
-
-**Published:** aggregate accepted-price bands per niche, at `/index` and under `scout.eth`. The
-only real source of promo pricing anybody can look up.
-
-**Private:** any individual creator's floor, and specifically the concession path — every figure
-named on the way to a settlement, which is what reveals where a particular person would have
-stopped. Recorded locally, published only as an aggregate, and disclosed in the standard terms.
-
-Every outcome is recorded, not only the agreements. A book of agreements is a survivor list: it
-would say what people accept and nothing about how often they refuse, which is half of what an
-opening offer needs to know.
-
----
+| What | Command | Result |
+|---|---|---|
+| Shared core, agent and server | `npm test` | 119 tests, all passing: the price engine, the concession rules against refusing and over-ceiling counterparties, eligibility, the floor book, the server's approval rules, and a test that no published record carries a plaintext handle |
+| The escrow contract | `npm run contracts:test` | 42 Foundry tests: the ceiling holds, nothing moves without the business, no creator is paid before delivery, neither side can be blocked from finishing |
+| The deployed contract | `npm run sim:guards` | A fresh deal on Hedera testnet with five refusals checked |
+| The agents | `npm run dev`, then open `/campaigns/new` | Describe a product and what a signup is worth, then press **Run the agents** |
 
 ## Running it
 
@@ -339,8 +194,7 @@ opening offer needs to know.
 
 - Node 22 or newer
 - [Foundry](https://getfoundry.sh) for the contracts
-- Anthropic credentials: `ant auth login` for local work, or `ANTHROPIC_API_KEY` for a deployment
-  with no browser
+- An NVIDIA API key ([build.nvidia.com](https://build.nvidia.com)) for the agents
 
 ### Setup
 
@@ -348,70 +202,91 @@ opening offer needs to know.
 git clone https://github.com/Khalid-000-ME/pail.git
 cd pail
 npm install
-
-cp .env.example .env     # every value is documented in place
+cp .env.example .env
 ```
 
-Nothing in `.env.example` has a working default. Every value is required at startup and the
-process refuses to run without it, rather than booting with a plausible-looking placeholder and
-settling real money against the wrong contract.
+Create `web/.env.local` (gitignored) with:
 
-### Deploy the contracts
+```
+NVIDIA_API_KEY=<your key>
+HEDERA_RPC=https://testnet.hashio.io/api
+PROMODEAL_ADDRESS=0xF9f824931BDC7E30d0fF9BAd49861b55c8259D0E
+USDC_ADDRESS=0x0000000000000000000000000000000000068cda
+CREATOR_PAYOUT=<creator EVM address>
+BUSINESS_PK=<business private key>
+AGENT_PK=<agent private key>
+```
+
+`NVIDIA_MODEL` optionally overrides the default model, `nvidia/nemotron-3-ultra-550b-a55b`. The business wallet needs testnet USDC from [faucet.circle.com](https://faucet.circle.com) (choose Hedera testnet).
+
+### Run
+
+```bash
+npm run dev            # the app at localhost:3000
+npm run sim:deal       # one deal through the deployed escrow
+npm run sim:guards     # the refusals
+npm run sim:campaign   # three deals at different prices
+```
+
+### Deploy your own escrow
 
 ```bash
 npm run contracts:test
 npm run contracts:deploy:testnet
 ```
 
-Put the addresses from the output into `.env`.
+## The app
 
-### Run
-
-```bash
-npm run dev:server   # the REST surface, :8080
-npm run dev:web      # the site, :3000
-npm run campaign     # run a brief end to end
-```
-
----
+| Page | What it shows |
+|---|---|
+| `/` | The idea in one screen, and the on-chain proof |
+| `/campaigns/new` | Brief intake in chat, then the live agent run |
+| `/campaigns/[id]` | A campaign: chat, dashboard, quotes, posts and brief |
+| `/runs` | Every simulation step as it happens, with HashScan links |
+| `/chain` | Deployed contracts and proof transactions |
+| `/deck` | The pitch deck |
 
 ## Repo map
 
 ```
-packages/shared/     one definition of everything, used everywhere
-  types.ts           Brief, Candidate, Assessment, Negotiation, SlateRow, LedgerRow
-  price.ts           the walk-away engine: ceiling, opening offer, cost per conversion
-  reason-codes.ts    the closed vocabulary; the code forces the verdict
-  schemas.ts         every wire shape, and PUBLISHED_SCHEMAS for the privacy test
-  ens-records.ts     the namespace, the write-once keys, the price band
-  money.ts caip.ts chains.ts
+packages/shared/          one definition of everything
+  price.ts                ceilingFor, openAt: the ceiling arithmetic
+  ens-records.ts          the roster namespace and record keys
+  types.ts schemas.ts     every shape, and the privacy test's schema list
 
-agent/
-  eligibility.ts     rules, not judgements - checked before any prompt
-  discover/fit.ts    the wide pass, and the shortlist
-  assess/rubric.md   frozen, hashed, published with every assessment
-  assess/prompt.ts   what the model sees; never the budget, never the margin
-  assess/assess.ts   the deep pass; the arithmetic overrules the judgement
-  price/ceiling.ts   the brief and the metrics, mapped onto the engine
-  negotiate/policy.md    frozen, hashed, published with every negotiation
-  negotiate/concede.ts   the concession ladder, with no model in it
-  floorbook/         every outcome; the median open; the published bands
-  pricing.ts         per-call cost from the API's own token counts
+web/                      Next.js app
+  lib/agents/             the multi-agent system
+    orchestrator.ts       the lead agent and its four tools
+    concede.ts            the concession rules, no model in them
+    pool.ts               the sample creator pool
+    types.ts              agent ids and the streamed event
+  lib/nvidia.ts           Nemotron chat and tool calling
+  app/api/agents/         streams a run to the chat
+  app/api/brief/          brief intake
+  app/api/live/           drives the escrow on Hedera testnet
+  components/deck/        the pitch deck
+
+agent/                    the assessment and negotiation library
+  negotiate/policy.md     the negotiation policy, hashed
+  negotiate/concede.ts    the original concession rules
+  assess/rubric.md        the assessment rubric, hashed
+  floorbook/              every negotiation outcome, aggregated into price bands
 
 contracts/
-  src/PromoDeal.sol  quote → approve → escrow → deliver → settle, and the ceiling
-  test/              42 tests, one per claim the contract makes
+  src/PromoDeal.sol       quote → approve → escrow → deliver → settle
+  test/                   42 tests
 
-server/src/routes.ts a pure function over a store; the business names the keys
-
-web/                 Next.js
-  app/page.tsx       the argument
-  app/slate/         the screen the product resolves to
-  app/ledger/        what it earned and what it cost
+scripts/sim.mjs           simulations against the deployed contract
+deployments/              addresses and proof transactions per chain
 docs/architecture.svg
 ```
 
----
+## What's next
+
+- **Bloxchain review-before-settle.** Make the business's Bloxchain governed Account the approval step. Every deal is held for the business, and the ceiling is enforced as a policy, so an over-ceiling deal never reaches the review queue.
+- **ENS roster writes.** Publish each creator's price band to `<hash7>.roster.scout.eth` once three deals exist to compute it over, so other buyers and agents can read a creator's rate without asking us.
+- **Live discovery.** Feed the Scout agent from creator platforms instead of the sample pool.
+- **Hedera Consensus Service.** Timestamp each projection before the campaign runs, so the forecast provably predates the outcome.
 
 ## Licence
 

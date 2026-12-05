@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "It doesn't tell you how many followers they have. It tells you what a customer will cost.",
+  "description": "Brand promos priced in cost-per-signup. The agent negotiates, you approve the payment in USDC.",
   "workspaces": [
     "packages/shared",
     "agent",
