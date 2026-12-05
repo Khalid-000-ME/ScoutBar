@@ -87,23 +87,23 @@ hex string, because a dead explorer link costs more trust than an honest gap
 | HCS revenue + cost ledger | Hedera | `NEXT_PUBLIC_HCS_LEDGER_TOPIC` |
 | The roster root | ENS | `NEXT_PUBLIC_ENS_NAME` |
 
-**Live on Hedera testnet (296).** Both addresses below were written by `script/record.mjs` from
-Foundry's broadcast file, so they are downstream of a transaction rather than of a sentence
-([`deployments/296.json`](deployments/296.json)).
+**Live on Hedera testnet (296), settling in real USDC.**
 
-| | Address |
+| | |
 |---|---|
-| `PromoDeal` | [`0xEf5b99b7e96D2369D3696f2f409630DbdBDBe4f3`](https://hashscan.io/testnet/contract/0xef5b99b7e96d2369d3696f2f409630dbdbdbe4f3) |
-| `USDC` | Circle's testnet token [`0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
+| `PromoDeal` | [`0xF9f824931BDC7E30d0fF9BAd49861b55c8259D0E`](https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e) |
+| Settles in | Circle's testnet USDC, [`0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
 
-A deployed address proves a contract exists. It does not prove money moves the way the contract
-claims, so two deals were run end to end on it — quote, approval, escrow, delivery, settlement —
-and every step is a hash you can open ([`deployments/296.proof.json`](deployments/296.proof.json),
-and the site's [On chain](web/app/chain/page.tsx) page). The creator received $68.00 and $42.00,
-the fee recipient $10.20 and $6.30, and the escrow finished holding nothing both times.
+There is no mock token in this repository. The escrow takes a USDC address or
+it does not deploy.
 
-The agent is a **different key from the business**, so the two calls that have to fail were made by
-two different signers and really failed:
+One deal ran end to end on it. The creator received **10.000000 USDC** and the
+fee recipient **1.500000**, in Circle's token, in one transaction
+([`deployments/296.proof.json`](deployments/296.proof.json) has all seven
+hashes).
+
+The agent is a different key from the business, so the two calls that must
+fail were made by two different signers and did:
 
 | Caller | Call | Reverted with |
 |---|---|---|
@@ -112,9 +112,15 @@ two different signers and really failed:
 
 That pair is the safety claim. Money moving is the easy half.
 
-What is **not** deployed, stated plainly: the HCS topics, the ENS roster, and anything on mainnet.
-The treasury and the fee recipient are still the business's own address, and the business address
-is a plain EOA rather than a governed Account.
+On Hedera a token is a ledger entity, not a contract, and an account cannot
+receive one it has not been *associated* with — so `PromoDeal.associate()`
+calls the HTS precompile at `0x167`, and the treasury, agent and creator
+accounts are each associated too. An escrow that skipped this would accept a
+quote and an approval and then fail at the only moment that matters.
+
+Not deployed, stated plainly: the HCS topics, the ENS roster, and anything on
+mainnet. The treasury is still the business's own address, and the business
+address is a plain EOA rather than a governed Account.
 
 ---
 

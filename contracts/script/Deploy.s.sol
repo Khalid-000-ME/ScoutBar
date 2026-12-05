@@ -25,14 +25,18 @@ contract Deploy is Script {
 
         vm.startBroadcast();
         PromoDeal escrow = new PromoDeal(business, treasury, feeRecipient, agent, IERC20(usdc));
-        // Without this the escrow accepts a quote and an approval and then
-        // fails at the only moment that matters.
-        escrow.associate();
         vm.stopBroadcast();
+
+        // Association is deliberately not done here. `forge script` builds its
+        // transaction list by running the script locally first, and the local
+        // EVM has no HTS precompile at 0x167, so any call to it fails during
+        // simulation however the broadcast is flagged. It is a `cast send` in
+        // script/deploy.sh instead, which signs and sends without executing.
 
         console.log("chainId      ", block.chainid);
         console.log("PromoDeal    ", address(escrow));
         console.log("USDC         ", usdc);
+        console.log("NEXT: cast send <PromoDeal> \"associate()\" --rpc-url ... --private-key ...");
         console.log("business     ", business);
         console.log("treasury     ", treasury);
         console.log("agent        ", agent);

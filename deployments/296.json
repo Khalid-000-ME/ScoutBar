@@ -2,18 +2,19 @@
   "chainId": 296,
   "network": "Hedera testnet",
   "explorer": "https://hashscan.io/testnet",
-  "deployedAt": "2026-12-05T14:57:56.558Z",
-  "block": 43966660,
+  "deployedAt": "2026-12-05T16:43:10.172Z",
+  "block": 43969759,
   "contracts": {
-    "TestUSDC": {
-      "address": "0x395d40c6edbd140b1366e179dd4346f73d4e81b8",
-      "txHash": "0x69aff36b4fc72e54a57175db2f418d600c3a00be7a963b2e0b3d55b77bff05c9"
-    },
     "PromoDeal": {
-      "address": "0xef5b99b7e96d2369d3696f2f409630dbdbdbe4f3",
-      "txHash": "0x3a539d0de7d3e5fe1284ebb940dd5f7eb62b872838de150236808ca6b841fb79"
+      "address": "0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e",
+      "txHash": "0xa37628b089765c5113fdfc8885f073e24c73efa09309faa485b767175869bbab"
     }
   },
-  "superseded": true,
-  "note": "Settles in a faucet token written for this repo. Superseded by the deploy against Circle's testnet USDC."
+  "note": "Settles in Circle's testnet USDC, 0.0.429274.",
+  "token": {
+    "tokenId": "0.0.429274",
+    "evm": "0x0000000000000000000000000000000000068cda",
+    "symbol": "USDC",
+    "issuer": "Circle"
+  }
 }
