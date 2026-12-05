@@ -133,6 +133,183 @@ function dotTexture(): THREE.Texture {
   return new THREE.CanvasTexture(c);
 }
 
+/**
+ * The floor: a surveyed grid with a spot at every intersection.
+ *
+ * Two jobs. It gives the camera move something to read speed against - a
+ * dolly over an unmarked plane looks like a still frame - and it puts the
+ * pipeline on a measured surface, which is the right register for a thing
+ * whose claim is that it computes a number rather than guesses one.
+ */
+function gridTexture(): THREE.Texture {
+  const s = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  g.clearRect(0, 0, s, s);
+
+  g.strokeStyle = "rgba(170, 186, 235, 0.55)";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(0.5, 0);
+  g.lineTo(0.5, s);
+  g.moveTo(0, 0.5);
+  g.lineTo(s, 0.5);
+  g.stroke();
+
+  // Quarter ticks, so the cell has a scale inside it as well as an edge.
+  g.strokeStyle = "rgba(170, 186, 235, 0.2)";
+  g.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    const k = (s / 4) * i;
+    g.beginPath();
+    g.moveTo(k, 0);
+    g.lineTo(k, s);
+    g.moveTo(0, k);
+    g.lineTo(s, k);
+    g.stroke();
+  }
+
+  // The spot at the intersection.
+  g.fillStyle = "rgba(200, 212, 255, 0.85)";
+  g.beginPath();
+  g.arc(0.5, 0.5, 6, 0, Math.PI * 2);
+  g.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * A panel of the product's own interface, as a texture.
+ *
+ * The film spends two minutes describing software and had not shown any. A
+ * screenshot pasted into a corner would be a different medium arriving; a
+ * panel standing in the scene at the gate it belongs to is the same object
+ * the rest of the film is made of. Each one is drawn once per state change
+ * rather than per frame - these are interface, not animation.
+ */
+interface Panel {
+  mesh: THREE.Mesh;
+  draw(state: number): void;
+}
+
+function makePanel(
+  wUnits: number,
+  hUnits: number,
+  render: (g: CanvasRenderingContext2D, w: number, h: number, state: number) => void,
+): Panel {
+  const PX = 320; // texture pixels per world unit of height
+  const c = document.createElement("canvas");
+  c.width = Math.round(wUnits * PX);
+  c.height = Math.round(hUnits * PX);
+  const g = c.getContext("2d")!;
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(wUnits, hUnits),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }),
+  );
+
+  let last = -1;
+  return {
+    mesh,
+    draw(state: number) {
+      if (state === last) return;
+      last = state;
+      g.clearRect(0, 0, c.width, c.height);
+      render(g, c.width, c.height, state);
+      tex.needsUpdate = true;
+    },
+  };
+}
+
+/** The product's own type, borrowed off the page so the panels match it. */
+function faces() {
+  const body = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+  return { body, mono: "ui-monospace, SFMono-Regular, Menlo, monospace" };
+}
+
+/** A rounded card, drawn the way the console draws one. */
+function card(g: CanvasRenderingContext2D, w: number, h: number) {
+  g.fillStyle = "rgba(17, 21, 31, 0.94)";
+  g.strokeStyle = "rgba(197, 207, 232, 0.22)";
+  g.lineWidth = 3;
+  const r = 14;
+  g.beginPath();
+  g.roundRect(2, 2, w - 4, h - 4, r);
+  g.fill();
+  g.stroke();
+}
+
+/**
+ * A candidate, as the thing a candidate actually is.
+ *
+ * It was a sphere, which is an abstraction of nothing: an account is a
+ * profile - a picture, a name, a handle and a follower count - and that is
+ * what the agent reads. Drawn once and shared by every instance, because at
+ * crowd scale the point is the population, not the particular account; up
+ * close the two that matter get their own fully drawn cards.
+ */
+function candidateTexture(): THREE.Texture {
+  const w = 256;
+  const h = 330;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+
+  g.fillStyle = "#222838";
+  g.strokeStyle = "rgba(197, 207, 232, 0.45)";
+  g.lineWidth = 4;
+  g.beginPath();
+  g.roundRect(3, 3, w - 6, h - 6, 16);
+  g.fill();
+  g.stroke();
+
+  // The avatar.
+  g.fillStyle = "#39415a";
+  g.beginPath();
+  g.arc(w / 2, 104, 46, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "rgba(210, 219, 245, 0.7)";
+  g.beginPath();
+  g.arc(w / 2, 90, 18, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(w / 2, 150, 32, Math.PI, 0);
+  g.fill();
+
+  // Name, handle.
+  const bar = (y: number, bw: number, a: number) => {
+    g.fillStyle = `rgba(226, 231, 242, ${a})`;
+    g.beginPath();
+    g.roundRect((w - bw) / 2, y, bw, 12, 6);
+    g.fill();
+  };
+  bar(186, 140, 0.8);
+  bar(210, 96, 0.45);
+
+  // The follower count, as the one number a media kit leads with.
+  g.fillStyle = "rgba(146, 152, 255, 0.85)";
+  g.beginPath();
+  g.roundRect(28, 252, w - 56, 10, 5);
+  g.fill();
+  g.fillStyle = "rgba(226, 231, 242, 0.34)";
+  g.beginPath();
+  g.roundRect(28, 280, w - 56, 10, 5);
+  g.fill();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 /** Bright at the lamp, black at the far end: under additive blending that is
     a beam running out rather than a tube with a lid on it. */
 function beamGradient(): THREE.Texture {
@@ -204,6 +381,19 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   ground.receiveShadow = true;
   scene.add(ground);
 
+  // The grid sits just above the ground as its own surface rather than as a
+  // map on it, so it takes no lighting and stays legible in the dark halves
+  // of the film. One cell is four units, which is about a stride.
+  const gridTex = gridTexture();
+  gridTex.repeat.set(100, 30);
+  const grid = new THREE.Mesh(
+    new THREE.PlaneGeometry(400, 120),
+    new THREE.MeshBasicMaterial({ map: gridTex, transparent: true, opacity: 0.3, depthWrite: false }),
+  );
+  grid.rotation.x = -Math.PI / 2;
+  grid.position.y = 0.004;
+  scene.add(grid);
+
   // The rail. One line down the floor the whole length of the pipeline, so
   // the shape of the thing is legible even in the shots where the stream is
   // thin. It is the spine the film is hung on and it is worth seeing.
@@ -226,8 +416,10 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   // Two numbers on a slab. Everything downstream is computed from them, so
   // the film starts with them and the colour of the pipeline comes from here.
   const brief = new THREE.Group();
+  // A plinth, not a prop: the panel above it is the brief, and this is just
+  // the place it was set down.
   const slab = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 0.16, 2.2),
+    new THREE.CylinderGeometry(1.5, 1.7, 0.18, 64),
     new THREE.MeshPhysicalMaterial({
       color: PAPER,
       roughness: 0.26,
@@ -240,7 +432,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     }),
   );
   slab.castShadow = true;
-  slab.position.y = 1.5;
+  slab.position.y = 0.6;
   brief.add(slab);
 
   const briefGlow = new THREE.Mesh(
@@ -255,13 +447,17 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
 
   /* ---------------------------------------------- 2. the stream of candidates */
 
-  const candGeo = new THREE.IcosahedronGeometry(1, 2);
+  const candTex = candidateTexture();
+  // A card with a little depth, so it catches the key light edge-on and does
+  // not vanish when the dolly passes its plane.
+  const candGeo = new THREE.BoxGeometry(0.78, 1, 0.045);
   const candMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    roughness: 0.3,
-    metalness: 0.2,
-    clearcoat: 0.5,
-    clearcoatRoughness: 0.35,
+    map: candTex,
+    roughness: 0.42,
+    metalness: 0.06,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.4,
     transparent: true,
   });
   const stream = new THREE.InstancedMesh(candGeo, candMat, N);
@@ -299,15 +495,15 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     const ceiling = survives ? clamp(2.5 - size * 9.4 + (rnd(i, 3) - 0.5) * 0.45, 0.35, 2.6) : 0;
     cands.push({
       fate,
-      y: 0.6 + rnd(i, 1) * 3.4,
-      z: (rnd(i, 2) - 0.5) * 13,
+      y: 0.7 + rnd(i, 1) * 4.4,
+      z: (rnd(i, 2) - 0.5) * 17,
       size,
       lag: rnd(i, 5),
       row,
       ceiling,
       price: ceiling * (fate === "over" ? 1.35 + rnd(i, 7) * 0.5 : 0.62 + rnd(i, 7) * 0.26),
     });
-    colour.setHSL(0.62, 0.16, 0.34 + rnd(i, 6) * 0.2);
+    colour.setScalar(0.75 + rnd(i, 6) * 0.25);
     stream.setColorAt(i, colour);
   }
   stream.instanceColor!.needsUpdate = true;
@@ -318,14 +514,14 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   // cheap pass, reaches the assessment with everyone else, and is given the
   // shortest bar in the row. That shot is the entire thesis.
   const giant = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1.15, 5),
+    new THREE.BoxGeometry(2.5, 3.2, 0.1),
     new THREE.MeshPhysicalMaterial({
-      color: 0xc3cbe4,
-      roughness: 0.24,
-      metalness: 0.42,
-      clearcoat: 0.4,
+      color: 0xffffff,
+      map: candTex,
+      roughness: 0.34,
+      metalness: 0.08,
+      clearcoat: 0.5,
       clearcoatRoughness: 0.3,
-      roughnessMap: grain,
       transparent: true,
     }),
   );
@@ -557,6 +753,232 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   house.position.set(GATE.result.x + 2, 0, -1.5);
   scene.add(house);
 
+
+  /* --------------------------------------------------- the interface panels */
+
+  const F = faces();
+  const INKC = "#0d1018";
+  const PAPERC = "#e2e7f2";
+  const DIMC = "rgba(226, 231, 242, 0.62)";
+  const FAINTC = "rgba(226, 231, 242, 0.4)";
+  const ACC = "#8a90ff";
+  const GOODC = "#9fd3b0";
+  const WARNC = "#e08a72";
+
+  function label(g: CanvasRenderingContext2D, x: number, y: number, text: string) {
+    g.font = `500 17px ${F.mono}`;
+    g.fillStyle = FAINTC;
+    g.letterSpacing = "1.6px";
+    g.fillText(text.toUpperCase(), x, y);
+    g.letterSpacing = "0px";
+  }
+
+  function rule(g: CanvasRenderingContext2D, x: number, y: number, w: number) {
+    g.strokeStyle = "rgba(197, 207, 232, 0.14)";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + w, y);
+    g.stroke();
+  }
+
+  /** The brief, as the business typed it. The two numbers everything uses. */
+  const briefPanel = makePanel(3.3, 1.3, (g, w, h) => {
+    card(g, w, h);
+    label(g, 34, 46, "New campaign");
+    g.font = `300 40px ${F.body}`;
+    g.fillStyle = PAPERC;
+    g.fillText("A free-trial signup", 34, 108);
+    g.fillText("is worth $8 to us.", 34, 156);
+    rule(g, 34, 194, w - 68);
+    g.font = `400 26px ${F.mono}`;
+    g.fillStyle = DIMC;
+    g.fillText("keep 60%", 34, 240);
+    g.fillStyle = FAINTC;
+    g.fillText("budget $1,600", 34, 284);
+    g.fillStyle = ACC;
+    g.font = `500 20px ${F.mono}`;
+    g.letterSpacing = "1.4px";
+    g.fillText("CEILING = PROJECTED x $8 x 40%", 34, h - 36);
+    g.letterSpacing = "0px";
+  });
+  briefPanel.mesh.position.set(GATE.brief.x, 2.3, 0);
+  briefPanel.mesh.rotation.y = -0.42;
+  scene.add(briefPanel.mesh);
+
+  /**
+   * The comparison the whole film is built on, as two assessment cards from
+   * the product: the same four rows, in the same order, with the ceiling at
+   * the bottom of each. Big account on the left.
+   */
+  function assessCard(
+    name: string,
+    followers: string,
+    reach: string,
+    signups: string,
+    ceiling: string,
+    hot: boolean,
+  ) {
+    return makePanel(3.1, 1.45, (g, w, h) => {
+      card(g, w, h);
+      label(g, 30, 44, hot ? "Worth buying" : "Assessed");
+      g.font = `400 30px ${F.body}`;
+      g.fillStyle = PAPERC;
+      g.fillText(name, 30, 92);
+      rule(g, 30, 118, w - 60);
+
+      const rows: [string, string][] = [
+        ["followers", followers],
+        ["reach", reach],
+        ["signups", signups],
+      ];
+      rows.forEach(([k, v], i) => {
+        const y = 164 + i * 48;
+        g.font = `400 22px ${F.mono}`;
+        g.fillStyle = FAINTC;
+        g.fillText(k, 30, y);
+        g.textAlign = "right";
+        g.fillStyle = DIMC;
+        g.fillText(v, w - 30, y);
+        g.textAlign = "left";
+      });
+
+      rule(g, 30, 318, w - 60);
+      label(g, 30, 360, "Worth paying");
+      g.font = `300 58px ${F.body}`;
+      g.fillStyle = hot ? GOODC : WARNC;
+      g.textAlign = "right";
+      g.fillText(ceiling, w - 30, 378);
+      g.textAlign = "left";
+    });
+  }
+
+  const bigCard = assessCard("214,000 followers", "214,000", "856 (0.4%)", "3", "$14", false);
+  const smallCard = assessCard("4,100 followers", "4,100", "492 (12%)", "18", "$57.60", true);
+  for (const c of [bigCard, smallCard]) scene.add(c.mesh);
+
+  /**
+   * The approval. The one interaction in the product that a human performs,
+   * so it is the one the film performs on screen: the row, the ceiling it is
+   * under, the button, and the press.
+   */
+  const approvePanel = makePanel(3.4, 1.4, (g, w, h, state) => {
+    card(g, w, h);
+    label(g, 32, 44, "Awaiting your approval");
+
+    g.font = `400 32px ${F.body}`;
+    g.fillStyle = PAPERC;
+    g.fillText("@pg_rachel", 32, 98);
+    g.font = `400 22px ${F.mono}`;
+    g.fillStyle = FAINTC;
+    g.fillText("23 projected  \u00b7  $2.95 each", 32, 134);
+
+    g.textAlign = "right";
+    g.font = `400 40px ${F.mono}`;
+    g.fillStyle = PAPERC;
+    g.fillText("$68.00", w - 32, 104);
+    g.font = `400 20px ${F.mono}`;
+    g.fillStyle = GOODC;
+    g.fillText("ceiling $73.60", w - 32, 136);
+    g.textAlign = "left";
+
+    rule(g, 32, 168, w - 64);
+
+    // The button, in three states: offered, pressed, done.
+    const bw = 196;
+    const bh = 60;
+    const bx = 32;
+    const by = 206;
+    const pressed = state >= 1;
+    g.fillStyle = state >= 2 ? GOODC : pressed ? "#ffffff" : PAPERC;
+    g.beginPath();
+    g.roundRect(bx, by, bw, bh, 8);
+    g.fill();
+    if (pressed && state < 2) {
+      g.strokeStyle = ACC;
+      g.lineWidth = 6;
+      g.stroke();
+    }
+    g.fillStyle = INKC;
+    g.font = `500 26px ${F.body}`;
+    g.textAlign = "center";
+    g.fillText(state >= 2 ? "Approved" : "Approve", bx + bw / 2, by + 40);
+    g.textAlign = "left";
+
+    g.strokeStyle = "rgba(197, 207, 232, 0.3)";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.roundRect(bx + bw + 18, by, 150, bh, 8);
+    g.stroke();
+    g.fillStyle = DIMC;
+    g.font = `400 26px ${F.body}`;
+    g.textAlign = "center";
+    g.fillText("Reject", bx + bw + 18 + 75, by + 40);
+    g.textAlign = "left";
+
+    g.font = `400 19px ${F.mono}`;
+    g.fillStyle = state >= 2 ? GOODC : FAINTC;
+    g.fillText(state >= 2 ? "escrowed \u2014 releases on a verified post" : "nothing is committed yet", 32, h - 30);
+  });
+  approvePanel.mesh.position.set(GATE.escrow.x - 4.4, 2.8, 3.2);
+  approvePanel.mesh.rotation.y = 0.5;
+  scene.add(approvePanel.mesh);
+
+  /** What came out: the slate's own figures. */
+  const resultPanel = makePanel(3.4, 1.05, (g, w, h) => {
+    card(g, w, h);
+    label(g, 32, 44, "Tinybase, December");
+    g.font = `200 86px ${F.body}`;
+    g.fillStyle = PAPERC;
+    g.fillText("$2.88", 32, 140);
+    g.font = `400 26px ${F.body}`;
+    g.fillStyle = DIMC;
+    g.fillText("a signup", 250, 140);
+    rule(g, 32, 176, w - 64);
+    g.font = `400 24px ${F.mono}`;
+    g.fillStyle = FAINTC;
+    g.fillText("5 deals  \u00b7  $274 spent  \u00b7  95 projected", 32, 222);
+    g.fillStyle = GOODC;
+    g.fillText("$1,326 of the budget unspent", 32, 262);
+  });
+  resultPanel.mesh.position.set(GATE.result.x - 4.0, 2.7, 4.2);
+  resultPanel.mesh.rotation.y = 0.4;
+  scene.add(resultPanel.mesh);
+
+  /**
+   * The thing that moves when you approve.
+   *
+   * A deal approved is money leaving your balance for an escrow it cannot be
+   * taken out of until a post exists. That is a journey between two places,
+   * so the film flies it: it leaves the panel on the press and lands in the
+   * vault.
+   */
+  const token = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.3, 0.3, 0.1, 36),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xe2e7f2,
+      roughness: 0.2,
+      metalness: 0.7,
+      emissive: new THREE.Color(GOOD),
+      emissiveIntensity: 0.3,
+    }),
+  );
+  token.visible = false;
+  token.castShadow = true;
+  scene.add(token);
+
+  // The panels are drawn once the product's own type has actually loaded;
+  // before that the canvas would fall back to a system face and the panels
+  // would not be the product.
+  const drawAll = () => {
+    briefPanel.draw(0);
+    bigCard.draw(0);
+    smallCard.draw(0);
+    resultPanel.draw(0);
+  };
+  drawAll();
+  if (document.fonts?.ready) void document.fonts.ready.then(drawAll);
+
   /* ------------------------------------------------------------------ dust */
 
   const dustGeo = new THREE.BufferGeometry();
@@ -608,8 +1030,8 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     { t: 78, p: [GATE.assess.x + 13, 3.4, -14], look: [GATE.assess.x + 1, 1.2, 0] },
     { t: 88, p: [GATE.negotiate.x + 1, 4.0, -17], look: [GATE.assess.x + 4, 1.6, 0] },
     { t: 92, p: [GATE.negotiate.x + 4, 3.6, 10], look: [GATE.negotiate.x, 1.6, 0] },
-    { t: 94, p: [GATE.escrow.x - 7, 2.9, 8.5], look: [GATE.escrow.x, 1.7, 0] },
-    { t: 104, p: [GATE.escrow.x + 4, 2.7, 7.5], look: [GATE.escrow.x + 1, 1.6, 0] },
+    { t: 94, p: [GATE.escrow.x - 10, 3.6, 15], look: [GATE.escrow.x - 1, 1.9, 0] },
+    { t: 104, p: [GATE.escrow.x + 5, 3.2, 12.5], look: [GATE.escrow.x, 1.7, 0] },
     { t: 110, p: [GATE.result.x - 4, 3.6, 14], look: [GATE.result.x + 1, 1.6, -1.5] },
     { t: 120, p: [GATE.result.x + 9, 4.2, 12], look: [GATE.result.x + 2, 1.7, -1.5] },
   ];
@@ -676,7 +1098,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     /* --- the brief: two numbers, landing */
     const briefOn = band(t, -1, 16, 2);
     (slab.material as THREE.MeshPhysicalMaterial).opacity = briefOn;
-    slab.position.y = mix(5.5, 1.5, ease(t, 1, 4.2));
+    slab.position.y = mix(4.5, 0.6, ease(t, 1, 4.2));
     slab.rotation.y = mix(0.7, 0, ease(t, 1, 5));
     (briefGlow.material as THREE.MeshBasicMaterial).opacity = briefOn * mix(0, 0.5, ease(t, 3.6, 6)) ;
     briefGlow.scale.setScalar(mix(0.4, 1.6, ease(t, 3.6, 9)));
@@ -684,6 +1106,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
 
     /* --- the rail lights up once the brief has landed */
     (rail.material as THREE.MeshBasicMaterial).opacity = 0.22 * ease(t, 5, 10);
+    (grid.material as THREE.MeshBasicMaterial).opacity = mix(0.14, 0.5, ease(t, 2, 12)) * (1 - 0.45 * ease(t, GATE.result.t, 118));
 
     /* --- the stream */
     let alive = 0;
@@ -700,7 +1123,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
         const pos = rowPos(c.row);
         const toRow = ease(t, GATE.assess.t + 2, GATE.assess.t + 8);
         px = mix(s.x, pos.x, toRow);
-        py = mix(s.y, c.ceiling + c.size * 2.2 + 0.1, toRow);
+        py = mix(s.y, c.ceiling + 0.28, toRow);
         pz = mix(s.z, pos.z, toRow);
         // The eleven that held above their ceiling leave at the negotiation.
         if (c.fate === "over" || c.fate === "refused" || c.fate === "quiet") {
@@ -710,13 +1133,21 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
         }
       }
       dummy.position.set(px, py, pz);
-      dummy.scale.setScalar(c.size * (c.row >= 0 ? mix(1, 2.2, ease(t, GATE.assess.t, GATE.assess.t + 6)) : 1));
+      // Cards face the camera. They are things to be read, and the whole
+      // reason they stopped being spheres is that a sphere has no front.
+      dummy.quaternion.copy(camera.quaternion);
+      const onRow = c.row >= 0 ? ease(t, GATE.assess.t, GATE.assess.t + 6) : 0;
+      const free = c.size * 5.4;
+      const lined = 0.42; // one card per 0.5 of spacing, with air between
+      const w = mix(free, lined, onRow);
+      dummy.scale.set(w, w, 1);
       dummy.updateMatrix();
       stream.setMatrixAt(i, dummy.matrix);
       if (s.alpha > 0.02) alive++;
       // Opacity is per-material rather than per-instance, so the fade of the
       // cut ones is carried by their fall and by the colour below.
-      tmp.setHSL(0.62, 0.16, 0.34 * s.alpha + 0.02);
+      const v = 0.06 + 0.94 * s.alpha;
+      tmp.setRGB(v, v, v);
       if (c.fate === "over") tmp.lerp(new THREE.Color(WARN), ease(t, GATE.negotiate.t + 2, GATE.negotiate.t + 6) * 0.8);
       if (c.fate === "settled") tmp.lerp(new THREE.Color(PAPER), ease(t, GATE.negotiate.t, GATE.negotiate.t + 6));
       stream.setColorAt(i, tmp);
@@ -734,15 +1165,63 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     const leaveG = ease(t, GATE.negotiate.t + 5, GATE.negotiate.t + 13);
     giant.position.set(
       mix(gx2, gpos.x, toRowG),
-      mix(2.3, GIANT_CEIL + 1.2, toRowG) + leaveG * 7,
+      mix(2.9, GIANT_CEIL + 1.68, toRowG) + leaveG * 7,
       mix(0.6, gpos.z, toRowG) + leaveG * 7,
     );
-    giant.rotation.y = t * 0.12;
+    giant.quaternion.copy(camera.quaternion);
     const gm = giant.material as THREE.MeshPhysicalMaterial;
     gm.opacity = band(t, 15, 96, 2) * (1 - leaveG * 0.9);
     giant.visible = gm.opacity > 0.02;
 
     (base.material as THREE.MeshBasicMaterial).opacity = 0.3 * band(t, GATE.assess.t + 4, GATE.escrow.t, 2);
+
+    /* --- the interface, at the gate each panel belongs to */
+    const faceCam = (m: THREE.Object3D) => {
+      m.rotation.y = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z);
+    };
+    const panelAt = (pan: { mesh: THREE.Mesh }, on: number, rise = 0.25) => {
+      const mat = pan.mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = on;
+      pan.mesh.visible = on > 0.02;
+      if (pan.mesh.visible) faceCam(pan.mesh);
+      return on;
+    };
+
+    const briefOnP = band(t, 1.6, 15, 1.6);
+    panelAt(briefPanel, briefOnP);
+    briefPanel.mesh.position.y = mix(1.9, 2.3, ease(t, 1.6, 3.6));
+
+    // The two assessment cards stand beside the bars they describe: the big
+    // account's card above its stub, the small one's above its tall bar.
+    const cardsOn = band(t, GATE.assess.t + 8, GATE.ceiling.t + 6, 1.8);
+    const gz = rowPos(GIANT_ROW).z;
+    bigCard.mesh.position.set(GATE.assess.x + 2.6, 2.5, gz - 4.2);
+    smallCard.mesh.position.set(GATE.assess.x + 2.6, 2.5, gz + 4.4);
+    panelAt(bigCard, cardsOn);
+    panelAt(smallCard, band(t, GATE.assess.t + 10, GATE.ceiling.t + 6, 1.8));
+
+    // The approval, and the press. Three states, and the press is the only
+    // moment in the film where something happens because a person did it.
+    const approveOn = band(t, GATE.escrow.t - 2.5, GATE.result.t + 1, 1.6);
+    const pressT = GATE.escrow.t + 2.4;
+    const state = t >= pressT + 0.45 ? 2 : t >= pressT ? 1 : 0;
+    approvePanel.draw(state);
+    panelAt(approvePanel, approveOn);
+    approvePanel.mesh.position.y = 2.8 + Math.sin(t * 0.7) * 0.03;
+
+    // What the press moves: the money, out of the panel and into the vault.
+    const fly = ease(t, pressT + 0.35, pressT + 2.1);
+    token.visible = approveOn > 0.05 && fly > 0.001 && fly < 0.999;
+    if (token.visible) {
+      const from = approvePanel.mesh.position;
+      const to = new THREE.Vector3(GATE.escrow.x, 1.6, 0);
+      token.position.lerpVectors(from, to, fly);
+      token.position.y += Math.sin(fly * Math.PI) * 1.3; // an arc, so it reads as a throw
+      token.rotation.x = fly * 9;
+      token.rotation.z = Math.PI / 2;
+    }
+
+    panelAt(resultPanel, band(t, GATE.result.t - 1, 121, 2));
 
     /* --- the gates */
     const passOn = band(t, GATE.pass.t - 8, GATE.assess.t, 2.5);
