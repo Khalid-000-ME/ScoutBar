@@ -69,9 +69,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
         <span className="side__spacer" />
 
+        {/*
+          Two different claims, and keeping them apart is the point. The
+          campaign screens are a worked example with fixed figures. The
+          contracts are deployed and a deal really settled, which is a
+          different kind of statement and gets its own line.
+        */}
         <p className="side__foot">
-          Worked example. Fixed figures, no model is called and nothing is on chain.{" "}
-          <a href="/">What this is</a>
+          Campaign figures are a worked example. The contracts are live on Hedera testnet &mdash;{" "}
+          <a href="/chain">see the deal settle</a>.
         </p>
       </aside>
 

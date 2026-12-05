@@ -1,5 +1,5 @@
 import { Shell } from "@/components/Shell";
-import { deployments, explorerAddress, explorerTx, localRuns } from "@/lib/onchain";
+import { deployments, explorerAddress, explorerTx, localRuns, proofs } from "@/lib/onchain";
 
 /**
  * On chain.
@@ -15,6 +15,7 @@ export const dynamic = "force-static";
 export default function Chain() {
   const live = deployments();
   const local = localRuns();
+  const ran = proofs();
 
   return (
     <Shell>
@@ -72,6 +73,60 @@ export default function Chain() {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          ))}
+
+          {/*
+            A deployed address proves a contract exists. It does not prove
+            money moves the way the contract says, which is the only claim
+            worth making, so each step is a hash a judge can open.
+          */}
+          {ran.map((p) => (
+            <div className="card" key={`proof-${p.chainId}`}>
+              <div className="card__h">
+                <span>A deal, start to finish</span>
+                <span>
+                  ${(Number(p.priceMinor) / 1e6).toFixed(2)} under a $
+                  {(Number(p.ceilingMinor) / 1e6).toFixed(2)} ceiling · {p.feeBps / 100}% fee
+                </span>
+              </div>
+              <div className="pairs">
+                {p.steps.map((st, i) => (
+                  <div className="pair" key={st.step} style={{ gridTemplateColumns: "8rem minmax(0,1fr)" }}>
+                    <span className="pair__k">
+                      <span className="mono" style={{ color: "var(--text-faint)", marginRight: "0.5rem" }}>
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      {st.step}
+                    </span>
+                    <div style={{ minWidth: 0 }}>
+                      <div className="pair__v">{st.what}</div>
+                      <div className="mono" style={{ fontSize: "0.625rem", marginTop: 4, wordBreak: "break-all" }}>
+                        <a
+                          className="link-underline"
+                          href={`${p.explorer}/transaction/${st.txHash}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {st.txHash}
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="card__b" style={{ borderTop: "1px solid var(--line)" }}>
+                <p>
+                  Creator received{" "}
+                  <b style={{ color: "var(--refund)" }}>
+                    ${(Number(p.balancesAfter.creator) / 1e6).toFixed(2)}
+                  </b>
+                  . The escrow holds ${(Number(p.balancesAfter.stillEscrowed) / 1e6).toFixed(2)}.
+                </p>
+                {p.note && (
+                  <p style={{ color: "var(--text-faint)", fontSize: "var(--t-xs)" }}>{p.note}</p>
+                )}
               </div>
             </div>
           ))}

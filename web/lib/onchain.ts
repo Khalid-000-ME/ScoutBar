@@ -34,8 +34,42 @@ function all(): Deployed[] {
   const dir = join(process.cwd(), "..", "deployments");
   try {
     return readdirSync(dir)
-      .filter((f) => f.endsWith(".json"))
+      // `.proof.json` files describe a deal, not a deployment.
+      .filter((f) => f.endsWith(".json") && !f.endsWith(".proof.json"))
       .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Deployed);
+  } catch {
+    return [];
+  }
+}
+
+export interface Proof {
+  chainId: number;
+  network: string;
+  explorer: string | null;
+  what: string;
+  dealKey: string;
+  priceMinor: string;
+  ceilingMinor: string;
+  feeBps: number;
+  steps: { step: string; what: string; txHash: string }[];
+  balancesAfter: Record<string, string>;
+  note?: string;
+}
+
+/**
+ * A deal that actually ran, on the deployed contracts.
+ *
+ * A deployed address proves a contract exists. It does not prove that money
+ * moves the way the contract claims, and that is the only claim worth making
+ * here, so the proof is a list of transaction hashes a judge can open.
+ */
+export function proofs(): Proof[] {
+  const dir = join(process.cwd(), "..", "deployments");
+  try {
+    return readdirSync(dir)
+      .filter((f) => f.endsWith(".proof.json"))
+      .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Proof)
+      .sort((a, b) => a.chainId - b.chainId);
   } catch {
     return [];
   }

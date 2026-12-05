@@ -1,0 +1,17 @@
+{
+  "chainId": 296,
+  "network": "Hedera testnet",
+  "explorer": "https://hashscan.io/testnet",
+  "deployedAt": "2026-12-05T14:57:56.558Z",
+  "block": 43966660,
+  "contracts": {
+    "TestUSDC": {
+      "address": "0x395d40c6edbd140b1366e179dd4346f73d4e81b8",
+      "txHash": "0x69aff36b4fc72e54a57175db2f418d600c3a00be7a963b2e0b3d55b77bff05c9"
+    },
+    "PromoDeal": {
+      "address": "0xef5b99b7e96d2369d3696f2f409630dbdbdbe4f3",
+      "txHash": "0x3a539d0de7d3e5fe1284ebb940dd5f7eb62b872838de150236808ca6b841fb79"
+    }
+  }
+}

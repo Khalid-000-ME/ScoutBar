@@ -87,9 +87,25 @@ hex string, because a dead explorer link costs more trust than an honest gap
 | HCS revenue + cost ledger | Hedera | `NEXT_PUBLIC_HCS_LEDGER_TOPIC` |
 | The roster root | ENS | `NEXT_PUBLIC_ENS_NAME` |
 
-**Nothing is deployed as of this commit.** The table above is what will be filled in, and the site
-is already written to show the gap honestly rather than paper over it. This is the weakest part of
-the repo right now and it is stated here rather than discovered.
+**Live on Hedera testnet (296).** Both addresses below were written by `script/record.mjs` from
+Foundry's broadcast file, so they are downstream of a transaction rather than of a sentence
+([`deployments/296.json`](deployments/296.json)).
+
+| | Address |
+|---|---|
+| `PromoDeal` | [`0xEf5b99b7e96D2369D3696f2f409630DbdBDBe4f3`](https://hashscan.io/testnet/contract/0xef5b99b7e96d2369d3696f2f409630dbdbdbe4f3) |
+| `TestUSDC` (faucet, testnet only) | [`0x395D40C6edbD140b1366E179dd4346F73D4e81b8`](https://hashscan.io/testnet/contract/0x395d40c6edbd140b1366e179dd4346f73d4e81b8) |
+
+A deployed address proves a contract exists. It does not prove money moves the way the contract
+claims, so one deal was run end to end on it — quote, approval, escrow, delivery, settlement — and
+every step is a hash you can open ([`deployments/296.proof.json`](deployments/296.proof.json), and
+the site's [On chain](web/app/chain/page.tsx) page). The creator received $68.00, the fee recipient
+$10.20, and the escrow finished holding nothing.
+
+What is **not** deployed, stated plainly: the HCS topics, the ENS roster, and anything on mainnet.
+The governed Account on that deploy is the same address as the treasury and the agent, so the
+separation between those three roles is enforced by the contract but is not demonstrated by those
+transactions.
 
 ---
 
