@@ -530,13 +530,13 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   function makeGate(x: number, r: number, colourHex: number) {
     const g = new THREE.Group();
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(r, 0.055, 16, 128),
+      new THREE.TorusGeometry(r, 0.085, 18, 160),
       new THREE.MeshPhysicalMaterial({
         color: colourHex,
         roughness: 0.25,
         metalness: 0.7,
         emissive: new THREE.Color(colourHex),
-        emissiveIntensity: 0.3,
+        emissiveIntensity: 0.55,
         transparent: true,
         opacity: 0,
       }),
@@ -549,13 +549,13 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     );
     disc.rotation.y = Math.PI / 2;
     g.add(disc);
-    g.position.set(x, 2.2, 0);
+    g.position.set(x, 2.9, 0);
     scene.add(g);
     return { group: g, ring, disc };
   }
 
-  const gatePass = makeGate(GATE.pass.x, 4.2, ACCENT);
-  const gateAssess = makeGate(GATE.assess.x - 6, 3.4, PAPER);
+  const gatePass = makeGate(GATE.pass.x, 8.2, ACCENT);
+  const gateAssess = makeGate(GATE.assess.x - 7, 7.5, PAPER);
 
   /* --------------------------------------------- 5. the bars, and the ceiling */
 
@@ -607,7 +607,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
         transparent: true,
         opacity: 0,
         emissive: new THREE.Color(ACCENT),
-        emissiveIntensity: 0.3,
+        emissiveIntensity: 0.55,
       }),
     );
     cap.position.copy(bar.position);
@@ -1015,11 +1015,13 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     // The stream, from beside and slightly above it.
     { t: 14, p: [GATE.enter.x - 13, 8.4, 28], look: [GATE.enter.x - 9, 2.8, 0] },
     { t: 20, p: [GATE.enter.x - 7, 7.8, 27], look: [GATE.enter.x - 3, 2.8, 0] },
-    { t: 24, p: [GATE.pass.x - 15, 7.0, 25], look: [GATE.pass.x - 10, 2.7, 0] },
+    { t: 24, p: [GATE.pass.x - 27, 7.6, 21], look: [GATE.pass.x - 9, 3.2, 0] },
 
-    // The cheap pass: the gate centred, the cut falling through it.
-    { t: 30, p: [GATE.pass.x - 14, 4.8, 21], look: [GATE.pass.x - 1, 2.4, 0] },
-    { t: 38, p: [GATE.pass.x + 2, 4.4, 19], look: [GATE.pass.x, 2.3, 0] },
+    // The cheap pass, three-quarters onto the aperture: a ring whose plane
+    // lies across the pipeline is two slivers when seen from beside it.
+    { t: 30, p: [GATE.pass.x - 25, 6.6, 18], look: [GATE.pass.x + 1, 2.9, 0] },
+    { t: 37, p: [GATE.pass.x - 16, 5.4, 12], look: [GATE.pass.x + 4, 2.8, 0] },
+    { t: 42, p: [GATE.pass.x - 4, 5.6, 16], look: [GATE.pass.x + 14, 2.8, 0] },
 
     // The shortlist is a row across the pipeline, so the camera arcs round
     // to look along it and then carries on. Forty heights seen from the
@@ -1065,37 +1067,55 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const dummy = new THREE.Object3D();
   const tmp = new THREE.Color();
 
-  /** Where a candidate is at time t, and how solid it still is. */
+  /**
+   * Where a candidate is at time t, and how solid it still is.
+   *
+   * Each one makes its own journey on its own clock. An earlier version had
+   * them all reach the first gate on the same frame, which stacked eleven
+   * hundred cards into a flat wall that hid the gate and then rained down at
+   * once - it looked like a fault rather than a filter. They cross one after
+   * another now, over the whole length of the beat that describes the pass,
+   * so what you watch is a stream being sieved rather than a block falling.
+   */
   function travel(c: Cand, t: number): { x: number; y: number; z: number; alpha: number } {
-    const stop = endOf(c.fate);
-    const t0 = GATE.enter.t - 2 + c.lag * 3;
-    // Ahead of its own entry it is not in the world yet.
-    if (t < t0) return { x: GATE.enter.x - 14, y: c.y, z: c.z, alpha: 0 };
+    // Its own three times: when it appears, when it reaches the cheap pass,
+    // and - if it survives that - when it reaches the assessment.
+    const tIn = 12 + c.lag * 11;
+    const tPass = tIn + 11.5;
+    // They wait at the pass gate until the beat that names them is up, then
+    // go on together. Before this they slipped away to the next gate while
+    // the camera was still watching the one they had left.
+    const tGo = 36.5;
+    const tAssess = 44 + c.lag * 3;
 
-    const legs: { from: number; to: number; at: number; until: number }[] = [
-      { from: GATE.enter.x - 14 - c.lag * 14, to: GATE.pass.x, at: t0, until: GATE.pass.t - 1 + c.lag * 3 },
-      { from: GATE.pass.x, to: GATE.assess.x, at: GATE.pass.t, until: GATE.assess.t },
-      { from: GATE.assess.x, to: GATE.negotiate.x, at: GATE.negotiate.t - 4, until: GATE.negotiate.t },
-      { from: GATE.negotiate.x, to: GATE.result.x, at: GATE.escrow.t, until: GATE.result.t },
-    ];
+    if (t < tIn) return { x: GATE.enter.x - 16, y: c.y, z: c.z, alpha: 0 };
 
-    let x = GATE.enter.x - 14;
-    for (const leg of legs) {
-      if (leg.to > stop.x + 0.01) break;
-      x = mix(leg.from, leg.to, ease(t, leg.at, leg.until));
+    const survivesPass = c.fate !== "passed";
+    const survivesAssess = c.fate !== "passed" && c.fate !== "assessed";
+
+    let x: number;
+    let sink = 0;
+
+    if (t < tPass) {
+      x = mix(GATE.enter.x - 16, GATE.pass.x, smooth(clamp((t - tIn) / (tPass - tIn))));
+    } else if (!survivesPass) {
+      // Read, declined, and out of the stream where it was read. The drop is
+      // the single most common thing that happens in this product. The jitter
+      // matters: without it every card waits on one plane and the gate wears
+      // a flat disc of cards instead of holding a shoal of them.
+      sink = ease(t, tPass, tPass + 4.5);
+      x = GATE.pass.x + (rnd(c.row + 97, 21) - 0.5) * 2.2 - sink * 1.4;
+    } else if (t < tAssess) {
+      x = mix(GATE.pass.x, GATE.assess.x, smooth(clamp((t - tGo) / (tAssess - tGo))));
+    } else if (!survivesAssess) {
+      sink = ease(t, GATE.assess.t, GATE.assess.t + 5 + c.lag * 3);
+      x = GATE.assess.x + (rnd(c.row + 31, 22) - 0.5) * 2.2 - sink * 1.4;
+    } else {
+      x = GATE.assess.x;
     }
 
-    // Once it is cut, it falls out of the stream and dims. Being removed is
-    // the most common thing that happens in this product and the film should
-    // show it happening rather than cutting away from it.
-    const cut = c.fate === "passed" ? GATE.pass.t : c.fate === "assessed" ? GATE.assess.t : -1;
-    let y = c.y + Math.sin(t * 0.6 + c.lag * 9) * 0.07;
-    let alpha = band(t, t0, 200, 1.2);
-    if (cut > 0) {
-      const g = ease(t, cut + c.lag * 2.5, cut + 6.5 + c.lag * 4);
-      y -= g * (5 + c.lag * 4);
-      alpha *= 1 - g;
-    }
+    const y = c.y + Math.sin(t * 0.6 + c.lag * 9) * 0.07 - sink * sink * (6 + c.lag * 5);
+    const alpha = band(t, tIn, 400, 1.1) * (1 - sink);
     return { x, y, z: c.z, alpha };
   }
 
@@ -1128,7 +1148,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       let pz = s.z;
       if (c.row >= 0) {
         const pos = rowPos(c.row);
-        const toRow = ease(t, GATE.assess.t + 2, GATE.assess.t + 8);
+        const toRow = ease(t, GATE.assess.t + 3, GATE.assess.t + 9);
         px = mix(s.x, pos.x, toRow);
         py = mix(s.y, c.ceiling + 0.28, toRow);
         pz = mix(s.z, pos.z, toRow);
@@ -1165,9 +1185,9 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
 
     /* --- the one everybody buys, travelling in the same stream */
     const gpos = rowPos(GIANT_ROW);
-    const gx = mix(GATE.enter.x - 14, GATE.pass.x, ease(t, 15, GATE.pass.t));
-    const gx2 = mix(gx, GATE.assess.x, ease(t, GATE.pass.t, GATE.assess.t));
-    const toRowG = ease(t, GATE.assess.t + 2, GATE.assess.t + 8);
+    const gx = mix(GATE.enter.x - 16, GATE.pass.x, ease(t, 17, 28.5));
+    const gx2 = mix(gx, GATE.assess.x, ease(t, 36.5, 45));
+    const toRowG = ease(t, GATE.assess.t + 3, GATE.assess.t + 9);
     const leaveG = ease(t, GATE.negotiate.t + 5, GATE.negotiate.t + 13);
     giant.position.set(
       mix(gx2, gpos.x, toRowG),
@@ -1232,15 +1252,15 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     /* --- the gates */
     const passOn = band(t, GATE.pass.t - 8, GATE.assess.t, 2.5);
     (gatePass.ring.material as THREE.MeshPhysicalMaterial).opacity = passOn;
-    (gatePass.disc.material as THREE.MeshBasicMaterial).opacity = passOn * 0.07;
+    (gatePass.disc.material as THREE.MeshBasicMaterial).opacity = passOn * 0.035;
     gatePass.group.visible = passOn > 0.01;
-    gatePass.group.rotation.x = t * 0.1;
+    gatePass.group.rotation.x = t * 0.045;
 
     const assessOn = band(t, GATE.assess.t - 6, GATE.negotiate.t, 2.5);
     (gateAssess.ring.material as THREE.MeshPhysicalMaterial).opacity = assessOn;
-    (gateAssess.disc.material as THREE.MeshBasicMaterial).opacity = assessOn * 0.05;
+    (gateAssess.disc.material as THREE.MeshBasicMaterial).opacity = assessOn * 0.03;
     gateAssess.group.visible = assessOn > 0.01;
-    gateAssess.group.rotation.x = -t * 0.08;
+    gateAssess.group.rotation.x = -t * 0.035;
 
     /* --- the bars: what each post is worth paying */
     const barsOn = band(t, GATE.assess.t + 4, GATE.escrow.t + 2, 2.5);
