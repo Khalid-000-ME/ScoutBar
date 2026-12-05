@@ -4,20 +4,19 @@ import { useInView } from "./Reveal";
 import { useEffect, useRef, useState } from "react";
 
 /**
- * The large numbers, with their source attached.
+ * The three numbers of one deal, counted up.
  *
- * Every figure here is cited and links out, for one reason: these are the
- * numbers the pitch opens on, and the fastest way to lose a room is to have one
- * person in it recognise a statistic nobody can source. Anything that could not
- * be traced to a named report did not go on the page - which is why there is no
- * figure here for Telegram group spam specifically, or for how much of it is
- * machine-written. Those numbers would be useful and we could not find them.
+ * Deliberately not industry statistics. The honest version of this section
+ * would need a citable figure for what small-creator promo posts actually cost
+ * and what they actually convert at, and that figure does not exist in public -
+ * which is the gap the whole product is built in. Quoting a market-size number
+ * instead would be decoration standing in for evidence, and the fastest way to
+ * lose a room is to have one person in it recognise a statistic nobody can
+ * source.
  *
- * The Chainalysis estimate is reported two ways because that is how Chainalysis
- * reports it: about $17B estimated, of which at least $14B is directly traceable
- * on-chain, and the firm expects the figure to rise as more wallets are
- * identified. Quoting the estimate without the floor would be picking the
- * bigger number and hoping nobody checks.
+ * So these are our own arithmetic, on one real candidate, with the working
+ * printed underneath each one. Every figure here is reproducible from the two
+ * numbers in the brief - and that is the claim, not a borrowed statistic.
  */
 
 interface Figure {
@@ -27,35 +26,31 @@ interface Figure {
   decimals?: number;
   headline: string;
   note: string;
-  source: string;
-  href: string;
+  working: string;
 }
 
 const FIGURES: Figure[] = [
   {
-    value: 17,
-    prefix: "$",
-    suffix: "B",
-    headline: "lost to crypto scams in 2025",
-    note: "An estimate, and a record. At least $14B of it is directly traceable on-chain, and Chainalysis expects the total to rise as more wallets are identified.",
-    source: "Chainalysis, 2026 Crypto Crime Report",
-    href: "https://decrypt.co/354624/ai-impersonation-drove-crypto-scam-losses-record-17-billion-2025-chainalysis",
+    value: 210,
+    headline: "people this post reaches who might buy",
+    note: "Six thousand followers, 5% observed reach, and a judgement that 70% of that reach is in the market for this product. Not 6,000, and not 300.",
+    working: "6,000 followers x 5% reach x 70% fit",
   },
   {
-    value: 1400,
-    suffix: "%",
-    headline: "growth in impersonation scams",
-    note: "Year over year. The fake admin who messages you right after you ask a question is this number, in your inbox.",
-    source: "Chainalysis, 2026 Crypto Crime Report",
-    href: "https://thenextweb.com/news/crypto-impersonation-scams-1400-percent-ai-deepfake-fraud",
+    value: 73.6,
+    prefix: "$",
+    decimals: 2,
+    headline: "the most this deal can be worth",
+    note: "Twenty-three projected signups at $8 each is $184 of value. Keeping the business's 60% target margin leaves $73.60. One cent above it and the contract refuses the approval.",
+    working: "210 x 11% x $8 x (1 − 60%)",
   },
   {
-    value: 2764,
+    value: 2.96,
     prefix: "$",
-    headline: "average scam payment",
-    note: "Up from $782 the year before. The sum a single successful approach is now worth to the person making it.",
-    source: "Chainalysis, 2026 Crypto Crime Report",
-    href: "https://decrypt.co/354624/ai-impersonation-drove-crypto-scam-losses-record-17-billion-2025-chainalysis",
+    decimals: 2,
+    headline: "cost per signup, at the settled price",
+    note: "Negotiated to $68 against a $150 rate card. This is the only number on the page a business already knows how to act on, which is why it is the one Scout leads with.",
+    working: "$68 ÷ 23 projected signups",
   },
 ];
 
@@ -91,9 +86,9 @@ function Counter({ figure }: { figure: Figure }) {
   });
 
   return (
-    // A column, so the citation sits on the baseline of every card whatever the
-    // note above it runs to. Three sources at three different heights reads as
-    // three different degrees of confidence.
+    // A column, so the working sits on the baseline of every card whatever the
+    // note above it runs to. Three sums at three different heights reads as
+    // three unrelated claims.
     <div ref={ref} style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div
         className="mono"
@@ -121,20 +116,19 @@ function Counter({ figure }: { figure: Figure }) {
       >
         {figure.note}
       </p>
-      <a
-        className="mono link-underline"
-        href={figure.href}
-        target="_blank"
-        rel="noreferrer"
+      <span
+        className="mono"
         style={{
           display: "inline-block",
           marginTop: "var(--s-3)",
           fontSize: "0.625rem",
           color: "var(--text-faint)",
+          borderTop: "1px solid var(--line)",
+          paddingTop: "var(--s-2)",
         }}
       >
-        {figure.source}
-      </a>
+        {figure.working}
+      </span>
     </div>
   );
 }

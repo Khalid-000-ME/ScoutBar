@@ -25,10 +25,11 @@ import { BRAND } from "@scout/shared";
  */
 
 const LINKS = [
-  { href: "#core", label: "How it works", id: "core" },
+  { href: "#core", label: "The ceiling", id: "core" },
+  { href: "#floor", label: "The floor", id: "floor" },
   { href: "#priorart", label: "Prior art", id: "priorart" },
   { href: "#proof", label: "Proof", id: "proof" },
-  { href: "/ledger", label: "Ledger", id: null },
+  { href: "/slate", label: "A slate", id: null },
   { href: BRAND.repo, label: "GitHub", id: null, external: true },
 ];
 

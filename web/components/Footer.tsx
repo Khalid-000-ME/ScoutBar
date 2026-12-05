@@ -24,27 +24,29 @@ export function Footer() {
             <a className="foot__value" href={BRAND.repo} target="_blank" rel="noreferrer">
               github.com/Khalid-000-ME/pail
             </a>
-            <span className="foot__note">Every contract, the agent, the bot and this page.</span>
+            <span className="foot__note">The escrow, the agent, the server and this page.</span>
           </div>
 
           <div className="foot__fact">
             <span className="foot__label mono">Licence</span>
             <span className="foot__value">MIT</span>
-            <span className="foot__note">Use it, fork it, run your own gate.</span>
+            <span className="foot__note">Use it, fork it, run your own campaigns.</span>
           </div>
 
           <div className="foot__fact">
-            <span className="foot__label mono">Verdicts</span>
+            <span className="foot__label mono">Assessments</span>
             <a className="foot__value" href="/ledger">
               Published, all of them
             </a>
-            <span className="foot__note">Including the ones where the agent declined to judge.</span>
+            <span className="foot__note">
+              Declines included, and there are far more of those.
+            </span>
           </div>
         </div>
 
         <nav className="foot__nav" aria-label="Footer">
+          <a href="/slate">A slate</a>
           <a href="/ledger">Ledger</a>
-          <a href="/g/demo.pail.eth">Demo group</a>
           <a href={BRAND.repo} target="_blank" rel="noreferrer">
             GitHub
           </a>

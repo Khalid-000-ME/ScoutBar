@@ -17,30 +17,33 @@ import { Footer } from "@/components/Footer";
  * Each section is one screen and one point, in the order the pitch is made:
  *
  *   1  hero          what it is, in one line
- *   2  the pain      a group filling with strangers who want something
- *   3  the removal   what every existing tool checks, and why that fails
- *   4  the core      the animation: deposit, judgment, refund or forfeit
- *   5  the numbers   what it costs to run, and what a real member pays
- *   6  how it works  three steps, with the actual technology named
- *   7  proof         addresses, topics, the ledger - all clickable
- *   8  the dare      the open group
+ *   2  the quote     what every other tool tells you, and why none of it helps
+ *   3  the working   the three numbers of one real deal, with the arithmetic
+ *   4  the ceiling   the animation: brief, ceiling, settle or walk away
+ *   5  the floor     forty negotiations at once, three of them ending in nothing
+ *   6  prior art     what already exists, named, and the one part that does not
+ *   7  limits        what it does not claim
+ *   8  economics     what a campaign costs and what it earns
+ *   9  built with    the three technologies, and what each one is load-bearing for
+ *  10  proof         addresses, topics, the ledger - all clickable
+ *  11  the offer     what it costs to point it at your own product
  *
  * Scrolling advances exactly one beat, so the page can be talked over without
  * anything half-visible on screen.
  */
 /** The beats, in order, for the right-edge index. */
 const RAIL = [
-  { id: "top", label: "PAIL" },
-  { id: "scale", label: "THE COST" },
-  { id: "pain", label: "THE ROOM" },
-  { id: "removal", label: "REMOVED" },
-  { id: "core", label: "MECHANISM" },
+  { id: "top", label: "SCOUT" },
+  { id: "quote", label: "THE QUOTE" },
+  { id: "working", label: "THE WORKING" },
+  { id: "core", label: "THE CEILING" },
+  { id: "floor", label: "THE FLOOR" },
   { id: "priorart", label: "PRIOR ART" },
   { id: "limits", label: "LIMITS" },
   { id: "numbers", label: "ECONOMICS" },
   { id: "how", label: "BUILT WITH" },
   { id: "proof", label: "PROOF" },
-  { id: "try", label: "TRY IT" },
+  { id: "try", label: "THE OFFER" },
 ];
 
 export default function Home() {
@@ -67,30 +70,43 @@ export default function Home() {
           */}
           <div className="bleed" style={{ position: "relative", zIndex: 1, width: "100%" }}>
             <Reveal>
-              <h1 className="hero-face" style={{ fontSize: "var(--t-hero)", lineHeight: 0.9, marginBottom: "var(--s-5)" }}>
-                Pail
+              <h1
+                className="hero-face"
+                style={{ fontSize: "var(--t-hero)", lineHeight: 0.9, marginBottom: "var(--s-5)" }}
+              >
+                Scout
               </h1>
             </Reveal>
 
             <Reveal delay={1}>
-              <p className="display" style={{ fontSize: "var(--t-xl)", maxWidth: "22ch", marginBottom: "var(--s-8)" }}>
-                {BRAND.tagline}
+              <p
+                className="display"
+                style={{ fontSize: "var(--t-xl)", maxWidth: "26ch", marginBottom: "var(--s-8)" }}
+              >
+                It doesn&rsquo;t tell you how many followers they have. It tells you what a customer
+                will cost.
               </p>
             </Reveal>
 
             <Reveal delay={2}>
               <div className="hero-bottom">
                 <p className="body" style={{ color: "var(--text-dim)", margin: 0 }}>
-                  A refundable deposit in front of a stranger&rsquo;s first message. An agent reads
-                  what they actually wrote and judges it afterwards, so real members pay nothing and
-                  spammers fund the group.
+                  Tell it what you sell and what one customer is worth. It finds small creators in
+                  your niche, works out the most it can pay before the deal stops making money, and
+                  negotiates with forty of them at once. You approve what you like. Nothing is paid
+                  until the post exists.
                 </p>
 
                 <div style={{ display: "flex", gap: "var(--s-3)", flexWrap: "wrap" }}>
-                  <a className="btn btn--lg" href="#core">
-                    See how it works
+                  <a className="btn btn--lg" href="/slate">
+                    See a real slate
                   </a>
-                  <a className="btn btn--lg btn--ghost" href={BRAND.repo} target="_blank" rel="noreferrer">
+                  <a
+                    className="btn btn--lg btn--ghost"
+                    href={BRAND.repo}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     Read the code
                   </a>
                 </div>
@@ -101,18 +117,109 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ---------------------------------------------------- 2. scale -- */}
-        <section className="beat beat--textured" id="scale">
+        {/* --------------------------------------------------- 2. quote -- */}
+        {/*
+          The contrast, as two quotes side by side. This is the single beat the
+          whole pitch is organised around, so it comes before any mechanism: a
+          reader who gets only this far has still got the argument.
+        */}
+        <section className="beat beat--textured" id="quote">
           <AsciiField opacity={0.22} cell={11} turbulence={0.2} scrim />
-          <div className="shell" style={{ position: "relative", zIndex: 1 }}>
+          <div className="bleed" style={{ position: "relative", zIndex: 1 }}>
             <Reveal>
               <p className="eyebrow--path">
-                The cost today<span>/</span>three numbers
+                The quote<span>/</span>what you get told
               </p>
             </Reveal>
             <Reveal delay={1}>
-              <h2 className="plate plate--xl" style={{ marginBottom: "var(--s-7)", maxWidth: "18ch" }}>
-                Spam has never paid better.
+              <h2 className="plate plate--xl" style={{ marginBottom: "var(--s-7)", maxWidth: "20ch" }}>
+                Nobody quotes you a customer.
+              </h2>
+            </Reveal>
+
+            <Reveal delay={2}>
+              <div className="rows">
+                {[
+                  [
+                    "01",
+                    "Every marketplace",
+                    "47,000 followers · $400 · CPM $8.50",
+                    "Three numbers about the creator. None of them about your business, because nobody asked what a customer is worth to you.",
+                  ],
+                  [
+                    "02",
+                    "Every agency",
+                    "“We'll get you a good rate”",
+                    "Good against what? A rate is only good relative to what the post is worth, and that figure was never computed.",
+                  ],
+                  [
+                    "03",
+                    "Every media kit",
+                    "Engagement rate 4.2% · Reach 12k",
+                    "A rate, not a quantity, and not of people who want your product. 4.2% of the wrong audience is zero.",
+                  ],
+                  [
+                    "04",
+                    "Scout",
+                    "$70 · 24 signups · $2.92 each",
+                    "And the working for the 24, timestamped before the campaign ran, so it can be checked rather than argued about afterwards.",
+                  ],
+                ].map(([index, who, says, why], i) => (
+                  <div className="row row--index" key={who}>
+                    <span className="row__index">{index}</span>
+                    <span
+                      style={{
+                        fontSize: "var(--t-lg)",
+                        fontWeight: 500,
+                        letterSpacing: "-0.014em",
+                        color: i === 3 ? "var(--text)" : "var(--text-faint)",
+                      }}
+                    >
+                      {who}
+                    </span>
+                    <span
+                      className="mono"
+                      style={{
+                        fontSize: "var(--t-xs)",
+                        color: i === 3 ? "var(--refund)" : "var(--text-faint)",
+                        // The three quotes nobody can act on are struck through;
+                        // the fourth is the only line on the strip that is a
+                        // price for a thing the reader actually buys.
+                        textDecoration: i === 3 ? "none" : "line-through",
+                        textDecorationColor: "var(--forfeit)",
+                        textDecorationThickness: "2px",
+                      }}
+                    >
+                      {says}
+                    </span>
+                    <span style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", lineHeight: 1.5 }}>
+                      {why}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+
+            <Reveal delay={3}>
+              <p
+                className="display"
+                style={{ fontSize: "var(--t-xl)", maxWidth: "26ch", marginTop: "var(--s-7)" }}
+              >
+                A cost per customer is the only number you already know how to act on.
+              </p>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ------------------------------------------------- 3. working -- */}
+        <section className="beat" id="working">
+          <div className="shell">
+            <Reveal>
+              <p className="eyebrow">One deal, worked through</p>
+            </Reveal>
+            <Reveal delay={1}>
+              <h2 style={{ marginBottom: "var(--s-7)", maxWidth: "22ch" }}>
+                Six thousand followers. Two hundred and ten buyers.
               </h2>
             </Reveal>
 
@@ -125,105 +232,10 @@ export default function Home() {
                 className="body"
                 style={{ marginTop: "var(--s-7)", color: "var(--text)", maxWidth: "58ch" }}
               >
-                Those figures cover crypto scams everywhere, not Telegram groups specifically. We
-                could not find a credible number for how much of this starts in a group chat, so we
-                are not going to invent one. What we can show you is what it looks like.
-              </p>
-            </Reveal>
-          </div>
-        </section>
-
-        <section className="beat" id="pain">
-          <div className="shell">
-            <div className="grid grid--2" style={{ alignItems: "center", gap: "var(--s-7)" }}>
-              <div>
-                <Reveal>
-                  <p className="eyebrow">The problem</p>
-                </Reveal>
-                <Reveal delay={1}>
-                  <h2 style={{ marginBottom: "var(--s-5)", maxWidth: "20ch" }}>
-                    Open Telegram. Count the strangers who want something.
-                  </h2>
-                </Reveal>
-                <Reveal delay={2}>
-                  <p className="body" style={{ marginBottom: "var(--s-4)" }}>
-                    Every one of them got past the CAPTCHA, because they are people, or because a person was
-                    paid two cents to tap it. They got past the keyword filter, because they know the words.
-                    They got past the token gate, because they bought in.
-                  </p>
-                </Reveal>
-                <Reveal delay={3}>
-                  <p className="body" style={{ color: "var(--text)" }}>
-                    Nothing in that list ever asked the only question that matters: did you write this for us?
-                  </p>
-                </Reveal>
-              </div>
-
-              <Reveal delay={2}>
-                <PainInbox />
-              </Reveal>
-            </div>
-          </div>
-        </section>
-
-        {/* -------------------------------------------------- 3. removal -- */}
-        <section className="beat" id="removal">
-          <div className="bleed">
-            {/* Heading and its qualifier share a baseline instead of stacking,
-                and the four removals become ruled records rather than bullets.
-                Same words, read as a register. */}
-            <Reveal>
-              <div className="split" style={{ marginBottom: "var(--s-7)" }}>
-                <h2 className="plate plate--lg" style={{ maxWidth: "20ch" }}>
-                  We don&rsquo;t check if you&rsquo;re human.
-                </h2>
-                <p className="body" style={{ color: "var(--text-dim)" }}>
-                  Every tool below asks the stranger to prove something about themselves. Pail asks
-                  them to put money on what they said.
-                </p>
-              </div>
-            </Reveal>
-
-            <Reveal delay={1}>
-              <div className="rows">
-                {[
-                  ["01", "The CAPTCHA", "tests whether you are a person", "A person was paid two cents to tap it."],
-                  ["02", "The allowlist", "tests whether someone already knows you", "The legitimate stranger is exactly who it blocks."],
-                  ["03", "The keyword filter", "tests whether you used a banned word", "They know the words. They wrote the list too."],
-                  ["04", "The token gate", "tests whether you bought in", "A funded scammer passes it before you do."],
-                ].map(([index, thing, test, why]) => (
-                  <div className="row row--index" key={thing}>
-                    <span className="row__index">{index}</span>
-                    <span
-                      style={{
-                        fontSize: "var(--t-lg)",
-                        fontWeight: 500,
-                        letterSpacing: "-0.014em",
-                        textDecoration: "line-through",
-                        textDecorationColor: "var(--forfeit)",
-                        textDecorationThickness: "2px",
-                        color: "var(--text-faint)",
-                      }}
-                    >
-                      {thing}
-                    </span>
-                    <span className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
-                      {test}
-                    </span>
-                    <span style={{ fontSize: "var(--t-sm)", color: "var(--text-dim)", lineHeight: 1.5 }}>
-                      {why}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-
-            <Reveal delay={2}>
-              <p
-                className="display"
-                style={{ fontSize: "var(--t-xl)", maxWidth: "24ch", marginTop: "var(--s-7)" }}
-              >
-                We check whether you meant it.
+                Five days cannot prove a conversion rate, and we are not going to pretend otherwise.
+                What the consensus timestamp proves is that the projection was written before the
+                campaign ran - so it can be checked against what actually happened, instead of being
+                argued about afterwards.
               </p>
             </Reveal>
           </div>
@@ -237,13 +249,14 @@ export default function Home() {
             </Reveal>
             <Reveal delay={1}>
               <h2 style={{ marginBottom: "var(--s-3)", maxWidth: "24ch" }}>
-                A deposit, judged after the fact, on what you wrote.
+                A ceiling computed before the first message, enforced outside the model.
               </h2>
             </Reveal>
             <Reveal delay={2}>
               <p className="body" style={{ marginBottom: "var(--s-6)", maxWidth: "58ch" }}>
-                A toll charges everyone, which blocks the legitimate stranger too. A deposit judged afterwards
-                charges only the people who earned it.
+                An agent that negotiates can be talked into a higher number. This one cannot: the
+                ceiling comes out of your brief&rsquo;s own arithmetic, and the escrow contract
+                reverts on any approval above it - including one you make yourself.
               </p>
             </Reveal>
             <Reveal delay={2}>
@@ -252,18 +265,18 @@ export default function Home() {
 
             {/*
               The same mechanism as a spec strip. The loop above shows how it
-              moves; this says what the numbers actually are, in the form someone
+              moves; this says what the rules actually are, in the form someone
               reads once and can repeat afterwards. Every value here is short on
               purpose - a strip stops being a strip the moment one of them wraps.
             */}
             <Reveal delay={3}>
               <div className="stats" style={{ marginTop: "var(--s-6)" }}>
                 {[
-                  { label: "Charged on", value: "First message", note: "Once, not per message." },
-                  { label: "Deposit", value: "$0.50 USDC", note: "Set by the group, not by us." },
-                  { label: "Judged on", value: "What you wrote", note: "Afterwards, not on the way in." },
-                  { label: "Refund", value: "Automatic", note: "No appeal to file to get it." },
-                  { label: "If nobody judges", value: "Returned", note: "Anyone can trigger the expiry." },
+                  { label: "Priced from", value: "Your economics", note: "Not the creator's rate card." },
+                  { label: "Commission", value: "15% flat", note: "Published. No markup on their fee." },
+                  { label: "Approval", value: "Always yours", note: "At any size. No threshold." },
+                  { label: "Paid when", value: "The post exists", note: "Never before. No advances." },
+                  { label: "If nobody delivers", value: "Refunded", note: "Price and fee. Anyone can trigger it." },
                 ].map((item) => (
                   <div key={item.label} className="stat">
                     <span className="stat__label">{item.label}</span>
@@ -276,7 +289,42 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ------------------------------------------------ 5. prior art -- */}
+        {/* ---------------------------------------------------- 5. floor -- */}
+        <section className="beat" id="floor">
+          <div className="shell">
+            <div className="grid grid--2" style={{ alignItems: "center", gap: "var(--s-7)" }}>
+              <div>
+                <Reveal>
+                  <p className="eyebrow">The floor</p>
+                </Reveal>
+                <Reveal delay={1}>
+                  <h2 style={{ marginBottom: "var(--s-5)", maxWidth: "20ch" }}>
+                    Forty negotiations, running at once.
+                  </h2>
+                </Reveal>
+                <Reveal delay={2}>
+                  <p className="body" style={{ marginBottom: "var(--s-4)" }}>
+                    A person does three of these a day. The arithmetic only works at forty, because
+                    the deals are $20 to $200 and the commission on one of them does not pay for an
+                    afternoon of anybody&rsquo;s time.
+                  </p>
+                </Reveal>
+                <Reveal delay={3}>
+                  <p className="body" style={{ color: "var(--text)" }}>
+                    Six turns each, hard. A no is permanent, on this campaign and every later one.
+                    And when somebody holds above the ceiling, the agent says so and stops.
+                  </p>
+                </Reveal>
+              </div>
+
+              <Reveal delay={2}>
+                <PainInbox />
+              </Reveal>
+            </div>
+          </div>
+        </section>
+
+        {/* ------------------------------------------------ 6. prior art -- */}
         <section className="beat" id="priorart">
           <div className="shell">
             <Reveal>
@@ -290,11 +338,10 @@ export default function Home() {
             <Reveal delay={2}>
               <PriorArt />
             </Reveal>
-
           </div>
         </section>
 
-        {/* --------------------------------------------------- 6. limits -- */}
+        {/* --------------------------------------------------- 7. limits -- */}
         <section className="beat" id="limits">
           <div className="bleed">
             {/*
@@ -302,11 +349,6 @@ export default function Home() {
               A judge finds these in two minutes anyway. Finding them listed by
               us reads as rigour; finding them after a slide that implied the
               problem was solved reads as a pitch that was hiding something.
-
-              Three cells rather than a bulleted column: an admission set in the
-              same frame as every other claim on the page reads as part of the
-              argument, which it is. Indented under a rule it reads as a
-              footnote someone hoped would be skipped.
             */}
             <Reveal>
               <div className="split" style={{ marginBottom: "var(--s-6)" }}>
@@ -316,7 +358,10 @@ export default function Home() {
                   </p>
                   <h2 className="plate plate--lg">We don&rsquo;t claim three things.</h2>
                 </div>
-                <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.7 }}>
+                <p
+                  className="mono"
+                  style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.7 }}
+                >
                   Each of these is a real edge, stated here rather than found later.
                 </p>
               </div>
@@ -326,19 +371,19 @@ export default function Home() {
               <div className="cells cells--3">
                 {[
                   [
-                    "Direct messages",
-                    "It does not stop them.",
-                    "Someone can join, read, and DM your members privately without ever posting. Pail gates the room, not the inbox - and the fake-admin DM is the single most common Telegram scam there is.",
+                    "The conversion rate",
+                    "It is a projection, not a measurement.",
+                    "Nobody can prove a conversion rate in five days. What is provable is that the agent wrote the projection before the campaign ran, and the consensus timestamp is there so you can hold it to that rather than take our word for it.",
                   ],
                   [
-                    "The agent",
-                    "It is not infallible.",
-                    "It is accountable instead. Every verdict is published, the refund rate is published, a forfeit can be appealed, and a judgment the agent will not make returns the deposit rather than keeping it.",
+                    "Posting",
+                    "It never posts for anyone.",
+                    "Scout negotiates, escrows and verifies. The creator writes their own post in their own words and publishes it themselves, and the deliverable is hashed as fetched so a later edit is visible.",
                   ],
                   [
-                    "A funded attacker",
-                    "It does not stop one alone.",
-                    "At $0.50 a message, a well-capitalised operation can pay to post - and then keep paying, because a cleared account is still read. What it ends is cost-free spam, which is most of it.",
+                    "The deal after this one",
+                    "There isn't one.",
+                    "One post, one price, one settlement. No retainer, no forward rights, no claim on anything the creator does later. A creator who deals with Scout once owes it nothing afterwards.",
                   ],
                 ].map(([label, title, body]) => (
                   <div key={label} className="limit">
@@ -352,7 +397,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* -------------------------------------------------- 7. numbers -- */}
+        {/* -------------------------------------------------- 8. numbers -- */}
         {/* The one light section. Every surface and text colour on the page is
             a variable, so inverting five of them turns the whole beat and every
             component in it, and the page stops reading as one long slab. */}
@@ -361,7 +406,7 @@ export default function Home() {
             <Reveal>
               <div className="split" style={{ marginBottom: "var(--s-7)" }}>
                 <h2 className="plate plate--lg" style={{ maxWidth: "22ch" }}>
-                  It pays for itself out of the people it turns away.
+                  It earns on the first campaign, with no capital at risk.
                 </h2>
                 <p className="body" style={{ color: "var(--text-dim)" }}>
                   An agent that cannot cover its own inference is a demo. These are the four numbers
@@ -372,46 +417,48 @@ export default function Home() {
 
             <div className="cells cells--4" style={{ marginBottom: "var(--s-6)" }}>
               <BigNumber
-                value={0.0097}
+                value={43}
                 prefix="$"
-                decimals={4}
-                label="to judge one message"
-                note="Claude Opus 5.5, about 1,480 tokens in and 190 out, plus consensus and gas."
+                decimals={0}
+                label="to run one campaign"
+                note="4,000 candidates on the cheap model with the rubric cached, 60 on Opus 5.5, and 40 negotiations. Hedera fees under fifty cents of it."
               />
               <BigNumber
-                value={2.2}
+                value={15}
                 suffix="%"
-                decimals={1}
-                label="break-even forfeit rate"
-                note="Above this, the gate is profitable. A farmed group runs far above it."
+                decimals={0}
+                label="commission, flat"
+                note="Of approved deal value, published to both sides, and capped as a constant in the contract so it cannot quietly rise."
               />
               <BigNumber
-                value={0}
+                value={167}
                 prefix="$"
-                decimals={2}
-                label="what a real member pays"
+                decimals={0}
+                label="net on a $1,400 campaign"
                 tone="refund"
-                note="Refunded in full on the first message, and not charged again for as long as they keep posting in good faith."
+                note="Twenty creators at about $70 each. Positive on every campaign, because the business's money funds the deals and sits in escrow until a post is verified."
               />
               <BigNumber
-                value={1}
-                label="deposits a good member pays"
+                value={24}
+                prefix="$"
+                decimals={0}
+                label="to run the second campaign"
                 tone="refund"
-                note="The deposit is an onboarding cost, not a per-message tax. It comes back only once, because it is only ever charged once."
+                note="In the same niche. Discovery and assessment are the fixed cost and they are reusable, so only the negotiations are left - which is also how the floor book compounds."
               />
             </div>
 
             <Reveal delay={2}>
               <p className="body" style={{ color: "var(--text)", maxWidth: "56ch" }}>
-                A half-dollar refundable deposit is impossible on a chain where the fee costs more than the
-                stake. That is not a detail about which chain we picked. It is the reason this market can
+                A $70 deal and a $10.50 commission are destroyed by a thirty-cent settlement fee.
+                That is not a detail about which chain we picked. It is the reason this business can
                 exist at all.
               </p>
             </Reveal>
           </div>
         </section>
 
-        {/* ------------------------------------------------- 6. mechanics -- */}
+        {/* ------------------------------------------------ 9. mechanics -- */}
         <section className="beat" id="how">
           <div className="bleed">
             <Reveal>
@@ -419,7 +466,10 @@ export default function Home() {
                 <h2 className="plate plate--lg" style={{ maxWidth: "20ch" }}>
                   Three parts. None decorative.
                 </h2>
-                <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.6 }}>
+                <p
+                  className="mono"
+                  style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.6 }}
+                >
                   Each one is load-bearing: remove it and a specific guarantee on this page stops
                   being true.
                 </p>
@@ -427,26 +477,33 @@ export default function Home() {
             </Reveal>
 
             {/* Ruled cells rather than three floating cards. The frame is what
-                makes them read as one mechanism in three parts. */}
+                makes them read as one mechanism in three parts. Bloxchain comes
+                first because review-before-settle is the product flow, not a
+                safety feature bolted on the side of it. */}
             <div className="panels">
               {[
                 {
-                  title: "Hedera holds the deposit",
+                  title: "Bloxchain holds the approval",
+                  body: SPONSOR_CLAIMS.bloxchain,
+                  icon: <IconGavel />,
+                },
+                {
+                  title: "Hedera makes the arithmetic possible",
                   body: SPONSOR_CLAIMS.hedera,
                   icon: <IconVault />,
                 },
                 {
-                  title: "ENS publishes the price",
+                  title: "ENS publishes the rate card",
                   body: SPONSOR_CLAIMS.ens,
                   icon: <IconName />,
                 },
-                {
-                  title: "Bloxchain reviews the agent",
-                  body: SPONSOR_CLAIMS.bloxchain,
-                  icon: <IconGavel />,
-                },
               ].map((item, index) => (
-                <div key={item.title} className="reveal" data-shown="true" data-delay={Math.min(index + 1, 4)}>
+                <div
+                  key={item.title}
+                  className="reveal"
+                  data-shown="true"
+                  data-delay={Math.min(index + 1, 4)}
+                >
                   <span className="panel__num">{String(index + 1).padStart(2, "0")}</span>
                   <h3 className="panel__title">{item.title}</h3>
                   <p className="panel__body">{item.body}</p>
@@ -457,16 +514,20 @@ export default function Home() {
             <Reveal delay={3}>
               <p
                 className="mono"
-                style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", marginTop: "var(--s-5)", maxWidth: "70ch" }}
+                style={{
+                  fontSize: "var(--t-xs)",
+                  color: "var(--text-faint)",
+                  marginTop: "var(--s-5)",
+                  maxWidth: "70ch",
+                }}
               >
-                The verdict is an LLM call, deliberately. Two reasonable moderators can disagree about whether
-                a message was written in good faith, which is the definition of a judgment call.
+                {SPONSOR_CLAIMS.hcs}
               </p>
             </Reveal>
           </div>
         </section>
 
-        {/* ---------------------------------------------------- 7. proof -- */}
+        {/* --------------------------------------------------- 10. proof -- */}
         <section className="beat beat--loose" id="proof">
           <div className="shell">
             <Reveal>
@@ -483,7 +544,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ----------------------------------------------------- 8. dare -- */}
+        {/* ---------------------------------------------------- 11. offer -- */}
         {/*
           The close, inverted and full bleed. The page has argued in the dark
           for ten beats; the last thing on it is the one place a reader is being
@@ -496,23 +557,24 @@ export default function Home() {
               <div className="close">
                 <div className="close__lead">
                   <p className="eyebrow eyebrow--path">
-                    <span>[11]</span> Try it
+                    <span>[11]</span> The offer
                   </p>
                   <h2 className="plate plate--xl">
-                    Your first message costs 50&nbsp;cents.
+                    Tell it what you built.
                     <br />
-                    Come try to lose it.
+                    It&rsquo;ll tell you what a customer costs.
                   </h2>
                 </div>
 
                 <div className="close__side">
                   <p className="close__note">
-                    Join the demo group, write whatever you like, and find out whether an agent thought
-                    you meant it. Testnet USDC, and there is a faucet.
+                    One campaign, $150 flat. It finds small creators in your niche, negotiates with
+                    forty of them, and comes back with prices and a projected cost per signup. You
+                    approve what you like, and nothing is paid until the post exists.
                   </p>
                   <div className="close__actions">
-                    <a className="btn" href="/g/demo.pail.eth">
-                      Open the demo group
+                    <a className="btn" href="/slate">
+                      See a real slate
                     </a>
                     <a className="btn btn--ghost" href="/ledger">
                       See the ledger
@@ -527,10 +589,10 @@ export default function Home() {
             <Reveal delay={1}>
               <div className="stats close__stats">
                 {[
-                  { label: "Costs you", value: "$0.50", note: "Testnet USDC, refundable." },
-                  { label: "You get it back if", value: "You meant it", note: "Judged on the message." },
-                  { label: "Time to a verdict", value: "Under a minute", note: "Or it returns itself." },
-                  { label: "Wallet", value: "Your own", note: "Approval is for exactly $0.50." },
+                  { label: "Costs you", value: "$150", note: "One campaign, flat." },
+                  { label: "Plus", value: "15% of deals", note: "Only on the ones you approve." },
+                  { label: "You decide", value: "Every deal", note: "Line by line, on the slate." },
+                  { label: "You pay a creator", value: "After the post", note: "Escrowed until it exists." },
                 ].map((item) => (
                   <div key={item.label} className="stat">
                     <span className="stat__label">{item.label}</span>

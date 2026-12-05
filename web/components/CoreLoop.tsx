@@ -7,9 +7,9 @@ import { useInView } from "./Reveal";
  * The core idea, animated.
  *
  * This is the one thing on the page that has to land in a single glance: a
- * stranger puts money down, an agent reads what they actually wrote, and the
- * money either comes back in full or goes to the group. Everything else on the
- * site is detail around this.
+ * business says what a customer is worth, an agent works out the most it can
+ * pay before the deal stops making money, and then it either settles under that
+ * number or walks away. Everything else on the site is detail around this.
  *
  * It is drawn as a schematic rather than as three cards. Sharp boxes on a ruled
  * grid, mono labels, and the connectors set as literal runs of box-drawing
@@ -24,17 +24,21 @@ import { useInView } from "./Reveal";
  *   - The branch is selectable and the whole thing is pausable. Standing on a
  *     frame while talking over it is the normal case here, not an edge case, so
  *     it is a control rather than something to wait out.
+ *
+ * The branch labels are the pitch. One of them is a deal; the other is the
+ * agent losing on purpose, which is the half that makes the first half mean
+ * anything.
  */
 
 type Step = 0 | 1 | 2 | 3 | 4;
-type Branch = "genuine" | "spam";
+type Branch = "settles" | "holds";
 
 const STEPS: { label: string; caption: string }[] = [
-  { label: "A stranger arrives", caption: "They join the group and cannot post yet." },
-  { label: "They put up a deposit", caption: "0.50 USDC, held in escrow on Hedera. Refundable." },
-  { label: "They write something", caption: "The deposit buys one message, not a reputation." },
-  { label: "An agent reads it", caption: "Not a keyword filter. A judgment about what they wrote." },
-  { label: "The money decides", caption: "" },
+  { label: "A brief arrives", caption: "What you sell, who should see it, what one customer is worth." },
+  { label: "Scout sets a ceiling", caption: "210 relevant people x 11% x $8 x 40% margin = $73.60. Enforced on-chain, not in a prompt." },
+  { label: "Forty negotiations open", caption: "All at once, each with its own ceiling, none above it." },
+  { label: "A price comes back", caption: "" },
+  { label: "The ceiling decides", caption: "" },
 ];
 
 const SPEED_MS = 2100;
@@ -42,7 +46,7 @@ const SPEED_MS = 2100;
 export function CoreLoop() {
   const [ref, inView] = useInView<HTMLDivElement>(0.4);
   const [step, setStep] = useState<Step>(0);
-  const [branch, setBranch] = useState<Branch>("genuine");
+  const [branch, setBranch] = useState<Branch>("settles");
   const [paused, setPaused] = useState(false);
 
   // Advance only while visible and not held, and stop at the outcome so the
@@ -65,7 +69,7 @@ export function CoreLoop() {
     setPaused(false);
   }, []);
 
-  const refunded = branch === "genuine";
+  const settles = branch === "settles";
   const outcome = step >= 4;
 
   return (
@@ -100,34 +104,34 @@ export function CoreLoop() {
       {/* -------------------------------------------------------- stage -- */}
       <div className="loop__stage">
         <Node
-          title="Stranger"
-          sub={step === 0 ? "muted" : outcome && refunded ? "cleared for good" : "staked"}
-          tone={outcome ? (refunded ? "refund" : "neutral") : "neutral"}
+          title="The business"
+          sub={step === 0 ? "writing the brief" : outcome && settles ? "approved it" : "money untouched"}
+          tone={outcome ? (settles ? "refund" : "neutral") : "neutral"}
           amount={
-            step === 0
+            step < 2
               ? null
-              : outcome && refunded
-                ? { value: "+0.50", tone: "refund" }
-                : { value: "−0.50", tone: "accent" }
+              : outcome && settles
+                ? { value: "−" + "78.20", tone: "accent" }
+                : { value: "0.00", tone: "refund" }
           }
         />
 
-        {/* The deposit going in - and, on a refund, coming back. */}
-        <Wire lit={step >= 1} tone={outcome && refunded ? "refund" : "accent"} reverse={outcome && refunded} />
+        {/* The brief going in - and, on an approval, the escrow going out. */}
+        <Wire lit={step >= 1} tone={outcome && settles ? "accent" : "accent"} reverse={false} />
 
         <div className="loop__middle">
-          <MessageCard step={step} branch={branch} />
-          <Judge reading={step === 3} decided={outcome} refunded={refunded} />
+          <Negotiations step={step} branch={branch} />
+          <Judge step={step} settles={settles} />
         </div>
 
-        {/* What reaches the group: the post on a refund, the money on a forfeit. */}
-        <Wire lit={outcome} tone={outcome && !refunded ? "forfeit" : "accent"} />
+        {/* What reaches the creator: a settlement, or a plain no. */}
+        <Wire lit={outcome} tone={outcome && settles ? "refund" : "forfeit"} reverse={!settles && outcome} />
 
         <Node
-          title="The group"
-          sub={outcome ? (refunded ? "post appears" : "post never appears") : "waiting"}
-          tone={outcome ? (refunded ? "refund" : "forfeit") : "neutral"}
-          amount={outcome && !refunded ? { value: "+0.50", tone: "forfeit" } : null}
+          title="The creator"
+          sub={outcome ? (settles ? "posted, then paid" : "held at $95") : "reading the first message"}
+          tone={outcome ? (settles ? "refund" : "forfeit") : "neutral"}
+          amount={outcome && settles ? { value: "+68.00", tone: "refund" } : null}
           alignEnd
         />
       </div>
@@ -141,19 +145,19 @@ export function CoreLoop() {
       */}
       <div
         className={`loop__outcome${outcome ? " loop__outcome--settled" : ""}${
-          outcome && !refunded ? " loop__outcome--forfeit" : ""
+          outcome && !settles ? " loop__outcome--forfeit" : ""
         }`}
         aria-live="polite"
       >
         {outcome ? (
           <>
             <span className="loop__verdict-word">
-              {refunded ? "Refunded in full" : "Forfeited to the group"}
+              {settles ? "$68. Twenty-three signups. $2.96 each." : "Over the ceiling. Walked away."}
             </span>
             <p className="loop__outcome-note">
-              {refunded
-                ? "Every cent back, and they never pay to post here again."
-                : "The group keeps the deposit. The agent that judged it cannot touch that money."}
+              {settles
+                ? "Escrowed on approval, released only once the post exists. $10.20 commission, published, no markup on the creator's fee."
+                : "$95 against a $73.60 ceiling. The agent cannot approve it, the business cannot approve it, and the contract would revert if either tried."}
             </p>
           </>
         ) : (
@@ -167,19 +171,19 @@ export function CoreLoop() {
           <span className="loop__controls-label mono">Branch</span>
           <button
             type="button"
-            className={`loop__branch${refunded ? " loop__branch--on" : ""}`}
-            onClick={() => replay("genuine")}
-            aria-pressed={refunded}
+            className={`loop__branch${settles ? " loop__branch--on" : ""}`}
+            onClick={() => replay("settles")}
+            aria-pressed={settles}
           >
-            They meant it
+            They take $68
           </button>
           <button
             type="button"
-            className={`loop__branch${!refunded ? " loop__branch--on" : ""}`}
-            onClick={() => replay("spam")}
-            aria-pressed={!refunded}
+            className={`loop__branch${!settles ? " loop__branch--on" : ""}`}
+            onClick={() => replay("holds")}
+            aria-pressed={!settles}
           >
-            They were working a script
+            They hold at $95
           </button>
         </div>
 
@@ -202,11 +206,11 @@ export function CoreLoop() {
  * The line between two boxes, set as characters rather than drawn.
  *
  * It is not decoration: it is the direction the money is moving. Dim means
- * nothing has happened on this leg yet. The accent means the deposit is on its
- * way forward. Green and pointing back at the sender is the refund; red and
- * pointing on at the group is the forfeit. The arrowhead moves to the other end
- * of the run, so the frame the pitch spends longest on reads correctly with the
- * sound off and in a screenshot.
+ * nothing has happened on this leg yet. The accent means the brief or the
+ * escrow is on its way forward. Green and pointing on at the creator is the
+ * settlement; red and pointing back is the walk-away. The arrowhead moves to
+ * the other end of the run, so the frame the pitch spends longest on reads
+ * correctly with the sound off and in a screenshot.
  */
 function Wire({
   lit,
@@ -257,59 +261,68 @@ function Node({
           opacity: amount ? 1 : 0,
         }}
       >
-        {amount?.value ?? " 0.00"}
+        {amount?.value ?? " 0.00"}
       </span>
     </div>
   );
 }
 
 /**
- * The message itself.
+ * The negotiation itself.
  *
- * Both branches show a message that would pass any filter in use today: on
- * topic, grammatical, no banned word. The difference is whether it was written
- * for this group, which is the thing a keyword list cannot see and the reason
- * there is an agent here at all.
+ * Both branches show the same opening, because the agent's first message does
+ * not depend on how the creator will answer. What differs is one number in the
+ * reply, and that one number is the whole product: on one side of the ceiling
+ * it is a deal, on the other it is a polite goodbye.
  */
-function MessageCard({ step, branch }: { step: Step; branch: Branch }) {
-  const written = step >= 2;
-  const text =
-    branch === "genuine"
-      ? "transferFrom reverts on an HTS token even though the account is associated. Does the spender need associating too?"
-      : "Great project! Really bullish on what you're building here. Our agency has grown 200+ communities - happy to share our deck.";
+function Negotiations({ step, branch }: { step: Step; branch: Branch }) {
+  const opened = step >= 2;
+  const replied = step >= 3;
 
   return (
     <div className={`loop__msg${step === 3 ? " loop__msg--reading" : ""}`}>
-      <span className="loop__msg-head mono">{written ? "message.txt" : "awaiting input"}</span>
-      <p className="loop__msg-body">{written ? text : "…"}</p>
+      <span className="loop__msg-head mono">
+        {opened ? "negotiation 17 of 40" : "awaiting ceiling"}
+      </span>
+      <p className="loop__msg-body">
+        {!opened ? (
+          "…"
+        ) : !replied ? (
+          "Scout: automated agent for Tinybase. One post, your words, link in the post. $40?"
+        ) : branch === "settles" ? (
+          "Creator: I usually get $150 for these. $68 and it goes out Thursday."
+        ) : (
+          "Creator: $95, firm. That is what the last two paid."
+        )}
+      </p>
     </div>
   );
 }
 
-function Judge({
-  reading,
-  decided,
-  refunded,
-}: {
-  reading: boolean;
-  decided: boolean;
-  refunded: boolean;
-}) {
-  const label = decided
-    ? refunded
-      ? "ON_TOPIC_GENUINE"
-      : "MASS_TEMPLATED"
-    : reading
-      ? "READING"
-      : "IDLE";
-  const tone = decided ? (refunded ? "refund" : "forfeit") : reading ? "accent" : null;
+/**
+ * The ceiling, held up against whatever came back.
+ *
+ * Deliberately shows the ceiling before the reply arrives. The order matters:
+ * a number computed after seeing the ask is a negotiation tactic, and a number
+ * computed before it is a constraint.
+ */
+function Judge({ step, settles }: { step: Step; settles: boolean }) {
+  const label =
+    step >= 4
+      ? settles
+        ? "UNDER_CEILING ✓"
+        : "OVER_CEILING ✕"
+      : step >= 1
+        ? "CEILING $73.60"
+        : "NO CEILING YET";
+  const tone = step >= 4 ? (settles ? "refund" : "forfeit") : step >= 1 ? "accent" : null;
 
   return (
     <div
-      className={`loop__judge${tone ? " loop__judge--on" : ""}${reading ? " loop__judge--reading" : ""}`}
+      className={`loop__judge${tone ? " loop__judge--on" : ""}${step === 3 ? " loop__judge--reading" : ""}`}
       style={tone ? { color: `var(--${tone})`, borderColor: `var(--${tone})` } : undefined}
     >
-      <span className="loop__judge-label mono">agent</span>
+      <span className="loop__judge-label mono">hard stop</span>
       <span className="loop__judge-value mono">{label}</span>
     </div>
   );

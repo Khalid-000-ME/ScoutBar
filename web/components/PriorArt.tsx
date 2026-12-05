@@ -4,16 +4,17 @@
  * What already exists, and what it does not do.
  *
  * A judge's second question, after they understand the mechanism, is "surely
- * someone has built this". The honest answer is that most of it exists: paid
- * messaging exists, AI moderation exists, and the idea of a deposit an unknown
- * sender forfeits only if the recipient disapproves is twenty years old. None of
- * that is being claimed here.
+ * someone has built this". The honest answer is that most of it exists:
+ * influencer marketplaces exist, agencies negotiate for a living, agents that
+ * haggle exist and have won prizes, and paying per conversion is a whole
+ * industry. None of that is being claimed here.
  *
  * Saying so out loud is the point of this section. A landing page that pretends
- * to have invented paid messaging loses the room the moment one person in it
- * knows about Telegram Stars. Naming the prior art first makes the one new claim
- * - automatic, content-judged, refundable, with the verdict public - land as a
- * specific thing rather than a boast.
+ * to have invented creator outreach loses the room the moment one person in it
+ * has used Grin. Naming the prior art first makes the one new claim - a price
+ * derived from what a customer is worth to this business, enforced outside the
+ * model, before the outcome is known - land as a specific thing rather than a
+ * boast.
  *
  * It is a lettered board rather than a table because of how this page gets used.
  * A table of four rows by three columns asks a viewer to read twelve cells in no
@@ -40,28 +41,28 @@ interface Entry {
 
 const ENTRIES: Entry[] = [
   {
-    what: "CAPTCHAs and AI moderation bots",
-    covers: "Join checks, and AI screening of what gets posted",
-    gap: "Spamming still costs the spammer nothing. A blocked message is a message they did not pay for either, so the only limit on how many they send is how fast they can send them.",
-    since: "In every large group already",
+    what: "Influencer marketplaces",
+    covers: "Discovery, filtering and outreach to creators at scale",
+    gap: "They quote you reach. 47,000 followers, $400, CPM $8.50 - and not one of those numbers is a cost per customer, because the platform has never been told what a customer is worth to you. The one question you actually have is the one it cannot be asked.",
+    since: "Grin, Aspire, Upfluence and dozens more",
   },
   {
-    what: "Telegram Star Messages",
-    covers: "A native fee to message someone, refundable in private chats",
-    gap: "The fee is a toll, not a judgment. Nothing reads what you wrote, so an expensive scam and an expensive good-faith question cost exactly the same.",
-    since: "Telegram, native",
+    what: "Agencies",
+    covers: "Humans who negotiate creator deals for a living, and are good at it",
+    gap: "Twenty to thirty percent of spend, and a human does three negotiations a day rather than forty in an hour. Worse, nothing they learn survives the engagement: every agency rediscovers what a niche accepts, privately, and then the account manager leaves.",
+    since: "Since advertising",
   },
   {
-    what: "Pay-to-message apps",
-    covers: "A payment to deter the cost-free blast",
-    gap: "No refund that depends on the content of the message. Paying is the whole interaction, which prices out the stranger with a real question along with the spammer.",
-    since: "Coin Chat and others",
+    what: "Agents that negotiate",
+    covers: "Automated haggling, concurrent, cheaper than a person",
+    gap: "Haggling optimises the price of something whose value is assumed. Scout refuses to assume it: the ceiling comes first, from the brief's own economics, and it is enforced in a contract rather than in a prompt. An agent that can be talked into a higher number has not solved the problem it looks like it solved.",
+    since: "Several, including on Hedera",
   },
   {
-    what: "Microsoft's contingent stamp",
-    covers: "An unknown sender loses a deposit if the recipient disapproves",
-    gap: "Email, and a human has to do the judging. The mechanism was right and the labour made it unshippable: someone has to read every message for the stamp to mean anything.",
-    since: "Research, 2004",
+    what: "Affiliate and performance networks",
+    covers: "Paying only for conversions that actually happen",
+    gap: "The creator carries all of the risk, which is why only large creators accept it. A 4,000-follower account with the right audience will not post for a maybe, and that account is exactly the one worth buying. Scout pays a fixed price and keeps the risk on the side that can price it.",
+    since: "Impact, PartnerStack, every SaaS referral page",
   },
 ];
 

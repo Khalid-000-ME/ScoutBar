@@ -1084,6 +1084,20 @@ p {
 .row--index { grid-template-columns: 3rem minmax(0, 3fr) minmax(0, 5fr) minmax(0, 3fr); }
 .row--pair  { grid-template-columns: 3rem minmax(0, 4fr) minmax(0, 7fr); }
 
+/*
+ * The slate row: five columns, because the decision needs five facts.
+ *
+ * Who, what it costs, what it costs per customer, and why - in that order,
+ * because that is the order the question gets asked in. The reasoning column is
+ * the widest: it is the only one a reader has to actually read, and every other
+ * column is a number they can take in without stopping.
+ */
+.row--slate {
+  grid-template-columns:
+    3rem minmax(0, 2.4fr) minmax(0, 2fr) minmax(0, 2.2fr) minmax(0, 5fr);
+  align-items: start;
+}
+
 /* The row's leading number. Pixel type, so it reads as a label not a value. */
 .row__index {
   font-family: var(--font-hero), var(--font-mono), monospace;
@@ -1144,9 +1158,13 @@ p {
   .cells--4,
   .cells--weighted { grid-template-columns: minmax(0, 1fr); }
   .row--index,
-  .row--pair { grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--s-3); }
+  .row--pair,
+  .row--slate { grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--s-3); }
   .row--index > :nth-child(3),
   .row--index > :nth-child(4),
+  .row--slate > :nth-child(3),
+  .row--slate > :nth-child(4),
+  .row--slate > :nth-child(5),
   .row--pair > :nth-child(3) { grid-column: 2; }
 }
 
@@ -1904,14 +1922,33 @@ a.foot__value:hover { border-color: var(--text); }
   color: var(--ink-900);
 }
 
+/*
+ * The ledger variant: five columns, with the running balance last.
+ *
+ * The balance column is the one the eye follows down the page, so it is on the
+ * right edge where a column of figures lines up, and the amount that caused it
+ * sits immediately to its left. Reading the two together is the whole point of
+ * a ledger and it stops working the moment they are separated.
+ */
+.index--ledger .index__row {
+  grid-template-columns:
+    3rem minmax(0, 6fr) minmax(0, 2fr) minmax(0, 2fr) minmax(0, 2fr);
+}
+
 @media (max-width: 859px) {
   .index__row {
     grid-template-columns: 2.5rem minmax(0, 1fr);
     gap: var(--s-2);
     padding-block: var(--s-4);
   }
+  .index--ledger .index__row {
+    grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, auto);
+  }
   .index__row > :nth-child(3),
   .index__row > :nth-child(4) {
     grid-column: 2;
   }
+  .index--ledger .index__row > :nth-child(3) { grid-column: 2; }
+  .index--ledger .index__row > :nth-child(4),
+  .index--ledger .index__row > :nth-child(5) { grid-column: auto; }
 }
