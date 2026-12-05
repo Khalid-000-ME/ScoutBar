@@ -53,16 +53,7 @@ function FileChip({ file, onDrop }: { file: Attachment; onDrop?: () => void }) {
   );
 }
 
-/** The stages a search goes through, shown as they happen. */
-const STAGES: [string, string][] = [
-  ["searching", "4,112 accounts scanned"],
-  ["assessing", "101 worth assessing"],
-  ["negotiating", "40 negotiations opened"],
-  ["quoting", "5 quotes under the ceiling"],
-];
-
-/** Where the quotes of the worked example live. */
-const QUOTES_HREF = "/campaigns/tinybase-dec/quotes";
+import { AGENTS, type AgentEvent } from "@/lib/agents/types";
 
 /** In a running campaign, point at the tab that answers the question. */
 function route(text: string): string {
@@ -95,7 +86,8 @@ export function Chat({
   const [thinking, setThinking] = useState<string | false>(false);
   const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF);
   const [ready, setReady] = useState(false);
-  const [stage, setStage] = useState(-1);
+  const [log, setLog] = useState<AgentEvent[] | null>(null);
+  const [running, setRunning] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -107,7 +99,7 @@ export function Chat({
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, thinking]);
+  }, [messages, thinking, log]);
 
   // The field grows with the text and stops at the CSS max, so a long brief is
   // visible as it is typed without the composer eating the conversation.
@@ -176,20 +168,35 @@ export function Chat({
     [draft, files, intake, brief],
   );
 
-  /** The search, stage by stage, then the way to the quotes. */
-  const search = useCallback(() => {
+  /** Hand the brief to the agents and stream their log in as it happens. */
+  const search = useCallback(async () => {
     setReady(false);
-    STAGES.forEach(([label], i) => {
-      setTimeout(() => {
-        setStage(i);
-        setThinking(label);
-      }, i * 1400);
-    });
-    setTimeout(() => {
-      setThinking(false);
-      setStage(STAGES.length);
-    }, STAGES.length * 1400);
-  }, []);
+    setLog([]);
+    setRunning(true);
+    try {
+      const res = await fetch("/api/agents", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ brief }),
+      });
+      const reader = res.body!.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        const events = lines.filter(Boolean).map((l) => JSON.parse(l) as AgentEvent);
+        if (events.length) setLog((cur) => [...(cur ?? []), ...events]);
+      }
+    } catch {
+      setLog((cur) => [...(cur ?? []), { agent: "lead", kind: "error", text: "The run was interrupted. Try again." }]);
+    } finally {
+      setRunning(false);
+    }
+  }, [brief]);
 
   const composer = (
     <div className="composer-wrap">
@@ -322,7 +329,7 @@ export function Chat({
             </div>
           ))}
 
-          {ready && stage < 0 && (
+          {ready && log === null && (
             <div className="msg msg--scout">
               <div className="brief-card">
                 <div className="brief-card__row"><span>Product</span><span>{brief.product}</span></div>
@@ -330,23 +337,36 @@ export function Chat({
                 <div className="brief-card__row"><span>Worth</span><span className="mono">${brief.valueUsd}</span></div>
                 <div className="brief-card__row"><span>Budget</span><span className="mono">${brief.budgetUsd?.toLocaleString()}</span></div>
                 <div className="brief-card__row brief-card__row--hot"><span>Ceiling</span><span className="mono">${ceilingPer(brief).toFixed(2)} / {brief.conversion}</span></div>
-                <button type="button" className="btn brief-card__go" onClick={search}>Find creators</button>
+                <button type="button" className="btn brief-card__go" onClick={() => void search()}>Run the agents</button>
               </div>
             </div>
           )}
 
-          {stage >= 0 && (
+          {log !== null && (
             <div className="msg msg--scout">
-              <ol className="stages">
-                {STAGES.map(([, done], i) => (
-                  <li key={done} className={`stages__i${i < stage || stage === STAGES.length ? " is-done" : i === stage ? " is-now" : ""}`}>
-                    {done}
-                  </li>
-                ))}
-              </ol>
-              {stage === STAGES.length && (
-                <a className="btn" href={QUOTES_HREF}>Review 5 quotes</a>
-              )}
+              <div className="agents">
+                <div className="agents__team">
+                  {Object.entries(AGENTS).map(([id, a]) => (
+                    <span key={id} className={`agents__chip${log.some((e) => e.agent === id) ? " is-on" : ""}`} title={a.role}>
+                      {a.name}
+                      {!a.model && <i>rules</i>}
+                    </span>
+                  ))}
+                </div>
+                <ol className="agents__log">
+                  {log.map((e, i) => (
+                    <li key={i} className={`agents__e agents__e--${e.agent} agents__e--${e.kind}`}>
+                      <span className="agents__who">{AGENTS[e.agent].name}</span>
+                      {e.handle && <span className="agents__handle">{e.handle}</span>}
+                      <span className="agents__text">{e.text}</span>
+                    </li>
+                  ))}
+                </ol>
+                {running && <Beacon label="agents working" />}
+                <p className="agents__note">
+                  Sample creator pool. Creator replies come from a simulated creator agent. Prices and ceilings are set by rules, never by a model.
+                </p>
+              </div>
             </div>
           )}
 
