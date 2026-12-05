@@ -45,6 +45,8 @@ export function Footer() {
         </div>
 
         <nav className="foot__nav" aria-label="Footer">
+          <a href="/campaigns">Campaigns</a>
+          <a href="/funds">Funds</a>
           <a href="/slate">A slate</a>
           <a href="/ledger">Ledger</a>
           <a href={BRAND.repo} target="_blank" rel="noreferrer">

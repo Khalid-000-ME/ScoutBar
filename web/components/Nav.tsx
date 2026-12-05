@@ -29,7 +29,8 @@ const LINKS = [
   { href: "#floor", label: "The floor", id: "floor" },
   { href: "#priorart", label: "Prior art", id: "priorart" },
   { href: "#proof", label: "Proof", id: "proof" },
-  { href: "/slate", label: "A slate", id: null },
+  { href: "/campaigns", label: "Campaigns", id: null },
+  { href: "/funds", label: "Funds", id: null },
   { href: BRAND.repo, label: "GitHub", id: null, external: true },
 ];
 
