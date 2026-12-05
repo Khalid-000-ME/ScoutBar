@@ -39,7 +39,6 @@ export default function Home() {
       </header>
 
       <section className="land__hero">
-        <div className="land__glow" aria-hidden="true" />
         <h1>
           Brand promos priced in <em>cost-per-signup</em>.
         </h1>
@@ -56,7 +55,8 @@ export default function Home() {
 
       <section className="land__sec">
         <p className="land__eye">The problem</p>
-        <h2>Promotion is bought by followers. Customers come from fit.</h2>
+        <h2>Promotion is bought by followers.</h2>
+        <p className="land__lede">Customers come from fit, and nobody prices for it. A typical big-account post:</p>
         <div className="land__nums">
           <div><b>$4,000</b><span>one big-account post</span></div>
           <div><b>3</b><span>signups it brought</span></div>
@@ -66,7 +66,8 @@ export default function Home() {
 
       <section className="land__sec">
         <p className="land__eye">The difference</p>
-        <h2>Scout prices the post by what it will bring you.</h2>
+        <h2>Priced by what it brings you.</h2>
+        <p className="land__lede">Same campaign, two creators. The ceiling is projected signups times what one is worth to you.</p>
         <div className="land__vs">
           <div className="land__card">
             <span className="land__k">214,000 followers</span>
@@ -84,17 +85,22 @@ export default function Home() {
       </section>
 
       <section className="land__sec">
-        <p className="land__eye">How it works</p>
-        <h2>From a sentence to a settled deal.</h2>
-        <ol className="land__steps">
-          {STEPS.map(([n, t, d]) => (
-            <li key={n}>
-              <span className="mono">{n}</span>
-              <b>{t}</b>
-              <p>{d}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="land__rows">
+          <div>
+            <p className="land__eye">How it works</p>
+            <h2>From a sentence to a settled deal.</h2>
+            <p className="land__lede" style={{ marginTop: 0 }}>The agent does the finding and the haggling. Only you can release money.</p>
+          </div>
+          <ol className="land__list">
+            {STEPS.map(([n, t, d]) => (
+              <li key={n}>
+                <span className="mono">{n}</span>
+                <b>{t}</b>
+                <p>{d}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
         <p className="land__fee">Scout earns a flat 15%, paid by the escrow on settlement. Nothing if nothing is delivered.</p>
       </section>
 

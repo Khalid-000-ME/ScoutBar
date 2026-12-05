@@ -63,7 +63,7 @@ const rnd = (i: number, salt = 0) => {
 
 const INK = 0x0d1018;
 const PAPER = 0xe2e7f2;
-const ACCENT = 0xf2a93b;
+const ACCENT = 0xdfe3ec;
 const WARN = 0xe08a72;
 const GOOD = 0x9fd3b0;
 
@@ -362,7 +362,7 @@ function paintCandidate(c: HTMLCanvasElement, who: Who = SMALL) {
 
   // A banner strip, so the card has a top the way a profile does.
   const ban = g.createLinearGradient(0, 0, w, 0);
-  ban.addColorStop(0, "rgba(242, 169, 59, 0.55)");
+  ban.addColorStop(0, "rgba(226, 231, 242, 0.55)");
   ban.addColorStop(1, "rgba(159, 211, 176, 0.35)");
   g.save();
   g.beginPath();
@@ -378,8 +378,8 @@ function paintCandidate(c: HTMLCanvasElement, who: Who = SMALL) {
   g.arc(64, 92, 44, 0, Math.PI * 2);
   g.fill();
   const av = g.createRadialGradient(54, 80, 4, 64, 92, 40);
-  av.addColorStop(0, "#ffd89a");
-  av.addColorStop(1, "#c27a14");
+  av.addColorStop(0, "#e2e7f2");
+  av.addColorStop(1, "#9aa2b5");
   g.fillStyle = av;
   g.beginPath();
   g.arc(64, 92, 37, 0, Math.PI * 2);
@@ -431,11 +431,11 @@ function paintCandidate(c: HTMLCanvasElement, who: Who = SMALL) {
   g.roundRect(72, 340, w - 98, 14, 7);
   g.fill();
   g.setLineDash([6, 6]);
-  g.strokeStyle = "rgba(242, 169, 59, 0.7)";
+  g.strokeStyle = "rgba(226, 231, 242, 0.7)";
   g.lineWidth = 2;
   g.stroke();
   g.setLineDash([]);
-  g.fillStyle = "rgba(242, 169, 59, 0.9)";
+  g.fillStyle = "rgba(226, 231, 242, 0.9)";
   g.font = `500 18px ${F.mono}`;
   g.textAlign = "right";
   g.fillText("?", w - 26, 392);
@@ -1208,7 +1208,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const PAPERC = "#e2e7f2";
   const DIMC = "rgba(226, 231, 242, 0.62)";
   const FAINTC = "rgba(226, 231, 242, 0.4)";
-  const ACC = "#f2a93b";
+  const ACC = "#ffffff";
   const GOODC = "#9fd3b0";
   const WARNC = "#e08a72";
 

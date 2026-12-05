@@ -68,9 +68,9 @@
    * signal. This one cannot be confused with either semantic colour in
    * grayscale or in colour.
    */
-  --accent: #f2a93b;
-  --accent-dim: rgba(242, 169, 59, 0.14);
-  --accent-soft: rgba(242, 169, 59, 0.5);
+  --accent: #0a0a0a;
+  --accent-dim: #ececec;
+  --accent-soft: #bdbdbd;
 
   /*
    * Radii, near-square.
@@ -3116,7 +3116,7 @@ body:has(.land) { padding-right: 0 !important; }
 .land__nav nav a:not(.btn) { color: var(--text-dim); text-decoration: none; }
 .land__nav nav a:not(.btn):hover { color: var(--text); }
 .land__hero { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 9rem var(--s-5) 4rem; overflow: hidden; }
-.land__glow { position: absolute; inset: auto; width: 60rem; height: 60rem; border-radius: 50%; background: radial-gradient(circle, rgba(242, 169, 59, 0.18), transparent 60%); top: 50%; left: 50%; transform: translate(-50%, -55%); pointer-events: none; animation: land-breathe 8s ease-in-out infinite; }
+.land__glow { position: absolute; inset: auto; width: 60rem; height: 60rem; border-radius: 50%; background: radial-gradient(circle, transparent, transparent 60%); top: 50%; left: 50%; transform: translate(-50%, -55%); pointer-events: none; animation: land-breathe 8s ease-in-out infinite; }
 @keyframes land-breathe { 50% { transform: translate(-50%, -55%) scale(1.08); opacity: 0.75; } }
 .land__badge { position: relative; font-family: var(--font-mono), monospace; font-size: var(--t-xs); color: var(--text-dim); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; margin-bottom: var(--s-6); }
 .land__hero h1 { position: relative; font-size: clamp(2.4rem, 5.6vw, 4.5rem); max-width: 16ch; margin: 0 0 var(--s-5); }
@@ -3203,3 +3203,109 @@ body:has(.land) { padding-right: 0 !important; }
 .slide__dots { position: absolute; bottom: 14%; display: flex; gap: 8px; }
 .slide__dots span { width: 26px; height: 3px; border-radius: 3px; background: var(--line); }
 .slide__dots span.is-on { background: var(--accent); }
+
+/* =====================================================================
+ * Light, solid, flat.
+ *
+ * White page, flat grey cards, black pill buttons, mono for descriptions,
+ * no gradients and no glow. Colour only where it means something: green
+ * for paid, red for wasted. The film's canvas keeps the dark tokens.
+ * ===================================================================== */
+:root {
+  --ink-900: #ffffff;
+  --ink-850: #f4f4f4;
+  --ink-800: #ececec;
+  --ink-700: #e4e4e4;
+  --ink-600: #d6d6d6;
+  --line: #e6e6e6;
+  --line-strong: #cfcfcf;
+  --text: #0a0a0a;
+  --text-dim: #5f5f5f;
+  --text-faint: #8c8c8c;
+  --refund: #12804a;
+  --refund-dim: #e3f2ea;
+  --forfeit: #c8321e;
+  --forfeit-dim: #fbe9e6;
+  --accent: #0a0a0a;
+  --accent-dim: #ececec;
+  --accent-soft: #bdbdbd;
+  --r-card: 28px;
+  --r-tile: 22px;
+}
+html, body { background: #ffffff; color: var(--text); }
+body { background-image: none; }
+.btn { background: #0a0a0a; color: #ffffff; }
+.btn:hover { background: #2a2a2a; }
+.btn--ghost { background: #ffffff; color: #0a0a0a; border-color: var(--line-strong); }
+.btn--ghost:hover { background: #f4f4f4; }
+
+/* The film stays dark: it is a picture, not a page. */
+.film {
+  --ink-900: #0d1018; --ink-850: #11151f; --ink-800: #161b27;
+  --line: rgba(197, 207, 232, 0.12); --line-strong: rgba(197, 207, 232, 0.24);
+  --text: #e2e7f2; --text-dim: rgba(226, 231, 242, 0.64); --text-faint: rgba(226, 231, 242, 0.4);
+  --refund: #9fd3b0; --forfeit: #e08a72; --accent: #ffffff; --accent-dim: rgba(255,255,255,0.12); --accent-soft: rgba(255,255,255,0.4);
+}
+.film .btn { background: #ffffff; color: #0a0a0a; }
+.slide { background: #ffffff; --text: #0a0a0a; --text-dim: #5f5f5f; --line: #e6e6e6; --accent: #0a0a0a; }
+.slide__n { color: #8c8c8c; }
+.slide__n::before { content: "[ "; } .slide__n::after { content: " ]"; }
+
+/* ---- landing, restyled */
+.land__nav { background: rgba(255, 255, 255, 0.92); border-bottom: 1px solid var(--line); }
+.land__glow { display: none; }
+.land__hero h1 { font-size: clamp(2.6rem, 6vw, 5rem); }
+.land__hero h1 em { color: inherit; }
+.land__eye { color: var(--text-faint); }
+.land__eye::before { content: "[ "; } .land__eye::after { content: " ]"; }
+.land__sec { text-align: left; padding-top: 7rem; padding-bottom: 0; }
+.land__sec h2, .land__end h2 { margin-left: 0; font-size: clamp(2.2rem, 4.5vw, 3.6rem); max-width: 18ch; }
+.land__lede { color: var(--text-dim); font-size: var(--t-md); max-width: 52ch; margin: calc(-1 * var(--s-5)) 0 var(--s-7); }
+.flow { background: var(--ink-850); box-shadow: none; border-radius: var(--r-card); }
+.flow__st > div:first-child { background: #ffffff; box-shadow: none; }
+.flow__st.is-now > div:first-child { box-shadow: 0 0 0 2px #0a0a0a; }
+.flow__fill { background: #0a0a0a; }
+.flow__coin { background: #0a0a0a; color: #fff; box-shadow: none; }
+.fd-av { background: #0a0a0a; }
+.fd-p { background: var(--ink-850); }
+.fd-pay { background: var(--ink-850); }
+.fd-pay--fee b { color: #0a0a0a; }
+.fd-ceil { background: #0a0a0a; }
+
+/* stats, like a speaker page: big figures, mono labels, no boxes */
+.land__nums { grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s-9, 6rem); }
+.land__nums div { background: none; padding: 0; border-radius: 0; }
+.land__nums b { font-size: clamp(3rem, 6vw, 4.5rem); }
+.land__nums span { font-family: var(--font-mono), monospace; color: var(--text-dim); }
+.land__nums .is-bad b { color: var(--forfeit); }
+
+/* cards: flat grey, title + mono description */
+.land__card { text-align: left; padding: var(--s-6); }
+.land__card.is-hot { box-shadow: 0 0 0 2px var(--refund); }
+.land__card .land__k:first-child { font-size: var(--t-lg); color: var(--text); font-family: var(--font-body), sans-serif; }
+
+/* numbered rows with rules, title, description */
+.land__rows { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: var(--s-8); align-items: start; }
+.land__rows h2 { margin-bottom: var(--s-5); }
+.land__list { list-style: none; padding: 0; margin: 0; }
+.land__list li { display: grid; grid-template-columns: 3.5rem 12rem 1fr; gap: var(--s-4); align-items: baseline; padding: var(--s-5) 0; border-bottom: 1px solid var(--line); }
+.land__list li:last-child { border-bottom: 0; }
+.land__list .mono { color: var(--text-faint); font-size: var(--t-xs); }
+.land__list b { font-weight: 400; font-size: var(--t-lg); }
+.land__list p { margin: 0; color: var(--text-dim); }
+.land__fee { font-family: var(--font-mono), monospace; font-size: var(--t-xs); color: var(--text-dim); margin-top: var(--s-5); }
+
+.land__chain a { background: var(--ink-850); }
+.land__chain a:hover { background: var(--ink-800); }
+
+/* the closing banner: one solid black panel */
+.land__end { max-width: 72rem; margin: 7rem auto 6rem; padding: 6rem var(--s-5); border-radius: 36px; background: #0a0a0a; color: #fff; }
+.land__end h2 { color: #fff; margin: 0 auto var(--s-6); text-align: center; }
+.land__end .btn { background: #fff; color: #0a0a0a; }
+
+@media (max-width: 800px) {
+  .land__rows { grid-template-columns: 1fr; }
+  .land__list li { grid-template-columns: 2.5rem 1fr; }
+  .land__list p { grid-column: 2; }
+  .land__nums { grid-template-columns: 1fr; gap: var(--s-5); }
+}
