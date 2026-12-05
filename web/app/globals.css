@@ -3419,3 +3419,7 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 .deck__ui .icon-btn { width: 32px; height: 32px; border-radius: 999px; background: #fff; color: #0a0a0a; border: 1px solid #e6e6e6; font-size: 15px; }
 .deck__ui .icon-btn:disabled { opacity: 0.35; }
 .deck__keys { color: #8c8c8c; font-size: 12px; }
+
+/* ---- deck diagrams */
+.dia { width: 100%; height: auto; max-height: 52vh; display: block; overflow: visible; }
+.deck .slide__body { gap: 28px; }

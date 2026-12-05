@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Mark } from "@/components/Beacon";
 import { ACTS, SLIDES, type Slide } from "@/components/pitch/script";
+import { DIAGRAMS } from "./Diagrams";
 
 /**
  * The pitch deck: the opening banner, the eight data slides, a close.
@@ -98,6 +99,21 @@ export function Deck() {
 
 function DataSlide({ page }: { page: { slide: Slide; n: number; name: string } }) {
   const { slide } = page;
+  const Diagram = DIAGRAMS[page.n - 1];
+  if (Diagram) {
+    return (
+      <div className="slide">
+        <span className="slide__n">
+          {String(page.n).padStart(2, "0")} / {page.name}
+        </span>
+        <div className="slide__body">
+          <h2 className="slide__t">{slide.title}</h2>
+          <Diagram />
+          {slide.note && <p className="slide__s">{slide.note}</p>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="slide">
       <span className="slide__n">
