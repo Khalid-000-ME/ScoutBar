@@ -31,7 +31,7 @@ export default function Home() {
           <Mark size={22} /> <span className="wordmark">Scout Bar</span>
         </a>
         <nav>
-          <a href="/pitch">Pitch</a>
+          <a href="/deck">Pitch deck</a>
           <a href="/chain">On chain</a>
           <a href={BRAND.repo} target="_blank" rel="noreferrer">GitHub</a>
           <a className="btn" href="/campaigns/new">Open the app</a>
@@ -45,7 +45,7 @@ export default function Home() {
         <p className="land__tag">The agent negotiates. You approve the payment in USDC.</p>
         <div className="land__cta">
           <a className="btn btn--lg" href="/campaigns/new">Start a campaign</a>
-          <a className="btn btn--lg btn--ghost" href="/pitch">Watch the pitch</a>
+          <a className="btn btn--lg btn--ghost" href="/deck">See the pitch deck</a>
         </div>
       </section>
 
