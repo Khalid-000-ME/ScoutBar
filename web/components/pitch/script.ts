@@ -89,51 +89,150 @@ export function workedAt(t: number): boolean {
 }
 
 /**
- * Title slides between the clips.
+ * Data slides between the clips.
  *
- * Each act opens on a flat slide with its one claim, then cuts to the 3D
- * clip that shows it. The slide says it; the clip proves it.
+ * Each act opens on a slide that carries the detail a judge would ask for -
+ * the figures, the formula, the funnel - then cuts to the clip that shows it
+ * moving. The slide explains; the clip demonstrates.
  */
-export const SLIDE_SECONDS = 4;
+export const SLIDE_SECONDS = 7;
+export const END_SECONDS = 6;
 
-export const SLIDES: { title: string; sub: string }[] = [
-  { title: "$4,000 for three signups.", sub: "Brands buy reach. Reach is not customers." },
-  { title: "Start from what a customer is worth.", sub: "One sentence. Everything after it is arithmetic." },
-  { title: "The customers are with small creators.", sub: "Thousands of followers, not millions - and the right ones." },
-  { title: "4,112 scanned. 101 worth assessing.", sub: "Fit first. Follower count last." },
-  { title: "A price limit, fixed before contact.", sub: "Projected signups × what one is worth to you." },
-  { title: "Forty negotiations at once.", sub: "Never above the limit. The contract refuses anything higher." },
-  { title: "USDC in escrow, not in their wallet.", sub: "Released on a verified post. Refunded if there isn't one." },
-  { title: "15% on settlement. Nothing otherwise.", sub: "Every deal writes a price band to a public roster." },
+type Tone = "good" | "bad" | undefined;
+
+export interface Slide {
+  title: string;
+  /** Big figures in a row. */
+  stats?: [value: string, label: string, tone?: Tone][];
+  /** A chain read left to right. */
+  flow?: [value: string, label: string][];
+  /** A small comparison table. */
+  table?: { head: string[]; rows: { cells: string[]; tone?: Tone }[] };
+  /** One line of working, set in mono. */
+  formula?: string;
+  note?: string;
+}
+
+export const SLIDES: Slide[] = [
+  {
+    title: "The money already spent",
+    stats: [
+      ["$4,000", "one sponsored post"],
+      ["214,000", "followers"],
+      ["856", "actually saw it (0.4%)"],
+      ["3", "signups"],
+      ["$1,333", "per signup", "bad"],
+    ],
+    note: "Media kits sell followers. Nobody prices what the post brings back.",
+  },
+  {
+    title: "The brief: what a customer is worth",
+    table: {
+      head: ["Input", "Value"],
+      rows: [
+        { cells: ["A free-trial signup is worth", "$8.00"] },
+        { cells: ["Share you keep", "60%"] },
+        { cells: ["Most Scout may pay per signup", "$3.20"], tone: "good" },
+        { cells: ["Campaign budget", "$1,600"] },
+      ],
+    },
+    formula: "ceiling = projected signups × $8 × (1 − 60%)",
+  },
+  {
+    title: "Small accounts beat big ones",
+    table: {
+      head: ["Creator", "Reach", "Fit", "Projected signups", "Worth paying"],
+      rows: [
+        { cells: ["214,000 followers", "0.4%", "low", "3", "$14"], tone: "bad" },
+        { cells: ["4,100 followers", "12%", "high", "18", "$57.60"], tone: "good" },
+      ],
+    },
+    note: "Reach falls faster than audience grows. The niche account is worth four times more.",
+  },
+  {
+    title: "Discovery, narrowed by fit",
+    flow: [
+      ["4,112", "accounts scanned"],
+      ["101", "worth assessing"],
+      ["40", "negotiations"],
+      ["5", "settled deals"],
+    ],
+    note: "Cheap filters first, a model assessment only on the 101 that pass.",
+  },
+  {
+    title: "How one ceiling is computed",
+    flow: [
+      ["4,100", "followers"],
+      ["492", "reached · 12%"],
+      ["18", "projected signups"],
+      ["$57.60", "ceiling · 18 × $3.20"],
+    ],
+    note: "Fixed before the first message. The agent cannot be talked above it.",
+  },
+  {
+    title: "Forty negotiations at once",
+    stats: [
+      ["5", "agreed under the ceiling", "good"],
+      ["11", "held above it — walked away", "bad"],
+      ["9", "refused"],
+      ["15", "never replied"],
+    ],
+    formula: "max 6 turns each · a no is permanent · above ceiling → contract reverts",
+  },
+  {
+    title: "USDC escrow, released on proof",
+    table: {
+      head: ["Step", "Who", "On Hedera testnet"],
+      rows: [
+        { cells: ["Quote $10.00 under a $14.00 ceiling", "agent", "signed"] },
+        { cells: ["Approve", "business only", "signed"] },
+        { cells: ["Escrow $11.50 USDC (price + 15%)", "contract", "held"] },
+        { cells: ["Post verified → creator +$10.00, fee +$1.50", "anyone can settle", "settled"], tone: "good" },
+      ],
+    },
+    note: "No post by the deadline: price and fee refund automatically.",
+  },
+  {
+    title: "The result, and what Scout earns",
+    stats: [
+      ["5", "deals"],
+      ["$274", "spent of $1,600"],
+      ["95", "projected signups"],
+      ["$2.88", "per projected signup", "good"],
+      ["15%", "Scout's fee, on settlement only"],
+    ],
+    note: "Every settlement writes a price band to the creator's public roster name — the moat compounds.",
+  },
 ];
 
 export type Segment =
   | { kind: "slide"; index: number; local: number; act: number }
-  | { kind: "clip"; t: number; act: number };
+  | { kind: "clip"; t: number; act: number }
+  | { kind: "end"; local: number; act: number };
 
-/** The film as it plays: slide, clip, slide, clip ... */
-export const TIMELINE = ACTS.map((a, i) => {
-  const end = ACTS[i + 1]?.at ?? DURATION;
-  return { act: i, from: a.at, to: end };
-});
+export const TIMELINE = ACTS.map((a, i) => ({ act: i, from: a.at, to: ACTS[i + 1]?.at ?? DURATION }));
 
-export const TOTAL = DURATION + ACTS.length * SLIDE_SECONDS;
+/** The last clip stops before the lighthouse; the film ends on the mark. */
+const LAST_CLIP_CUT = 106;
+
+export const TOTAL =
+  ACTS.length * SLIDE_SECONDS + (LAST_CLIP_CUT - (ACTS[0]?.at ?? 0)) + END_SECONDS;
 
 export function segmentAt(T: number): Segment {
   let cursor = 0;
   for (const s of TIMELINE) {
     if (T < cursor + SLIDE_SECONDS) return { kind: "slide", index: s.act, local: T - cursor, act: s.act };
     cursor += SLIDE_SECONDS;
-    const len = s.to - s.from;
+    const to = Math.min(s.to, LAST_CLIP_CUT);
+    const len = to - s.from;
     if (T < cursor + len) return { kind: "clip", t: s.from + (T - cursor), act: s.act };
     cursor += len;
   }
-  return { kind: "clip", t: DURATION, act: ACTS.length - 1 };
+  return { kind: "end", local: T - cursor, act: ACTS.length - 1 };
 }
 
-/** The master time at which an act's slide begins. */
 export function actStart(i: number): number {
   let cursor = 0;
-  for (let k = 0; k < i; k++) cursor += SLIDE_SECONDS + (TIMELINE[k]!.to - TIMELINE[k]!.from);
+  for (let k = 0; k < i; k++) cursor += SLIDE_SECONDS + (Math.min(TIMELINE[k]!.to, LAST_CLIP_CUT) - TIMELINE[k]!.from);
   return cursor;
 }

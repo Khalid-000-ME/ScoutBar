@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFilm, type Film as Scene } from "./scene";
-import { ACTS, actStart, linesAt, segmentAt, SLIDES, TOTAL as DURATION, workedAt } from "./script";
+import { Mark } from "@/components/Beacon";
+import { ACTS, actStart, END_SECONDS, linesAt, segmentAt, SLIDE_SECONDS, SLIDES, TOTAL as DURATION, workedAt } from "./script";
 
 /**
  * The player.
@@ -60,7 +61,7 @@ export function Film() {
       }
       const seg = segmentAt(tRef.current);
       // Under a slide, hold the clip's first frame so the cut lands on it.
-      scene.render(seg.kind === "clip" ? seg.t : (ACTS[seg.act]?.at ?? 0));
+      if (seg.kind !== "end") scene.render(seg.kind === "clip" ? seg.t : (ACTS[seg.act]?.at ?? 0));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -118,7 +119,9 @@ export function Film() {
   const act = ACTS[seg.act];
   const slide = seg.kind === "slide" ? SLIDES[seg.index] : undefined;
   // Fade in over the first half second, out over the last.
-  const slideAlpha = seg.kind === "slide" ? Math.min(1, seg.local / 0.5, (4 - seg.local) / 0.5) : 0;
+  const slideAlpha = seg.kind === "slide" ? Math.min(1, seg.local / 0.4, (SLIDE_SECONDS - seg.local) / 0.4) : 0;
+  const endAlpha = seg.kind === "end" ? Math.min(1, seg.local / 0.8) : 0;
+  void END_SECONDS;
 
   return (
     <div className="film" onClick={toggle}>
@@ -151,14 +154,67 @@ export function Film() {
       {/* The one thing that must be on screen whenever a figure is. */}
       {slide && t > 0.01 && (
         <div className="slide" style={{ opacity: Math.max(0, slideAlpha) }}>
-          <span className="slide__n">{String(seg.act + 1).padStart(2, "0")} — {act?.name}</span>
-          <h2 className="slide__t">{slide.title}</h2>
-          <p className="slide__s">{slide.sub}</p>
+          <span className="slide__n">{String(seg.act + 1).padStart(2, "0")} / {act?.name}</span>
+          <div className="slide__body" key={seg.act}>
+            <h2 className="slide__t">{slide.title}</h2>
+
+            {slide.stats && (
+              <div className="sl-stats">
+                {slide.stats.map(([v, l, tone]) => (
+                  <div key={l} className={tone ? `is-${tone}` : ""}>
+                    <b>{v}</b>
+                    <span>{l}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {slide.flow && (
+              <div className="sl-flow">
+                {slide.flow.map(([v, l], i) => (
+                  <div key={l} className="sl-flow__i">
+                    {i > 0 && <span className="sl-flow__arrow">→</span>}
+                    <div className="sl-flow__card">
+                      <b>{v}</b>
+                      <span>{l}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {slide.table && (
+              <table className="sl-table">
+                <thead>
+                  <tr>{slide.table.head.map((h) => <th key={h}>{h}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {slide.table.rows.map((r) => (
+                    <tr key={r.cells[0]} className={r.tone ? `is-${r.tone}` : ""}>
+                      {r.cells.map((c, i) => <td key={i}>{c}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {slide.formula && <p className="sl-formula">{slide.formula}</p>}
+            {slide.note && <p className="slide__s">{slide.note}</p>}
+          </div>
           <div className="slide__dots">
             {ACTS.map((a, i) => (
               <span key={a.name} className={i <= seg.act ? "is-on" : ""} />
             ))}
           </div>
+        </div>
+      )}
+
+      {seg.kind === "end" && (
+        <div className="slide slide--end" style={{ opacity: endAlpha }}>
+          <Mark size={88} />
+          <p className="slide__brand">Scout</p>
+          <p className="slide__tagline">Brand promos priced in cost-per-signup.</p>
+          <p className="slide__s">The agent negotiates. You approve the payment in USDC.</p>
         </div>
       )}
 
