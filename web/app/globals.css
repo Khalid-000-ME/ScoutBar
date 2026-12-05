@@ -3481,3 +3481,22 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
   .land__hero { margin: 8px; border-radius: 22px; }
   .chat--empty { margin: 8px; border-radius: 22px; }
 }
+
+/* Collapsible sidebar: closed by default to a slim rail with the toggle. */
+.frame { transition: grid-template-columns 0.22s ease; }
+.side { position: relative; }
+.side__toggle {
+  align-self: flex-start;
+  display: grid; place-items: center;
+  width: 32px; height: 32px; margin: 0 0 var(--s-1) var(--s-1);
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--text-dim); cursor: pointer;
+}
+.side__toggle:hover { background: var(--ink-800); color: var(--text); }
+.frame--closed { grid-template-columns: 3.5rem minmax(0, 1fr); }
+.frame--closed .side { padding-inline: var(--s-2); overflow: hidden; }
+.frame--closed .side > :not(.side__toggle) { display: none; }
+@media (max-width: 899px) {
+  .frame--closed { grid-template-columns: minmax(0, 1fr); }
+  .side__toggle { margin: 0; flex: none; }
+}

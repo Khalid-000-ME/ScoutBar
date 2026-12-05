@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { BRAND } from "@scout/shared";
 import { CAMPAIGNS } from "@/lib/demo";
@@ -29,10 +30,21 @@ const MAIN = [
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const on = (href: string) => path === href || path.startsWith(`${href}/`);
+  const [open, setOpen] = useState(false);
 
   return (
-    <div className="frame">
-      <aside className="side">
+    <div className={`frame${open ? "" : " frame--closed"}`}>
+      <aside className="side" aria-label="Navigation">
+        <button
+          type="button"
+          className="side__toggle"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
+          title={open ? "Collapse sidebar" : "Expand sidebar"}
+        >
+          <PanelIcon />
+        </button>
         <a className="side__brand" href="/" aria-label={`${BRAND.name}, home`}>
           <Mark size={17} />
           <span className="wordmark">
@@ -87,6 +99,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
+
+function PanelIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="1.75" y="2.25" width="12.5" height="11.5" rx="2.25" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M6 2.5v11" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
 
 function Plus() {
   return (
