@@ -103,9 +103,6 @@ function DataSlide({ page }: { page: { slide: Slide; n: number; name: string } }
   if (Diagram) {
     return (
       <div className="slide">
-        <span className="slide__n">
-          {String(page.n).padStart(2, "0")} / {page.name}
-        </span>
         <div className="slide__body">
           <h2 className="slide__t">{slide.title}</h2>
           <Diagram />
@@ -116,9 +113,6 @@ function DataSlide({ page }: { page: { slide: Slide; n: number; name: string } }
   }
   return (
     <div className="slide">
-      <span className="slide__n">
-        {String(page.n).padStart(2, "0")} / {page.name}
-      </span>
       <div className="slide__body">
         <h2 className="slide__t">{slide.title}</h2>
 
