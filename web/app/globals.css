@@ -3439,3 +3439,45 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 .chat--empty .composer__hint { color: #3d4650; }
 .chat--empty .chat__greet p { color: #2b323a; }
 .land__hero .land__tag { color: #2b323a; }
+
+/* ---- the mosaic as an inset panel, not a full-bleed wallpaper */
+.land__hero,
+.chat--empty {
+  background: none;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.land__hero::before,
+.chat--empty::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url("/mosaic.jpg") center / cover no-repeat;
+}
+/* A flat white veil, so the type sits on paper rather than on tiles. */
+.land__hero::after,
+.chat--empty::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(255, 255, 255, 0.38);
+}
+.land__hero {
+  margin: 16px 24px 0;
+  border-radius: 32px;
+  min-height: 74vh;
+  padding: 8rem var(--s-5) 7rem;
+}
+.land__demo { padding-top: var(--s-7); }
+.chat--empty {
+  margin: 16px;
+  border-radius: 28px;
+}
+.chat--empty .composer { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04); border-color: rgba(10, 10, 10, 0.08); }
+@media (max-width: 800px) {
+  .land__hero { margin: 8px; border-radius: 22px; }
+  .chat--empty { margin: 8px; border-radius: 22px; }
+}
