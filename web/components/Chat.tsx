@@ -53,7 +53,9 @@ function FileChip({ file, onDrop }: { file: Attachment; onDrop?: () => void }) {
   );
 }
 
-import { AGENTS, type AgentEvent } from "@/lib/agents/types";
+import type { AgentEvent } from "@/lib/agents/types";
+import { AgentRun } from "@/components/AgentRun";
+import { getChat, newChatId, saveChat } from "@/lib/chats";
 
 /** In a running campaign, point at the tab that answers the question. */
 function route(text: string): string {
@@ -88,6 +90,38 @@ export function Chat({
   const [ready, setReady] = useState(false);
   const [log, setLog] = useState<AgentEvent[] | null>(null);
   const [running, setRunning] = useState(false);
+  const [runAt, setRunAt] = useState<number | null>(null);
+  const [chatId, setChatId] = useState<string | null>(null);
+
+  // A saved chat named in the URL is loaded back, run and all.
+  useEffect(() => {
+    if (!intake) return;
+    const id = new URLSearchParams(window.location.search).get("chat");
+    const saved = id ? getChat(id) : undefined;
+    if (!saved) return;
+    setChatId(saved.id);
+    setMessages(saved.messages);
+    setBrief(saved.brief);
+    setReady(saved.ready);
+    setLog(saved.log);
+    setRunAt(saved.runAt);
+  }, [intake]);
+
+  // Every change is saved, so the sidebar can list this chat.
+  useEffect(() => {
+    if (!intake || !chatId || messages.length === 0) return;
+    const first = messages.find((m) => m.role === "you")?.text ?? "New campaign";
+    saveChat({
+      id: chatId,
+      title: (brief.product ?? first).slice(0, 48),
+      updatedAt: Date.now(),
+      messages,
+      brief,
+      ready,
+      log: running ? log : log,
+      runAt,
+    });
+  }, [intake, chatId, messages, brief, ready, log, runAt, running]);
   const logRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -139,6 +173,11 @@ export function Chat({
       ]);
       setDraft("");
       setFiles([]);
+      if (intake && !chatId) {
+        const id = newChatId();
+        setChatId(id);
+        window.history.replaceState(null, "", `/campaigns/new?chat=${id}`);
+      }
 
       const say = (reply: string) =>
         setMessages((current) => [...current, { id: `scout-${Date.now()}`, role: "scout", at, text: reply }]);
@@ -149,6 +188,18 @@ export function Chat({
           setThinking(false);
           say(route(text));
         }, 700);
+        return;
+      }
+      if (log !== null) {
+        void fetch("/api/agents/ask", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ question: text, brief, log }),
+        })
+          .then((r) => r.json() as Promise<{ reply: string }>)
+          .then((res) => say(res.reply))
+          .catch(() => say("That did not reach me - try again."))
+          .finally(() => setThinking(false));
         return;
       }
       void fetch("/api/brief", {
@@ -165,13 +216,14 @@ export function Chat({
         .catch(() => say("That did not reach me - try again."))
         .finally(() => setThinking(false));
     },
-    [draft, files, intake, brief],
+    [draft, files, intake, brief, chatId, log],
   );
 
   /** Hand the brief to the agents and stream their log in as it happens. */
   const search = useCallback(async () => {
     setReady(false);
     setLog([]);
+    setRunAt(messages.length);
     setRunning(true);
     try {
       const res = await fetch("/api/agents", {
@@ -196,7 +248,24 @@ export function Chat({
     } finally {
       setRunning(false);
     }
-  }, [brief]);
+  }, [brief, messages.length]);
+
+  const renderMsg = (m: ChatMessage) => (
+            <div key={m.id} className={`msg${m.role === "scout" ? " msg--scout" : ""}`}>
+              <div className="msg__who">
+                {m.role}
+                <span className="msg__at">{m.at}</span>
+              </div>
+              <p className="msg__body">{m.text}</p>
+              {m.attachments && m.attachments.length > 0 && (
+                <div className="msg__files">
+                  {m.attachments.map((f) => (
+                    <FileChip key={f.name} file={f} />
+                  ))}
+                </div>
+              )}
+            </div>
+          );
 
   const composer = (
     <div className="composer-wrap">
@@ -219,7 +288,7 @@ export function Chat({
             className="composer__field"
             rows={1}
             value={draft}
-            placeholder={placeholder}
+            placeholder={log !== null ? "Ask the agents about this run" : placeholder}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -312,22 +381,7 @@ export function Chat({
     <div className="chat">
       <div className="chat__log" ref={logRef}>
         <div className="chat__inner">
-          {messages.map((m) => (
-            <div key={m.id} className={`msg${m.role === "scout" ? " msg--scout" : ""}`}>
-              <div className="msg__who">
-                {m.role}
-                <span className="msg__at">{m.at}</span>
-              </div>
-              <p className="msg__body">{m.text}</p>
-              {m.attachments && m.attachments.length > 0 && (
-                <div className="msg__files">
-                  {m.attachments.map((f) => (
-                    <FileChip key={f.name} file={f} />
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+          {messages.slice(0, runAt ?? messages.length).map(renderMsg)}
 
           {ready && log === null && (
             <div className="msg msg--scout">
@@ -344,31 +398,12 @@ export function Chat({
 
           {log !== null && (
             <div className="msg msg--scout">
-              <div className="agents">
-                <div className="agents__team">
-                  {Object.entries(AGENTS).map(([id, a]) => (
-                    <span key={id} className={`agents__chip${log.some((e) => e.agent === id) ? " is-on" : ""}`} title={a.role}>
-                      {a.name}
-                      {!a.model && <i>rules</i>}
-                    </span>
-                  ))}
-                </div>
-                <ol className="agents__log">
-                  {log.map((e, i) => (
-                    <li key={i} className={`agents__e agents__e--${e.agent} agents__e--${e.kind}`}>
-                      <span className="agents__who">{AGENTS[e.agent].name}</span>
-                      {e.handle && <span className="agents__handle">{e.handle}</span>}
-                      <span className="agents__text">{e.text}</span>
-                    </li>
-                  ))}
-                </ol>
-                {running && <Beacon label="agents working" />}
-                <p className="agents__note">
-                  Sample creator pool. Creator replies come from a simulated creator agent. Prices and ceilings are set by rules, never by a model.
-                </p>
-              </div>
+              <div className="msg__who">agents</div>
+              <AgentRun log={log} running={running} />
             </div>
           )}
+
+          {runAt !== null && messages.slice(runAt).map(renderMsg)}
 
           {thinking && (
             <div className="msg msg--scout">

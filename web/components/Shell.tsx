@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CHATS_EVENT, listChats, type SavedChat } from "@/lib/chats";
 import { usePathname } from "next/navigation";
 import { BRAND } from "@scout/shared";
 import { CAMPAIGNS } from "@/lib/demo";
@@ -31,6 +32,33 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const on = (href: string) => path === href || path.startsWith(`${href}/`);
   const [open, setOpen] = useState(false);
+  const [chats, setChats] = useState<SavedChat[]>([]);
+  const [current, setCurrent] = useState<string | null>(null);
+
+  // Remember whether the sidebar was left open, across pages and reloads.
+  useEffect(() => {
+    setOpen(localStorage.getItem("scoutbar.side") === "open");
+  }, []);
+  const toggle = () =>
+    setOpen((o) => {
+      localStorage.setItem("scoutbar.side", o ? "closed" : "open");
+      return !o;
+    });
+
+  // The business's own chats, saved in this browser.
+  useEffect(() => {
+    const load = () => {
+      setChats(listChats());
+      setCurrent(new URLSearchParams(window.location.search).get("chat"));
+    };
+    load();
+    window.addEventListener(CHATS_EVENT, load);
+    window.addEventListener("storage", load);
+    return () => {
+      window.removeEventListener(CHATS_EVENT, load);
+      window.removeEventListener("storage", load);
+    };
+  }, []);
 
   return (
     <div className={`frame${open ? "" : " frame--closed"}`}>
@@ -38,13 +66,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           className="side__toggle"
-          onClick={() => setOpen((o) => !o)}
+          onClick={toggle}
           aria-expanded={open}
           aria-label={open ? "Collapse sidebar" : "Expand sidebar"}
           title={open ? "Collapse sidebar" : "Expand sidebar"}
         >
           <PanelIcon />
         </button>
+        <a className="side__toggle side__rail-new" href="/campaigns/new" aria-label="New campaign" title="New campaign">
+          <Plus />
+        </a>
         <a className="side__brand" href="/" aria-label={`${BRAND.name}, home`}>
           <Mark size={17} />
           <span className="wordmark">
@@ -68,7 +99,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </a>
         ))}
 
-        <span className="side__group">Recent</span>
+        {chats.length > 0 && <span className="side__group">Your chats</span>}
+        {chats.map((c) => (
+          <a
+            key={c.id}
+            className={`side__link${current === c.id ? " side__link--on" : ""}`}
+            href={`/campaigns/new?chat=${c.id}`}
+            title={c.title}
+          >
+            <span className="side__trunc">{c.title}</span>
+          </a>
+        ))}
+
+        <span className="side__group">Examples</span>
         {CAMPAIGNS.map((c) => (
           <a
             key={c.id}
