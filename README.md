@@ -97,15 +97,24 @@ Foundry's broadcast file, so they are downstream of a transaction rather than of
 | `TestUSDC` (faucet, testnet only) | [`0x395D40C6edbD140b1366E179dd4346F73D4e81b8`](https://hashscan.io/testnet/contract/0x395d40c6edbd140b1366e179dd4346f73d4e81b8) |
 
 A deployed address proves a contract exists. It does not prove money moves the way the contract
-claims, so one deal was run end to end on it — quote, approval, escrow, delivery, settlement — and
-every step is a hash you can open ([`deployments/296.proof.json`](deployments/296.proof.json), and
-the site's [On chain](web/app/chain/page.tsx) page). The creator received $68.00, the fee recipient
-$10.20, and the escrow finished holding nothing.
+claims, so two deals were run end to end on it — quote, approval, escrow, delivery, settlement —
+and every step is a hash you can open ([`deployments/296.proof.json`](deployments/296.proof.json),
+and the site's [On chain](web/app/chain/page.tsx) page). The creator received $68.00 and $42.00,
+the fee recipient $10.20 and $6.30, and the escrow finished holding nothing both times.
+
+The agent is a **different key from the business**, so the two calls that have to fail were made by
+two different signers and really failed:
+
+| Caller | Call | Reverted with |
+|---|---|---|
+| agent | `approve(bytes32)` | `NotBusiness` |
+| business | `quote(...)` | `NotAgent` |
+
+That pair is the safety claim. Money moving is the easy half.
 
 What is **not** deployed, stated plainly: the HCS topics, the ENS roster, and anything on mainnet.
-The governed Account on that deploy is the same address as the treasury and the agent, so the
-separation between those three roles is enforced by the contract but is not demonstrated by those
-transactions.
+The treasury and the fee recipient are still the business's own address, and the business address
+is a plain EOA rather than a governed Account.
 
 ---
 

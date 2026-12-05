@@ -42,16 +42,30 @@ function all(): Deployed[] {
   }
 }
 
+export interface Step {
+  step: string;
+  what: string;
+  txHash: string;
+}
+
+export interface ProofDeal {
+  name: string;
+  dealKey: string;
+  priceMinor: string;
+  ceilingMinor: string;
+  steps: Step[];
+}
+
 export interface Proof {
   chainId: number;
   network: string;
   explorer: string | null;
   what: string;
-  dealKey: string;
-  priceMinor: string;
-  ceilingMinor: string;
   feeBps: number;
-  steps: { step: string; what: string; txHash: string }[];
+  roles: Record<string, string>;
+  deals: ProofDeal[];
+  /** The calls that have to fail. A separation nobody crossed is one nobody has seen. */
+  mustRevert: { caller: string; call: string; revertedWith: string; what: string }[];
   balancesAfter: Record<string, string>;
   note?: string;
 }

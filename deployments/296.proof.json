@@ -2,25 +2,114 @@
   "chainId": 296,
   "network": "Hedera testnet",
   "explorer": "https://hashscan.io/testnet",
-  "what": "One deal, quoted through to settled, on the deployed contracts.",
-  "dealKey": "0x16a4030db632089863c44400a6176427f710673032a556d90475c5014b0c6500",
+  "what": "Two deals, quoted through to settled, on the deployed contracts - and the two calls that must revert.",
   "brief": "tinybase-dec",
   "handleHash": "a41f09c2",
-  "priceMinor": "68000000",
-  "ceilingMinor": "73600000",
   "feeBps": 1500,
-  "steps": [
-    { "step": "allowance", "what": "Treasury approves the escrow to pull", "txHash": "0x853f9032df025b5382d90e01c497c08d7110beee73e340defa043b7a3ba82d63" },
-    { "step": "quote", "what": "Agent quotes $68.00 under a $73.60 ceiling", "txHash": "0xb6d158c2306644ee35d89d1e11e40ce5fc1c08ca33a9ddda6b1629fc041574f5" },
-    { "step": "approve", "what": "Business approves. Only this address can", "txHash": "0x251dadb43827df85de10e373fbd4032033dc1156412d8e5832eb85df5f8d8a71" },
-    { "step": "escrow", "what": "Treasury funds it. $78.20 pulled: price plus the fee", "txHash": "0xb3f50ae2ab8557ce1d5feb1c523f7975a681ad9793c5a504b4f7a0223bf4f174" },
-    { "step": "delivered", "what": "Agent records the post's hash", "txHash": "0x2a8618c068b1fd036c5caf99de66a8d1acaedbd25be40ba574b0a68d18b016d2" },
-    { "step": "settle", "what": "Permissionless. Creator paid, 15% taken, in one transaction", "txHash": "0xfc38149b5c09e3bbb16f20f4459ce063130a68f1798bca2c7591ef06a3582281" }
-  ],
   "balancesAfter": {
-    "creator": "68000000",
+    "creator": "110000000",
     "stillEscrowed": "0",
-    "treasuryAndFeeRecipient": "932000000"
+    "businessAndTreasury": "890000000",
+    "note": "Two deals: $68.00 + $42.00 to the creator, $10.20 + $6.30 in fees back to the fee recipient."
   },
-  "note": "Treasury, business, agent and fee recipient are one address on this deploy, so the separation between them is enforced by the contract but not demonstrated by these transactions. The creator address is separate and is the one that received the price."
+  "note": "The agent is now a separate key from the business, so the reverts above were produced by two different signers. The treasury and the fee recipient are still the business's address.",
+  "roles": {
+    "business": "0x4c14A01EA4472650e8FCabaF2D5AFFd90ddb2ae7",
+    "treasury": "0x4c14A01EA4472650e8FCabaF2D5AFFd90ddb2ae7",
+    "agent": "0x1111d87736c9C90Bb9eAE83297BE83ae990699cE",
+    "feeRecipient": "0x4c14A01EA4472650e8FCabaF2D5AFFd90ddb2ae7",
+    "creatorPayout": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
+  },
+  "deals": [
+    {
+      "name": "a41f09c2 - @pg_rachel",
+      "dealKey": "0x16a4030db632089863c44400a6176427f710673032a556d90475c5014b0c6500",
+      "priceMinor": "68000000",
+      "ceilingMinor": "73600000",
+      "steps": [
+        {
+          "step": "allowance",
+          "what": "Treasury approves the escrow to pull",
+          "txHash": "0x853f9032df025b5382d90e01c497c08d7110beee73e340defa043b7a3ba82d63"
+        },
+        {
+          "step": "quote",
+          "what": "Agent quotes $68.00 under a $73.60 ceiling",
+          "txHash": "0xb6d158c2306644ee35d89d1e11e40ce5fc1c08ca33a9ddda6b1629fc041574f5"
+        },
+        {
+          "step": "approve",
+          "what": "Business approves. Only this address can",
+          "txHash": "0x251dadb43827df85de10e373fbd4032033dc1156412d8e5832eb85df5f8d8a71"
+        },
+        {
+          "step": "escrow",
+          "what": "Treasury funds it. $78.20 pulled: price plus the fee",
+          "txHash": "0xb3f50ae2ab8557ce1d5feb1c523f7975a681ad9793c5a504b4f7a0223bf4f174"
+        },
+        {
+          "step": "delivered",
+          "what": "Agent records the post's hash",
+          "txHash": "0x2a8618c068b1fd036c5caf99de66a8d1acaedbd25be40ba574b0a68d18b016d2"
+        },
+        {
+          "step": "settle",
+          "what": "Permissionless. Creator paid, 15% taken, in one transaction",
+          "txHash": "0xfc38149b5c09e3bbb16f20f4459ce063130a68f1798bca2c7591ef06a3582281"
+        }
+      ]
+    },
+    {
+      "name": "6c21ba70 - @selfhost_ada",
+      "dealKey": "0xf650788f724f1578b72243148eea5e8f0c91106a4c42ce7f0f6616696f38fc4f",
+      "priceMinor": "42000000",
+      "ceilingMinor": "58800000",
+      "steps": [
+        {
+          "step": "setAgent",
+          "what": "Business rotates the agent to a key it does not hold",
+          "txHash": "0xd31424783db8de1e71ef27a51f6cb33301c8a7f857785c8f10883e322081096c"
+        },
+        {
+          "step": "quote",
+          "what": "Agent quotes $42.00 under a $58.80 ceiling",
+          "txHash": "0x1a9f4cfd372fc8c8fe9be3e0638c17f4109073308ccef19efd56debbb56755d6"
+        },
+        {
+          "step": "approve",
+          "what": "Business approves",
+          "txHash": "0x69db58cb2d1e3d90e135cbfc26a165638b746354490969eddd630a98740c12ef"
+        },
+        {
+          "step": "escrow",
+          "what": "Treasury funds it. $48.30 pulled",
+          "txHash": "0x49a91cf68dbd036b4aa13d57ecd7ee38c44cf3fc44c18480ccc9c7d8e927962e"
+        },
+        {
+          "step": "delivered",
+          "what": "Agent records the post's hash",
+          "txHash": "0x91dcb8bd9bde148a3e743f1853af6b0aec6e67993f69a6ed8080f2193a2f9dcc"
+        },
+        {
+          "step": "settle",
+          "what": "Creator paid $42.00, fee $6.30, one transaction",
+          "txHash": "0xd715734ccba0ee8995139fdd4edbc22c8bf2d60d3c594876e497f902a7fc7f88"
+        }
+      ]
+    }
+  ],
+  "mustRevert": [
+    {
+      "caller": "agent",
+      "call": "approve(bytes32)",
+      "revertedWith": "NotBusiness",
+      "what": "The agent cannot approve the deal it quoted. This is the whole safety claim."
+    },
+    {
+      "caller": "business",
+      "call": "quote(...)",
+      "revertedWith": "NotAgent",
+      "what": "And the business cannot mint itself a quote either. The roles are separate in both directions."
+    }
+  ]
 }

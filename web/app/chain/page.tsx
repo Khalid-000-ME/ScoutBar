@@ -83,50 +83,80 @@ export default function Chain() {
             worth making, so each step is a hash a judge can open.
           */}
           {ran.map((p) => (
-            <div className="card" key={`proof-${p.chainId}`}>
-              <div className="card__h">
-                <span>A deal, start to finish</span>
-                <span>
-                  ${(Number(p.priceMinor) / 1e6).toFixed(2)} under a $
-                  {(Number(p.ceilingMinor) / 1e6).toFixed(2)} ceiling · {p.feeBps / 100}% fee
-                </span>
-              </div>
-              <div className="pairs">
-                {p.steps.map((st, i) => (
-                  <div className="pair" key={st.step} style={{ gridTemplateColumns: "8rem minmax(0,1fr)" }}>
-                    <span className="pair__k">
-                      <span className="mono" style={{ color: "var(--text-faint)", marginRight: "0.5rem" }}>
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                      {st.step}
+            <div key={`proof-${p.chainId}`}>
+              {p.deals.map((deal) => (
+                <div className="card" key={deal.dealKey}>
+                  <div className="card__h">
+                    <span>{deal.name}</span>
+                    <span>
+                      ${(Number(deal.priceMinor) / 1e6).toFixed(2)} under a $
+                      {(Number(deal.ceilingMinor) / 1e6).toFixed(2)} ceiling · {p.feeBps / 100}% fee
                     </span>
-                    <div style={{ minWidth: 0 }}>
-                      <div className="pair__v">{st.what}</div>
-                      <div className="mono" style={{ fontSize: "0.625rem", marginTop: 4, wordBreak: "break-all" }}>
-                        <a
-                          className="link-underline"
-                          href={`${p.explorer}/transaction/${st.txHash}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          {st.txHash}
-                        </a>
-                      </div>
-                    </div>
                   </div>
-                ))}
-              </div>
-              <div className="card__b" style={{ borderTop: "1px solid var(--line)" }}>
-                <p>
-                  Creator received{" "}
-                  <b style={{ color: "var(--refund)" }}>
-                    ${(Number(p.balancesAfter.creator) / 1e6).toFixed(2)}
-                  </b>
-                  . The escrow holds ${(Number(p.balancesAfter.stillEscrowed) / 1e6).toFixed(2)}.
-                </p>
-                {p.note && (
-                  <p style={{ color: "var(--text-faint)", fontSize: "var(--t-xs)" }}>{p.note}</p>
-                )}
+                  <div className="pairs">
+                    {deal.steps.map((st, i) => (
+                      <div className="pair" key={st.txHash} style={{ gridTemplateColumns: "8.5rem minmax(0,1fr)" }}>
+                        <span className="pair__k">
+                          <span className="mono" style={{ color: "var(--text-faint)", marginRight: "0.5rem" }}>
+                            {String(i + 1).padStart(2, "0")}
+                          </span>
+                          {st.step}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="pair__v">{st.what}</div>
+                          <div className="mono" style={{ fontSize: "0.625rem", marginTop: 4, wordBreak: "break-all" }}>
+                            <a
+                              className="link-underline"
+                              href={`${p.explorer}/transaction/${st.txHash}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {st.txHash}
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              {/*
+                The reverts matter more than the settlements. Anyone can show
+                money moving; the claim worth checking is that it cannot move
+                the other ways, and that is only visible when somebody tries.
+              */}
+              <div className="card">
+                <div className="card__h">
+                  <span>And what cannot happen</span>
+                  <span className="tag tag--bad">both revert</span>
+                </div>
+                <div className="pairs">
+                  {p.mustRevert.map((r) => (
+                    <div className="pair" key={r.call}>
+                      <div>
+                        <div className="pair__k">
+                          {r.caller} calls <span className="mono">{r.call}</span>
+                        </div>
+                        <div className="mono" style={{ fontSize: "0.625rem", color: "var(--forfeit)", marginTop: 4 }}>
+                          reverted: {r.revertedWith}
+                        </div>
+                      </div>
+                      <span className="pair__v">{r.what}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="card__b" style={{ borderTop: "1px solid var(--line)" }}>
+                  <p>
+                    Creator received{" "}
+                    <b style={{ color: "var(--refund)" }}>
+                      ${(Number(p.balancesAfter.creator) / 1e6).toFixed(2)}
+                    </b>{" "}
+                    across both deals. The escrow holds $
+                    {(Number(p.balancesAfter.stillEscrowed) / 1e6).toFixed(2)}.
+                  </p>
+                  {p.note && <p style={{ color: "var(--text-faint)", fontSize: "var(--t-xs)" }}>{p.note}</p>}
+                </div>
               </div>
             </div>
           ))}
