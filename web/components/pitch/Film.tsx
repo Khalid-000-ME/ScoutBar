@@ -212,7 +212,7 @@ export function Film() {
       {seg.kind === "end" && (
         <div className="slide slide--end" style={{ opacity: endAlpha }}>
           <Mark size={88} />
-          <p className="slide__brand">Scout</p>
+          <p className="slide__brand wordmark">Scout Bar</p>
           <p className="slide__tagline">Brand promos priced in cost-per-signup.</p>
           <p className="slide__s">The agent negotiates. You approve the payment in USDC.</p>
         </div>
@@ -224,7 +224,7 @@ export function Film() {
 
       {t < 1.2 && !playing && ready && (
         <div className="film__start">
-          <p className="cap__big">Scout</p>
+          <p className="cap__big wordmark">Scout Bar</p>
           <p className="cap__sub">Press space.</p>
         </div>
       )}

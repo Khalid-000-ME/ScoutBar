@@ -55,13 +55,13 @@ const ENTRIES: Entry[] = [
   {
     what: "Agents that negotiate",
     covers: "Automated haggling, concurrent, cheaper than a person",
-    gap: "Haggling optimises the price of something whose value is assumed. Scout refuses to assume it: the ceiling comes first, from the brief's own economics, and it is enforced in a contract rather than in a prompt. An agent that can be talked into a higher number has not solved the problem it looks like it solved.",
+    gap: "Haggling optimises the price of something whose value is assumed. Scout Bar refuses to assume it: the ceiling comes first, from the brief's own economics, and it is enforced in a contract rather than in a prompt. An agent that can be talked into a higher number has not solved the problem it looks like it solved.",
     since: "Several, including on Hedera",
   },
   {
     what: "Affiliate and performance networks",
     covers: "Paying only for conversions that actually happen",
-    gap: "The creator carries all of the risk, which is why only large creators accept it. A 4,000-follower account with the right audience will not post for a maybe, and that account is exactly the one worth buying. Scout pays a fixed price and keeps the risk on the side that can price it.",
+    gap: "The creator carries all of the risk, which is why only large creators accept it. A 4,000-follower account with the right audience will not post for a maybe, and that account is exactly the one worth buying. Scout Bar pays a fixed price and keeps the risk on the side that can price it.",
     since: "Impact, PartnerStack, every SaaS referral page",
   },
 ];

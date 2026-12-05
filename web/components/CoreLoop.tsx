@@ -35,7 +35,7 @@ type Branch = "settles" | "holds";
 
 const STEPS: { label: string; caption: string }[] = [
   { label: "A brief arrives", caption: "What you sell, who should see it, what one customer is worth." },
-  { label: "Scout sets a ceiling", caption: "210 relevant people x 11% x $8 x 40% margin = $73.60. Enforced on-chain, not in a prompt." },
+  { label: "Scout Bar sets a ceiling", caption: "210 relevant people x 11% x $8 x 40% margin = $73.60. Enforced on-chain, not in a prompt." },
   { label: "Forty negotiations open", caption: "All at once, each with its own ceiling, none above it." },
   { label: "A price comes back", caption: "" },
   { label: "The ceiling decides", caption: "" },
@@ -288,7 +288,7 @@ function Negotiations({ step, branch }: { step: Step; branch: Branch }) {
         {!opened ? (
           "…"
         ) : !replied ? (
-          "Scout: automated agent for Tinybase. One post, your words, link in the post. $40?"
+          "Scout Bar: automated agent for Tinybase. One post, your words, link in the post. $40?"
         ) : branch === "settles" ? (
           "Creator: I usually get $150 for these. $68 and it goes out Thursday."
         ) : (

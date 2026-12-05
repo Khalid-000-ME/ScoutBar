@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { keccak256, toHex, type Hex } from "viem";
+import { keccak256, toFunctionSelector, toHex, type Hex } from "viem";
 import {
   agentClient,
   businessClient,
@@ -11,6 +11,7 @@ import {
   publicClient,
   STATES,
 } from "@/lib/chain";
+import { record } from "@/lib/runs";
 
 /**
  * The demo's one live path: five steps, five real transactions.
@@ -28,6 +29,27 @@ import {
  */
 
 export const dynamic = "force-dynamic";
+
+/** The contract's custom errors, by selector, in words a viewer can read. */
+const REASONS: Record<string, string> = Object.fromEntries(
+  (
+    [
+      ["NotAgent()", "only the agent may do this"],
+      ["NotBusiness()", "only the business may do this"],
+      ["NotTreasury()", "only the treasury may do this"],
+      ["DealExists()", "deal already exists"],
+      ["NoDeal()", "no such deal"],
+      ["WrongState(uint8,uint8)", "WrongState: not allowed in the deal's current state"],
+      ["AboveCeiling(uint128,uint128)", "AboveCeiling: price is above the ceiling"],
+      ["FeeTooHigh(uint16)", "fee too high"],
+      ["ZeroPrice()", "price is zero"],
+      ["DeadlinePassed()", "deadline passed"],
+      ["NotYetExpired(uint64)", "not expired yet"],
+      ["NoDeliverable()", "no deliverable"],
+      ["TransferFailed()", "USDC transfer failed"],
+    ] as const
+  ).map(([sig, why]) => [toFunctionSelector(sig), why]),
+);
 export const maxDuration = 60;
 
 const BRIEF = keccak256(toHex("tinybase-dec"));
@@ -67,7 +89,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     return NextResponse.json({ error: "The server has no chain configuration. See web/.env.local." }, { status: 503 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as { run?: string; price?: number };
+  const body = (await req.json().catch(() => ({}))) as {
+    run?: string;
+    price?: number;
+    campaign?: string;
+    label?: string;
+    expectFail?: boolean;
+  };
+  const meta = { campaign: body.campaign, label: body.label };
+  const at = new Date().toISOString();
   const run = typeof body.run === "string" && body.run ? body.run : "1";
   const key = (await publicClient().readContract({
     address: live().escrow,
@@ -121,13 +151,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     }
 
     const receipt = await pc.waitForTransactionReceipt({ hash });
-    return NextResponse.json({ hash, status: receipt.status, state: await readState(key) });
+    const state = await readState(key);
+    record(run, meta, { action, at, hash, status: receipt.status, state: state.state, expectFail: body.expectFail }, state);
+    return NextResponse.json({ hash, status: receipt.status, state });
   } catch (e) {
     // The revert reason is the interesting part, and it is what a viewer
     // should see when they press a button the contract refuses.
     const msg = e instanceof Error ? e.message : String(e);
-    const short = /reverted with the following reason:\s*\n?(.+)/.exec(msg)?.[1] ?? msg.split("\n")[0];
-    return NextResponse.json({ error: short?.trim() ?? "reverted" }, { status: 400 });
+    const selector = /signature:\s*\n?\s*(0x[0-9a-fA-F]{8})/.exec(msg)?.[1]?.toLowerCase();
+    const short =
+      (selector && REASONS[selector]) ??
+      /reverted with the following reason:\s*\n?(.+)/.exec(msg)?.[1] ??
+      msg.split("\n")[0];
+    const error = short?.trim() ?? "reverted";
+    record(run, meta, { action, at, error, expectFail: body.expectFail });
+    return NextResponse.json({ error }, { status: 400 });
   }
 }
 

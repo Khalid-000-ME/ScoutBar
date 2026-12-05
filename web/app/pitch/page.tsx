@@ -10,7 +10,7 @@ import { Film } from "@/components/pitch/Film";
  */
 
 export const metadata: Metadata = {
-  title: "Scout — the pitch",
+  title: "Scout Bar — the pitch",
   description: "Two minutes on what a customer costs.",
 };
 

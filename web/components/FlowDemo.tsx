@@ -22,7 +22,7 @@ export function FlowDemo() {
   const on = (i: number) => (s >= i ? " is-on" : "") + (s === i ? " is-now" : "");
 
   return (
-    <div className="flow" aria-label="How Scout works">
+    <div className="flow" aria-label="How Scout Bar works">
       <div className="flow__track">
         <div className="flow__fill" style={{ width: `${(Math.min(s, STAGES.length - 1) / (STAGES.length - 1)) * 100}%` }} />
         <div className="flow__coin" style={{ left: `${(Math.min(s, STAGES.length - 1) / (STAGES.length - 1)) * 100}%` }}>$</div>
@@ -83,7 +83,7 @@ export function FlowDemo() {
           <div className="fd-split">
             <div className="fd-post">post verified ✓</div>
             <div className="fd-pay"><span>Creator</span><b>$52.00</b></div>
-            <div className="fd-pay fd-pay--fee"><span>Scout 15%</span><b>$7.80</b></div>
+            <div className="fd-pay fd-pay--fee"><span>Scout Bar 15%</span><b>$7.80</b></div>
           </div>
           <span className="flow__lbl">Released on the post</span>
         </div>

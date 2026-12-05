@@ -8,7 +8,7 @@ import { Footer } from "@/components/Footer";
  * Revenue and cost in one unit, in one column, with the running net beside each
  * line. Two things are deliberately absent and both are the point:
  *
- *  - **No creator payouts.** Scout never pays a creator from its own balance.
+ *  - **No creator payouts.** Scout Bar never pays a creator from its own balance.
  *    The business's money funds the deal and sits in escrow until the post is
  *    verified, so a payout is not a cost line here - it passes through a
  *    contract this agent cannot spend from.
@@ -76,7 +76,7 @@ export default function Ledger() {
             </h1>
             <p className="body" style={{ maxWidth: "62ch", marginBottom: "var(--s-3)" }}>
               Every line is a transaction, and the inference lines are billed from the token counts
-              the API reported rather than estimated. There is no creator payout here, because Scout
+              the API reported rather than estimated. There is no creator payout here, because Scout Bar
               never pays a creator from its own balance &mdash; the business&rsquo;s money funds the
               deal and sits in escrow until the post exists.
             </p>
@@ -94,7 +94,7 @@ export default function Ledger() {
                   value: formatAmount(balance),
                   note: balance > 0n ? "Positive on the first campaign" : "Still underwater",
                 },
-                { label: "Capital at risk", value: "0.00 USDC", note: "Scout fronts nothing, ever" },
+                { label: "Capital at risk", value: "0.00 USDC", note: "Scout Bar fronts nothing, ever" },
               ].map((item) => (
                 <div key={item.label} className="stat">
                   <span className="stat__label">{item.label}</span>

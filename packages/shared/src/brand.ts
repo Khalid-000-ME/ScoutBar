@@ -7,7 +7,7 @@
  */
 
 export const BRAND = {
-  name: "Scout",
+  name: "Scout Bar",
   tagline: "It prices promo deals by what a customer will cost. Hedera + ENS.",
 
   /** The line the whole product is organised around. */
@@ -16,14 +16,14 @@ export const BRAND = {
 
   /** Two or three plain sentences. No pitch voice. */
   what: [
-    "You tell Scout what you sell, who should see it, and what one customer is worth to you.",
+    "You tell Scout Bar what you sell, who should see it, and what one customer is worth to you.",
     "It finds small creators in that niche, judges how much of each audience is actually yours, works out the most it can pay before the deal stops making money, and then negotiates with forty of them at once.",
     "It comes back with prices, projected conversions and a cost per conversion. You approve the ones you want; nothing is paid until the post exists.",
   ].join(" "),
 
   /** The contrast line. Used in the hero and the README opening. */
   contrast:
-    "Every other tool quotes you reach: 47,000 followers, $400, CPM $8.50. Scout quotes you $70, twenty-four signups, $2.92 each - and shows its working for the twenty-four.",
+    "Every other tool quotes you reach: 47,000 followers, $400, CPM $8.50. Scout Bar quotes you $70, twenty-four signups, $2.92 each - and shows its working for the twenty-four.",
 
   /** Published, both sides see it, no markup on the creator's fee. */
   commissionBps: 1500,

@@ -24,6 +24,7 @@ const MAIN = [
   { href: "/funds", label: "Funds" },
   { href: "/ledger", label: "Ledger" },
   { href: "/chain", label: "On chain" },
+  { href: "/runs", label: "Runs" },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -35,7 +36,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <aside className="side">
         <a className="side__brand" href="/" aria-label={`${BRAND.name}, home`}>
           <Mark size={17} />
-          <span className="hero-face" style={{ fontSize: "1rem" }}>
+          <span className="wordmark">
             {BRAND.name}
           </span>
         </a>

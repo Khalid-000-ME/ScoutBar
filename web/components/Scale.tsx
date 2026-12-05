@@ -49,7 +49,7 @@ const FIGURES: Figure[] = [
     prefix: "$",
     decimals: 2,
     headline: "cost per signup, at the settled price",
-    note: "Negotiated to $68 against a $150 rate card. This is the only number on the page a business already knows how to act on, which is why it is the one Scout leads with.",
+    note: "Negotiated to $68 against a $150 rate card. This is the only number on the page a business already knows how to act on, which is why it is the one Scout Bar leads with.",
     working: "$68 ÷ 23 projected signups",
   },
 ];

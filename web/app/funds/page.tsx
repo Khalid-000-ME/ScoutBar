@@ -21,7 +21,7 @@ const RULES: string[] = [
   "Every deal is approved by you",
   "No deal above its ceiling",
   "An unposted deal refunds itself",
-  "Scout takes 15%, at settlement only",
+  "Scout Bar takes 15%, at settlement only",
 ];
 
 export default function Funds() {

@@ -5,7 +5,7 @@ import { campaign, creator, FEE_BPS } from "@/lib/demo";
 /**
  * One decision, on one screen.
  *
- * Who, what it buys, what it costs, what Scout takes, and the button. The
+ * Who, what it buys, what it costs, what Scout Bar takes, and the button. The
  * reasoning behind the number lives one click away on the creator's own
  * page; a person deciding whether to spend $68 does not need the derivation
  * in front of them, and putting it there is what made the old screen a wall.
@@ -50,7 +50,7 @@ export default async function Quote({ params }: { params: Promise<{ id: string; 
           </span>
         </div>
         <div>
-          <span className="kv__k">Scout takes</span>
+          <span className="kv__k">Scout Bar takes</span>
           <span className="kv__v">{formatAmount(commissionMinor(price, FEE_BPS)).replace(" USDC", "")}</span>
         </div>
         </div>

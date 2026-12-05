@@ -14,6 +14,7 @@ export function Tabs({ id, counts }: { id: string; counts: { quotes: number; pos
   const base = `/campaigns/${id}`;
   const items = [
     { href: base, label: "Chat", n: undefined as number | undefined },
+    { href: `${base}/dashboard`, label: "Dashboard", n: undefined },
     { href: `${base}/quotes`, label: "Quotes", n: counts.quotes },
     { href: `${base}/posts`, label: "Posts", n: counts.posts },
     { href: `${base}/brief`, label: "Brief", n: undefined },

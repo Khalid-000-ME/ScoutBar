@@ -28,7 +28,7 @@ export default function Home() {
     <div className="land">
       <header className="land__nav">
         <a href="/" className="land__brand">
-          <Mark size={22} /> Scout
+          <Mark size={22} /> <span className="wordmark">Scout Bar</span>
         </a>
         <nav>
           <a href="/pitch">Pitch</a>
@@ -101,7 +101,7 @@ export default function Home() {
             ))}
           </ol>
         </div>
-        <p className="land__fee">Scout earns a flat 15%, paid by the escrow on settlement. Nothing if nothing is delivered.</p>
+        <p className="land__fee">Scout Bar earns a flat 15%, paid by the escrow on settlement. Nothing if nothing is delivered.</p>
       </section>
 
       {deal && proof?.explorer && (

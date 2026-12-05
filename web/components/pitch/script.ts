@@ -37,47 +37,42 @@ export const ACTS: { at: number; name: string }[] = [
   { at: 58, name: "The ceiling" },
   { at: 76, name: "Negotiation" },
   { at: 90, name: "Escrow" },
-  { at: 106, name: "What Scout earns" },
+  { at: 106, name: "What Scout Bar earns" },
 ];
 
 export const LINES: Line[] = [
   // ------------------------------------------------------------- the waste
-  { at: 1.0, hold: 5.0, text: "A brand pays $4,000 for one post.", sub: "Priced off a follower count, because that is the only number on the invoice.", place: "bottom" },
-  { at: 6.5, hold: 5.0, text: "214,000 followers. 856 people saw it.", sub: "Reach, measured from their own last thirty posts: 0.4%.", place: "bottom" },
+  { at: 1.0, hold: 5.0, text: "A brand spends $4,000 on one sponsored post.", sub: "The price came from a follower count. That is all the media kit offered.", place: "bottom" },
+  { at: 6.5, hold: 5.0, text: "214,000 followers. Only 856 people saw it.", sub: "That is 0.4% reach.", place: "bottom" },
   { at: 12.0, hold: 4.5, text: "Three signups. $1,333 each.", place: "centre", worked: true },
-  { at: 16.8, hold: 4.2, text: "And the money was gone when it was sent.", sub: "No escrow, no verification, nothing to claw back if the post never landed.", place: "bottom" },
+  { at: 16.8, hold: 4.2, text: "The money was gone the moment it was sent.", sub: "No escrow. No proof of delivery. No refund.", place: "bottom" },
 
   // ------------------------------------------------------------- the brief
-  { at: 21.2, hold: 5.2, text: "Scout starts from the only number that matters.", sub: "What one customer is worth to you. Here, a free-trial signup is worth $8.", place: "bottom" },
-  { at: 26.8, hold: 3.6, text: "Keep 60%. Everything after this is arithmetic.", place: "bottom" },
+  { at: 21.2, hold: 5.2, text: "Scout Bar starts with one question.", sub: "What is a customer worth to you? Here: $8 per free-trial signup.", place: "bottom" },
+  { at: 26.8, hold: 3.6, text: "You keep 60%. The rest is the most it will ever pay.", place: "bottom" },
 
   // --------------------------------------------- where the customers are
-  { at: 30.4, hold: 4.8, text: "4,112 accounts could post about this.", place: "bottom" },
-  { at: 35.6, hold: 5.4, text: "Almost none of them have a rate card.", sub: "Nobody has ever paid them. Every influencer platform there is cannot see them.", place: "bottom" },
-  { at: 41.2, hold: 3.4, text: "That is exactly where the customers are.", place: "centre" },
+  { at: 30.4, hold: 4.8, text: "Thousands of small creators could post about this.", place: "bottom" },
+  { at: 35.6, hold: 5.4, text: "Most have never been paid for a post.", sub: "No rate card, no agency. Ad platforms do not even see them.", place: "bottom" },
+  { at: 41.2, hold: 3.4, text: "That is where the buyers are.", place: "centre" },
 
   // ------------------------------------------------------ how it finds them
-  { at: 45.2, hold: 5.4, text: "A cheap model reads all 4,112 for $15.80.", sub: "Wrong audience, engagement that is not people, anyone who shills everything: gone.", place: "bottom", worked: true },
-  { at: 51.2, hold: 5.4, text: "101 are worth the expensive one.", sub: "Observed reach, audience fit, a conversion range with a confidence attached to it.", place: "bottom", worked: true },
+  { at: 45.2, hold: 5.4, text: "Every account is screened.", sub: "Wrong audience, fake engagement, accounts that promote anything: filtered out.", place: "bottom", worked: true },
+  { at: 51.2, hold: 5.4, text: "The rest are assessed in depth.", sub: "Real reach, audience fit, and a likely conversion rate.", place: "bottom", worked: true },
 
   // ----------------------------------------------------------- the ceiling
-  { at: 59.0, hold: 5.4, text: "Then the number nobody else computes.", sub: "Projected signups × $8 × your margin = what this post is worth paying.", place: "bottom" },
-  { at: 65.0, hold: 5.4, text: "4,100 followers: $57.60.  214,000 followers: $14.", place: "bottom", worked: true },
-  { at: 71.0, hold: 4.4, text: "A ceiling in USDC, fixed before a word is sent.", place: "bottom" },
+  { at: 59.0, hold: 5.4, text: "Each creator gets a price ceiling.", sub: "Projected signups × what one is worth to you.", place: "bottom" },
+  { at: 65.0, hold: 5.4, text: "The small account is worth four times the big one.", place: "bottom", worked: true },
+  { at: 71.0, hold: 4.4, text: "The ceiling is set before the first message.", place: "bottom" },
 
   // --------------------------------------------------------- negotiation
-  { at: 77.0, hold: 5.0, text: "It opens under the ceiling and concedes in steps.", sub: "Six turns, then it stops. It never implies a budget or an urgency it does not have.", place: "bottom" },
-  { at: 83.0, hold: 5.6, text: "Eleven held out above their ceiling.", sub: "It walked away from all eleven. It could not have paid them: the contract reverts above the ceiling.", place: "bottom", worked: true },
+  { at: 77.0, hold: 5.0, text: "The agent negotiates with forty creators at once.", sub: "It opens low, concedes in small steps, and stops after six turns.", place: "bottom" },
+  { at: 83.0, hold: 5.6, text: "Eleven wanted more than their ceiling.", sub: "The agent walked away. The contract would have refused the deal anyway.", place: "bottom", worked: true },
 
   // ------------------------------------------------------ escrow and release
-  { at: 91.0, hold: 5.0, text: "You approve every deal, from your own account.", sub: "Scout holds no key to your money. It can quote. It cannot spend.", place: "bottom" },
-  { at: 96.4, hold: 4.6, text: "The USDC goes into escrow. Not to the creator.", place: "bottom" },
-  { at: 101.2, hold: 4.6, text: "Post verified, escrow releases.", sub: "Creator paid and 15% taken in one transaction. No post, and it refunds itself.", place: "bottom" },
-
-  // ------------------------------------- what Scout earns, and what it becomes
-  { at: 106.2, hold: 4.4, text: "Scout earns 15% of what settles. Nothing else.", sub: "No retainer, no fee per creator, no markup on the price. It fronts nothing and holds nothing.", place: "bottom", worked: true },
-  { at: 110.8, hold: 4.4, text: "Every settled deal writes a price band to that creator's ENS name.", sub: "A public rate card for people who never had one. The roster compounds; the roster is the moat.", place: "bottom" },
-  { at: 115.4, hold: 4.6, text: "$2.88 a projected signup.", sub: "Against $1,333 the old way. Every payment is on chain.", place: "centre", worked: true },
+  { at: 91.0, hold: 5.0, text: "You approve each deal yourself.", sub: "The agent can propose a price. It can never move your money.", place: "bottom" },
+  { at: 96.4, hold: 4.6, text: "Your USDC goes into escrow, not to the creator.", place: "bottom" },
+  { at: 101.2, hold: 4.6, text: "Once the post is verified, the escrow pays out.", sub: "Creator paid, 15% fee taken, one transaction. No post means a full refund.", place: "bottom" },
 ];
 
 export function linesAt(t: number): Line[] {
@@ -115,7 +110,7 @@ export interface Slide {
 
 export const SLIDES: Slide[] = [
   {
-    title: "The money already spent",
+    title: "Where the money goes today",
     stats: [
       ["$4,000", "one sponsored post"],
       ["214,000", "followers"],
@@ -123,7 +118,7 @@ export const SLIDES: Slide[] = [
       ["3", "signups"],
       ["$1,333", "per signup", "bad"],
     ],
-    note: "Media kits sell followers. Nobody prices what the post brings back.",
+    note: "Brands pay for followers. Nobody prices what a post actually brings back.",
   },
   {
     title: "The brief: what a customer is worth",
@@ -132,7 +127,7 @@ export const SLIDES: Slide[] = [
       rows: [
         { cells: ["A free-trial signup is worth", "$8.00"] },
         { cells: ["Share you keep", "60%"] },
-        { cells: ["Most Scout may pay per signup", "$3.20"], tone: "good" },
+        { cells: ["Most Scout Bar will pay per signup", "$3.20"], tone: "good" },
         { cells: ["Campaign budget", "$1,600"] },
       ],
     },
@@ -150,14 +145,14 @@ export const SLIDES: Slide[] = [
     note: "Reach falls faster than audience grows. The niche account is worth four times more.",
   },
   {
-    title: "Discovery, narrowed by fit",
+    title: "From thousands of accounts to five deals",
     flow: [
       ["4,112", "accounts scanned"],
       ["101", "worth assessing"],
       ["40", "negotiations"],
       ["5", "settled deals"],
     ],
-    note: "Cheap filters first, a model assessment only on the 101 that pass.",
+    note: "A quick screen on everyone, a deep assessment only on the 101 that pass.",
   },
   {
     title: "How one ceiling is computed",
@@ -193,13 +188,13 @@ export const SLIDES: Slide[] = [
     note: "No post by the deadline: price and fee refund automatically.",
   },
   {
-    title: "The result, and what Scout earns",
+    title: "The result, and what Scout Bar earns",
     stats: [
       ["5", "deals"],
       ["$274", "spent of $1,600"],
       ["95", "projected signups"],
       ["$2.88", "per projected signup", "good"],
-      ["15%", "Scout's fee, on settlement only"],
+      ["15%", "Scout Bar's fee, on settlement only"],
     ],
     note: "Every settlement writes a price band to the creator's public roster name — the moat compounds.",
   },
