@@ -1022,11 +1022,11 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     { t: 30, p: [GATE.pass.x - 25, 6.6, 18], look: [GATE.pass.x + 1, 2.9, 0] },
     { t: 37, p: [GATE.pass.x - 16, 5.4, 12], look: [GATE.pass.x + 4, 2.8, 0] },
     { t: 42, p: [GATE.pass.x - 4, 5.6, 16], look: [GATE.pass.x + 14, 2.8, 0] },
+    { t: 46, p: [GATE.assess.x - 14, 6.0, 22], look: [GATE.assess.x - 2, 2.2, 0] },
 
     // The shortlist is a row across the pipeline, so the camera arcs round
     // to look along it and then carries on. Forty heights seen from the
     // travelling angle would be forty bars hidden behind each other.
-    { t: 44, p: [GATE.assess.x - 8, 6.2, 27], look: [GATE.assess.x, 1.8, 0] },
     { t: 51, p: [GATE.assess.x + 13, 4.6, 17], look: [GATE.assess.x, 1.5, 0] },
     { t: 57, p: [GATE.assess.x + 17, 2.4, 3.5], look: [GATE.assess.x, 1.3, -1] },
     { t: 63, p: [GATE.assess.x + 16, 2.2, -2.5], look: [GATE.assess.x, 1.3, -1] },
@@ -1103,19 +1103,22 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       // the single most common thing that happens in this product. The jitter
       // matters: without it every card waits on one plane and the gate wears
       // a flat disc of cards instead of holding a shoal of them.
-      sink = ease(t, tPass, tPass + 4.5);
-      x = GATE.pass.x + (rnd(c.row + 97, 21) - 0.5) * 2.2 - sink * 1.4;
+      sink = ease(t, tPass, tPass + 5.5);
+      x = GATE.pass.x + (rnd(c.row + 97, 21) - 0.5) * 2.2 - sink * 1.8;
     } else if (t < tAssess) {
       x = mix(GATE.pass.x, GATE.assess.x, smooth(clamp((t - tGo) / (tAssess - tGo))));
     } else if (!survivesAssess) {
-      sink = ease(t, GATE.assess.t, GATE.assess.t + 5 + c.lag * 3);
+      sink = ease(t, GATE.assess.t, GATE.assess.t + 5.5 + c.lag * 3);
       x = GATE.assess.x + (rnd(c.row + 31, 22) - 0.5) * 2.2 - sink * 1.4;
     } else {
       x = GATE.assess.x;
     }
 
-    const y = c.y + Math.sin(t * 0.6 + c.lag * 9) * 0.07 - sink * sink * (6 + c.lag * 5);
-    const alpha = band(t, tIn, 400, 1.1) * (1 - sink);
+    const drop = sink * sink * (c.y + 4.5 + c.lag * 2.5);
+    const y = c.y + Math.sin(t * 0.6 + c.lag * 9) * 0.07 - drop;
+    // Full size until it is under the floor; the last of the fade is only
+    // there to catch a card the camera can see beneath the plane's edge.
+    const alpha = band(t, tIn, 400, 1.1) * (1 - clamp((sink - 0.82) / 0.18));
     return { x, y, z: c.z, alpha };
   }
 
