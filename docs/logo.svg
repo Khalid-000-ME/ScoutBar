@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="none" role="img" aria-label="Pail">
-  <title>Pail</title>
-  <path d="M5 9h14l-1.4 10.2a1 1 0 0 1-1 .8H7.4a1 1 0 0 1-1-.8L5 9Z" stroke="#7A828E" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M8.5 9V6.5a3.5 3.5 0 0 1 7 0" stroke="#7A828E" stroke-width="1.6" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 32 32" fill="none" role="img" aria-label="Scout">
+  <title>Scout</title>
+  <g stroke="#7A828E" stroke-width="2" stroke-linecap="square">
+    <circle cx="16" cy="16" r="10"/>
+    <path d="M16 2v3M16 27v3M2 16h3M27 16h3"/>
+  </g>
+  <circle cx="12.5" cy="19" r="2.75" fill="#7A828E"/>
 </svg>

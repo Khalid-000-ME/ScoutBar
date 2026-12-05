@@ -120,22 +120,21 @@ export function Nav() {
   );
 }
 
-/** The bucket, drawn on the same pixel grid as the wordmark. */
+/**
+ * The mark: a scale laid over a field, with one small thing picked out of it.
+ *
+ * The ticks sit outside the ring so it reads as a measuring instrument rather
+ * than a target, and the dot is small and off-centre because the whole claim is
+ * that the one worth buying is rarely the big one in the middle.
+ */
 function Mark() {
   return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M5 9h14l-1.4 10.2a1 1 0 0 1-1 .8H7.4a1 1 0 0 1-1-.8L5 9Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M8.5 9V6.5a3.5 3.5 0 0 1 7 0"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
+    <svg width="17" height="17" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="2" strokeLinecap="square">
+        <circle cx="16" cy="16" r="10" />
+        <path d="M16 2v3M16 27v3M2 16h3M27 16h3" />
+      </g>
+      <circle cx="12.5" cy="19" r="2.75" fill="currentColor" />
     </svg>
   );
 }

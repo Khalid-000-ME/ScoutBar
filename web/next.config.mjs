@@ -2,7 +2,7 @@
 const nextConfig = {
   // The shared and agent packages ship TypeScript source rather than a build
   // step, so Next compiles them as part of the app.
-  transpilePackages: ["@pail/shared"],
+  transpilePackages: ["@scout/shared"],
   reactStrictMode: true,
 
   // The shared package is ESM TypeScript source and imports its own modules

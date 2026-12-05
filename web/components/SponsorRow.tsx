@@ -15,9 +15,8 @@
 const BUILT_WITH = [
   { name: "Hedera", file: "hedera.svg", href: "#how", size: 20 },
   { name: "ENS", file: "ens.svg", href: "#how", size: 19 },
-  { name: "Telegram", file: "telegram.svg", href: "#core", size: 20 },
   { name: "Ethereum", file: "ethereum.svg", href: "#proof", size: 17 },
-  { name: "Anthropic", file: "anthropic.svg", href: "#core", size: 18 },
+  { name: "Anthropic", file: "anthropic.svg", href: "#how", size: 18 },
 ];
 
 export function SponsorRow() {
