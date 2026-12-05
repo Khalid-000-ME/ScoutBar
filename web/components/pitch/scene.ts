@@ -24,6 +24,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 
 export interface Film {
   render(t: number): void;
@@ -39,6 +40,20 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 const ease = (t: number, a: number, b: number) => smooth(seg(t, a, b));
 const band = (t: number, a: number, b: number, f = 1) => Math.min(seg(t, a, a + f), 1 - seg(t, b - f, b));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+/**
+ * Eased, with a small overshoot and a settle.
+ *
+ * Objects that arrive on a pure smoothstep look like they were placed.
+ * Everything physical overshoots a little and comes back, and the eye knows
+ * it even when it cannot name it - so anything that lands in this film lands
+ * with this rather than with `ease`.
+ */
+const settle = (t: number, a: number, b: number) => {
+  const k = seg(t, a, b);
+  if (k >= 1) return 1;
+  const p = 1 - k;
+  return 1 - p * p * p * Math.cos(p * Math.PI * 1.4);
+};
 /** A stable pseudo-random in [0,1) from an integer. The film must cut the
     same way on every playback, so nothing here may call Math.random(). */
 const rnd = (i: number, salt = 0) => {
@@ -408,6 +423,13 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   base.position.set(GATE.assess.x, 0.008, 0);
   scene.add(base);
 
+  const pulse = new THREE.Mesh(
+    new THREE.BoxGeometry(5, 0.016, 0.1),
+    new THREE.MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  pulse.position.y = 0.01;
+  scene.add(pulse);
+
   /* --------------------------------------------------------- 1. the brief */
 
   // Two numbers on a slab. Everything downstream is computed from them, so
@@ -548,20 +570,50 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   /** A gate: a ring the stream passes through, lit when it is being used. */
   function makeGate(x: number, r: number, colourHex: number) {
     const g = new THREE.Group();
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(r, 0.085, 18, 160),
-      new THREE.MeshPhysicalMaterial({
-        color: colourHex,
-        roughness: 0.25,
-        metalness: 0.7,
-        emissive: new THREE.Color(colourHex),
-        emissiveIntensity: 0.55,
-        transparent: true,
-        opacity: 0,
-      }),
-    );
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: colourHex,
+      roughness: 0.25,
+      metalness: 0.7,
+      emissive: new THREE.Color(colourHex),
+      emissiveIntensity: 0.55,
+      transparent: true,
+      opacity: 0,
+    });
+
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.085, 18, 160), mat);
     ring.rotation.y = Math.PI / 2;
     g.add(ring);
+
+    /*
+     * An aperture, not a hoop.
+     *
+     * A bare torus floating in the dark reads as a ring somebody drew. A
+     * second rail inside it and a set of radial struts between the two read
+     * as a thing that was built, and that is the difference between a
+     * diagram and a place - the stream is passing through an instrument.
+     */
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(r * 0.88, 0.03, 10, 120), mat);
+    inner.rotation.y = Math.PI / 2;
+    g.add(inner);
+
+    const strutGeo = new THREE.BoxGeometry(0.05, r * 0.12, 0.05);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const strut = new THREE.Mesh(strutGeo, mat);
+      strut.position.set(0, Math.sin(a) * r * 0.94, Math.cos(a) * r * 0.94);
+      strut.rotation.x = -a;
+      g.add(strut);
+    }
+
+    // Four heavier markers at the quarters, so the aperture has an up.
+    const markGeo = new THREE.BoxGeometry(0.14, 0.5, 0.14);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const m = new THREE.Mesh(markGeo, mat);
+      m.position.set(0, Math.sin(a) * r * 1.06, Math.cos(a) * r * 1.06);
+      m.rotation.x = -a;
+      g.add(m);
+    }
     const disc = new THREE.Mesh(
       new THREE.CircleGeometry(r, 96),
       new THREE.MeshBasicMaterial({ color: colourHex, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
@@ -584,6 +636,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const bars: THREE.Mesh[] = [];
   const marks: THREE.Mesh[] = [];
   const caps: THREE.Mesh[] = [];
+  const feet: THREE.Mesh[] = [];
   const barMatProto = new THREE.MeshPhysicalMaterial({
     color: 0x3b4254,
     roughness: 0.5,
@@ -612,6 +665,18 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     bar.castShadow = true;
     scene.add(bar);
     bars.push(bar);
+
+    // A footing. Forty posts standing on nothing read as forty floating
+    // lines; forty posts seated on plates read as a measuring rig, which is
+    // what the row is.
+    const foot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.17, 0.2, 0.05, 20),
+      mat,
+    );
+    foot.position.set(pos.x, 0.025, pos.z);
+    foot.castShadow = true;
+    scene.add(foot);
+    feet.push(foot);
 
     // The ceiling itself: a small pane at the top of each bar. Glass, because
     // the point is that it is a hard surface you can see through.
@@ -1128,6 +1193,59 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.7, 0.93);
   composer.addPass(bloom);
+
+  /*
+   * A vignette and a trace of grain.
+   *
+   * Both are doing structural work rather than decoration. The vignette pulls
+   * the eye off the frame edges, which matters in a film whose subject is
+   * usually one object in a wide dark space; the grain breaks up the smooth
+   * gradients that a dark scene with soft lights produces, and which band
+   * badly once a recording is compressed.
+   */
+  const gradePass = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      amount: { value: 1.0 },
+      time: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float amount;
+      uniform float time;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+
+      void main() {
+        vec4 c = texture2D(tDiffuse, vUv);
+
+        // Vignette: a soft radial falloff on a corrected aspect, so it does
+        // not go oval on a wide frame.
+        vec2 d = vUv - 0.5;
+        float v = smoothstep(0.92, 0.28, length(d * vec2(1.25, 1.0)));
+        c.rgb *= mix(1.0, 0.52 + 0.48 * v, amount);
+
+        // Grain, scaled by how dark the pixel already is: the flat shadows
+        // are where banding shows and where it is worth spending noise.
+        float n = hash(vUv * 900.0 + fract(time) * 77.0) - 0.5;
+        float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+        c.rgb += n * 0.012 * amount * (1.0 - smoothstep(0.0, 0.35, lum));
+
+        gl_FragColor = c;
+      }
+    `,
+  });
+  composer.addPass(gradePass);
   composer.addPass(new OutputPass());
 
   /* ---------------------------------------------------------------- camera */
@@ -1305,6 +1423,13 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
 
     /* --- the rail lights up once the brief has landed */
     (rail.material as THREE.MeshBasicMaterial).opacity = 0.22 * ease(t, GATE.brief.t + 2, GATE.brief.t + 7);
+
+    // The pulse runs the rail on a loop, so the pipeline has a direction even
+    // in the shots where nothing is travelling along it.
+    const loop = ((t - GATE.brief.t) % 9) / 9;
+    pulse.position.x = mix(GATE.brief.x - 4, GATE.result.x + 8, loop);
+    (pulse.material as THREE.MeshBasicMaterial).opacity =
+      0.5 * ease(t, GATE.brief.t + 2, GATE.brief.t + 6) * Math.sin(loop * Math.PI);
     (grid.material as THREE.MeshBasicMaterial).opacity = mix(0.14, 0.5, ease(t, 1, 16)) * (1 - 0.45 * ease(t, GATE.result.t, 118));
 
     /* --- the stream */
@@ -1380,11 +1505,20 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     const faceCam = (m: THREE.Object3D) => {
       m.rotation.y = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z);
     };
-    const panelAt = (pan: { mesh: THREE.Mesh }, on: number, rise = 0.25) => {
+    /**
+     * A panel does not appear, it arrives: it comes up a little, settles,
+     * and only then is fully opaque. A card that simply fades in at its
+     * final position reads as a texture being switched on.
+     */
+    const panelAt = (pan: { mesh: THREE.Mesh }, on: number) => {
       const mat = pan.mesh.material as THREE.MeshBasicMaterial;
       mat.opacity = on;
       pan.mesh.visible = on > 0.02;
-      if (pan.mesh.visible) faceCam(pan.mesh);
+      if (pan.mesh.visible) {
+        faceCam(pan.mesh);
+        const k = Math.min(1, on * 1.6);
+        pan.mesh.scale.setScalar(mix(0.94, 1, k));
+      }
       return on;
     };
 
@@ -1396,8 +1530,10 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     // account's card above its stub, the small one's above its tall bar.
     const cardsOn = band(t, GATE.assess.t + 8, GATE.ceiling.t + 6, 1.8);
     const gz = rowPos(GIANT_ROW).z;
-    bigCard.mesh.position.set(GATE.assess.x + 2.6, 2.5, gz - 4.2);
-    smallCard.mesh.position.set(GATE.assess.x + 2.6, 2.5, gz + 4.4);
+    // Symmetric about the giant and close enough that both are in frame
+    // while the line comparing them is up.
+    bigCard.mesh.position.set(GATE.assess.x + 2.2, 3.0, gz - 3.3);
+    smallCard.mesh.position.set(GATE.assess.x + 2.2, 3.0, gz + 3.3);
     panelAt(bigCard, cardsOn);
     panelAt(smallCard, band(t, GATE.assess.t + 10, GATE.ceiling.t + 6, 1.8));
 
@@ -1444,7 +1580,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       const isGiant = r === NEGOTIATED;
       const c = isGiant ? null : cands[r]!;
       const ceil = isGiant ? GIANT_CEIL : (c as Cand).ceiling;
-      const grow = ease(t, GATE.assess.t + 5 + r * 0.06, GATE.assess.t + 9 + r * 0.06);
+      const grow = settle(t, GATE.assess.t + 5 + r * 0.06, GATE.assess.t + 9 + r * 0.06);
       const h = ceil * grow;
 
       const bar = bars[r]!;
@@ -1453,6 +1589,12 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       bar.scale.y = Math.max(0.001, h);
       bar.position.y = h / 2;
       bar.visible = barsOn > 0.01;
+
+      const foot = feet[r];
+      if (foot) {
+        foot.visible = bar.visible;
+        foot.scale.setScalar(mix(0.2, 1, settle(t, GATE.assess.t + 4 + r * 0.05, GATE.assess.t + 6 + r * 0.05)));
+      }
 
       const cap = caps[r]!;
       const capMat = cap.material as THREE.MeshPhysicalMaterial;
@@ -1549,6 +1691,8 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     renderer.toneMappingExposure = mix(0.95, 1.08, ease(t, GATE.result.t, 118));
     bloom.strength = mix(0.34, 0.5, ease(t, GATE.result.t, 116));
 
+    const grainTime = gradePass.uniforms.time;
+    if (grainTime) grainTime.value = t;
     composer.render();
   }
 

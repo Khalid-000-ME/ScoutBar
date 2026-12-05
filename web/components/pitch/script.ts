@@ -62,7 +62,7 @@ export const LINES: Line[] = [
 
   // ----------------------------------------------------------- the ceiling
   { at: 59.0, hold: 5.4, text: "Then the number nobody else computes.", sub: "Projected signups × $8 × your margin = what this post is worth paying.", place: "bottom" },
-  { at: 65.0, hold: 5.4, text: "4,100 followers: $57.60.  214,000 followers: $14.", place: "centre", worked: true },
+  { at: 65.0, hold: 5.4, text: "4,100 followers: $57.60.  214,000 followers: $14.", place: "bottom", worked: true },
   { at: 71.0, hold: 4.4, text: "A ceiling in USDC, fixed before a word is sent.", place: "bottom" },
 
   // --------------------------------------------------------- negotiation
