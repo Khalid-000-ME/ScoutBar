@@ -45,7 +45,6 @@ export default function Home() {
         <p className="land__tag">The agent negotiates. You approve the payment in USDC.</p>
         <div className="land__cta">
           <a className="btn btn--lg" href="/campaigns/new">Start a campaign</a>
-          <a className="btn btn--lg btn--ghost" href="/deck">See the pitch deck</a>
         </div>
         {/* Official logo files only, from /public/brands. Never redrawn. */}
         <div className="land__built">
