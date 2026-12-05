@@ -47,6 +47,12 @@ export default function Home() {
           <a className="btn btn--lg" href="/campaigns/new">Start a campaign</a>
           <a className="btn btn--lg btn--ghost" href="/deck">See the pitch deck</a>
         </div>
+        {/* Official logo files only, from /public/brands. Never redrawn. */}
+        <div className="land__built">
+          <span>Built on</span>
+          <img src="/brands/hedera.svg" alt="Hedera" height={26} />
+          <img src="/brands/ens.svg" alt="ENS" height={26} />
+        </div>
       </section>
 
       <section className="land__demo">

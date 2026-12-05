@@ -3500,3 +3500,7 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
   .frame--closed { grid-template-columns: minmax(0, 1fr); }
   .side__toggle { margin: 0; flex: none; }
 }
+
+.land__built { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 44px; }
+.land__built span { font: 500 0.8rem var(--font-mono, monospace); color: rgba(10,10,10,0.6); letter-spacing: 0.02em; }
+.land__built img { height: 26px; width: auto; opacity: 0.85; }
