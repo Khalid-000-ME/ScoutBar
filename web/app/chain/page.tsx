@@ -21,7 +21,6 @@ export default function Chain() {
     <Shell>
       <div className="bar">
         <span className="bar__title">On chain</span>
-        <span className="bar__sub">read from the deploy artefacts, not written by hand</span>
       </div>
 
       <div className="pane__body">
@@ -31,11 +30,6 @@ export default function Chain() {
               ? "Nothing is deployed to a public network yet."
               : `Deployed on ${live.length} network${live.length === 1 ? "" : "s"}.`}
           </h1>
-          <p className="pane__lede">
-            Addresses on this page are read from Foundry&rsquo;s broadcast files, which record the
-            transactions that were actually sent. Nobody can put a contract on this page by editing
-            a sentence.
-          </p>
 
           {live.map((d) => (
             <div className="card" key={d.chainId}>
@@ -181,23 +175,6 @@ export default function Chain() {
             </div>
           )}
 
-          <div className="card">
-            <div className="card__h">
-              <span>What a deploy needs</span>
-            </div>
-            <div className="pairs">
-              {[
-                ["A funded test account", "Hedera testnet gives 10,000 test HBAR free at portal.hedera.com. Gas only."],
-                ["Four role addresses", "Business, treasury, agent, fee recipient. On a test network these can be one key; in production three of them are different people."],
-                ["A token to settle in", "Left unset, the deploy creates a faucet token and funds the treasury with $1,000 of it."],
-              ].map(([k, v]) => (
-                <div className="pair" key={k}>
-                  <span className="pair__k">{k}</span>
-                  <span className="pair__v">{v}</span>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     </Shell>

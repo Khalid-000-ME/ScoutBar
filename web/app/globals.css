@@ -2836,3 +2836,84 @@ a.list__row:hover { background: var(--ink-850); transition-duration: var(--dur-h
   .film__act, .film__keys { display: none; }
   .film__scrub { width: 42vw; }
 }
+
+/* ------------------------------------------------------------- the tabs - */
+
+/*
+ * A campaign is four things, not one page.
+ *
+ * The brief, the conversation, the quotes waiting on a decision and the
+ * posts that were bought are four different jobs done at four different
+ * moments, and stacking them vertically made the screen a wall. Tabs are
+ * the right answer here rather than a nav: they are all the same object.
+ */
+.tabs {
+  display: flex;
+  gap: var(--s-1);
+  padding: 0 var(--s-5);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  overflow-x: auto;
+}
+
+.tab {
+  position: relative;
+  padding: var(--s-3) var(--s-3) calc(var(--s-3) - 1px);
+  font-size: var(--t-sm);
+  color: var(--text-faint);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur-hover-out) var(--ease-out);
+}
+
+.tab:hover { color: var(--text-dim); }
+.tab--on { color: var(--text); border-bottom-color: var(--accent); }
+
+.tab__n {
+  margin-left: var(--s-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  color: var(--text-faint);
+}
+
+.tab--on .tab__n { color: var(--accent); }
+
+/* --------------------------------------------------------------- a sheet */
+
+/* One column, generous, nothing competing with it. */
+.sheet { padding: var(--s-6) var(--s-5) var(--s-7); max-width: 46rem; }
+.sheet__h { font-size: var(--t-lg); line-height: 1.15; margin: 0 0 var(--s-5); letter-spacing: -0.01em; }
+
+/* A row you can open. Name, two figures, a state. No prose. */
+.q {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--s-4);
+  align-items: center;
+  padding: var(--s-4) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--dur-hover-out) var(--ease-out);
+}
+
+a.q:hover { background: var(--ink-850); transition-duration: var(--dur-hover-in); }
+.q__name { font-size: var(--t-sm); color: var(--text); }
+.q__sub { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; color: var(--text-faint); margin-top: 3px; }
+.q__fig { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); text-align: right; white-space: nowrap; }
+.q__cap { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; color: var(--text-faint); text-align: right; }
+
+@media (max-width: 639px) {
+  .q { grid-template-columns: minmax(0, 1fr) auto; }
+  .q > :nth-child(3) { grid-column: 1 / -1; text-align: left; }
+}
+
+/* A figure and its label, stacked. Used where a number is the content. */
+.kv { display: grid; gap: var(--s-4) var(--s-5); grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+.kv__k { display: block; font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
+.kv__v { display: block; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); color: var(--text); margin-top: 6px; }
+
+/* The one action on a screen. */
+.act { display: flex; gap: var(--s-3); align-items: center; margin-top: var(--s-6); flex-wrap: wrap; }
+.act__note { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; color: var(--text-faint); }
+
+/* An empty tab says one line and offers the way out. */
+.empty { padding: var(--s-7) var(--s-5); color: var(--text-faint); font-size: var(--t-sm); }

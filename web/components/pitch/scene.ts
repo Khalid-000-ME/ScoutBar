@@ -259,6 +259,70 @@ function card(g: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /**
+ * A customer who signed up.
+ *
+ * Three glowing dots said "three of something". Three profile cards with a
+ * tick on each say "three people", which is what the number means and what
+ * makes $1,333 each land. The same object as a candidate card, finished
+ * differently: the mark is struck through the avatar rather than placed
+ * beside it, so the card reads as a person who did something rather than a
+ * person with a badge.
+ */
+function convertedTexture(): THREE.Texture {
+  const w = 256;
+  const h = 330;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d")!;
+
+  g.fillStyle = "#1b2a24";
+  g.strokeStyle = "rgba(159, 211, 176, 0.65)";
+  g.lineWidth = 5;
+  g.beginPath();
+  g.roundRect(3, 3, w - 6, h - 6, 16);
+  g.fill();
+  g.stroke();
+
+  g.fillStyle = "#2f4a3c";
+  g.beginPath();
+  g.arc(w / 2, 104, 46, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "rgba(190, 226, 204, 0.75)";
+  g.beginPath();
+  g.arc(w / 2, 90, 18, 0, Math.PI * 2);
+  g.fill();
+  g.beginPath();
+  g.arc(w / 2, 150, 32, Math.PI, 0);
+  g.fill();
+
+  const bar = (y: number, bw: number, a: number) => {
+    g.fillStyle = `rgba(214, 240, 224, ${a})`;
+    g.beginPath();
+    g.roundRect((w - bw) / 2, y, bw, 12, 6);
+    g.fill();
+  };
+  bar(186, 140, 0.75);
+  bar(210, 96, 0.4);
+
+  // The tick, struck into the card rather than stuck onto it.
+  g.strokeStyle = "#9fd3b0";
+  g.lineWidth = 15;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  g.beginPath();
+  g.moveTo(84, 268);
+  g.lineTo(114, 296);
+  g.lineTo(174, 236);
+  g.stroke();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
  * A candidate, as the thing a candidate actually is.
  *
  * It was a sphere, which is an abstraction of nothing: an account is a
@@ -846,7 +910,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const waste = new THREE.Group();
   waste.position.set(GATE.waste.x, 0, 0);
 
-  const coinGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.09, 36);
+  const coinGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.07, 44);
   const spentMat = new THREE.MeshPhysicalMaterial({
     color: 0xbcc6e8,
     roughness: 0.22,
@@ -863,15 +927,28 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     spent.push(m);
   }
 
-  // What came back. Three of them, and they are deliberately tiny.
-  const got: THREE.Sprite[] = [];
+  // What came back: three people, each with a tick. Small, but not vague -
+  // the whole weight of the opening is the gap between sixteen coins going
+  // in and three customers coming out, and vagueness on either side of that
+  // comparison costs the shot.
+  const convertedTex = convertedTexture();
+  const got: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: dot, color: 0xcfe6d8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 1.04, 0.05),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        map: convertedTex,
+        roughness: 0.38,
+        metalness: 0.06,
+        clearcoat: 0.4,
+        transparent: true,
+        opacity: 0,
+      }),
     );
-    sp.scale.setScalar(0.5);
-    waste.add(sp);
-    got.push(sp);
+    m.castShadow = true;
+    waste.add(m);
+    got.push(m);
   }
   scene.add(waste);
 
@@ -1402,13 +1479,20 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
         }
       });
 
-      // Three signups, drifting out. They are this small on purpose.
-      got.forEach((sp, i) => {
-        const a = 10.6 + i * 0.7;
-        const k = ease(t, a, a + 2.6);
-        const m = sp.material as THREE.SpriteMaterial;
-        m.opacity = wasteOn * k * (1 - seg(t, 18, 23)) * 0.9;
-        sp.position.set(2.6 + k * 3.2, 3.0 + k * (1.1 + i * 0.5), -0.8 + i * 0.8);
+      // Three customers, leaving the post one at a time. They arrive with a
+      // settle rather than a fade, so each one registers as an event.
+      got.forEach((card, i) => {
+        const a = 10.4 + i * 0.85;
+        const k = settle(t, a, a + 1.5);
+        const drift = ease(t, a + 1.4, a + 7);
+        const m = card.material as THREE.MeshPhysicalMaterial;
+        m.opacity = wasteOn * Math.min(1, k * 1.4) * (1 - seg(t, 18.5, 23));
+        card.visible = m.opacity > 0.02;
+        // Spread across the camera rather than along its view, or three
+        // cards become one card with edges.
+        card.position.set(3.6 + drift * 1.4, 2.6 + drift * 0.45, 2.1 - i * 2.1);
+        card.quaternion.copy(camera.quaternion);
+        card.scale.setScalar(mix(0.2, 1, k));
       });
     }
 

@@ -46,10 +46,6 @@ export default function Campaigns() {
             {CAMPAIGNS.length} campaign{CAMPAIGNS.length === 1 ? "" : "s"}
             {waiting > 0 && `, ${waiting} waiting on you`}
           </h1>
-          <p className="pane__lede">
-            Each row is what the agent bought and what it cost per customer. The declines are on the
-            row too &mdash; the ratio is what says whether a brief was priced right.
-          </p>
 
           <div className="list">
             {CAMPAIGNS.map((c) => {
@@ -63,9 +59,7 @@ export default function Campaigns() {
                       <span className={`tag${STATE[c.state][1]}`}>{STATE[c.state][0]}</span>
                     </div>
                     <div className="list__meta">
-                      {s.deals} deal{s.deals === 1 ? "" : "s"} · {s.conv} projected ·{" "}
-                      {c.conversionDef} · {dead} went nowhere · {c.notShown.declined} declined
-                      before contact
+                      {s.deals} of {dead + s.deals} · {s.conv} projected
                     </div>
                   </div>
                   <div>

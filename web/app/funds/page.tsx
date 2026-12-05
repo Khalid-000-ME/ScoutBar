@@ -15,24 +15,13 @@ import { CAMPAIGNS, FUNDS, MOVEMENTS } from "@/lib/demo";
  * promises. They are the reason this page is short.
  */
 
-const RULES: [string, string][] = [
-  [
-    "The agent cannot move money",
-    "It quotes a deal and marks one delivered. Escrow is funded by the treasury and released by a permissionless settle. The agent key is in neither path.",
-  ],
-  [
-    "Every deal is approved by you",
-    "No threshold lets a commitment skip review, unless you set a per-deal cap yourself on a campaign.",
-  ],
-  [
-    "No deal above its ceiling",
-    "Stored with the quote, checked inside approve. A transaction for a cent more reverts, whoever signs it.",
-  ],
-  [
-    "An unposted deal refunds itself",
-    "Escrow expires on its own deadline. Anyone can call expire; the price and fee return to the treasury.",
-  ],
-  ["Scout takes 15%, once", "At settlement, capped as a constant in the contract. No retainer, no per-creator fee, no markup."],
+/** What the account refuses. One line each; the contract is the detail. */
+const RULES: string[] = [
+  "The agent cannot move money",
+  "Every deal is approved by you",
+  "No deal above its ceiling",
+  "An unposted deal refunds itself",
+  "Scout takes 15%, at settlement only",
 ];
 
 export default function Funds() {
@@ -43,17 +32,11 @@ export default function Funds() {
     <Shell>
       <div className="bar">
         <span className="bar__title">Funds</span>
-        <span className="bar__sub">Your account, Scout added as an agent that can quote</span>
       </div>
 
       <div className="pane__body">
         <div className="pane__pad">
           <h1 className="pane__h">{formatAmount(FUNDS.availableMinor)} free to commit</h1>
-          <p className="pane__lede">
-            {formatAmount(FUNDS.escrowedMinor)} is held against posts that have not appeared yet.{" "}
-            {formatAmount(FUNDS.pendingApprovalMinor)} is quoted and waiting on you &mdash; it has
-            not moved and is not promised to anyone.
-          </p>
 
           <div className="figs">
             {[
@@ -73,13 +56,12 @@ export default function Funds() {
 
           <div className="card">
             <div className="card__h">
-              <span>What the account will not do</span>
+              <span>What the account refuses</span>
             </div>
             <div className="pairs">
-              {RULES.map(([k, v]) => (
-                <div className="pair" key={k}>
-                  <span className="pair__k">{k}</span>
-                  <span className="pair__v">{v}</span>
+              {RULES.map((r) => (
+                <div className="pair" key={r} style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
+                  <span className="pair__k">{r}</span>
                 </div>
               ))}
             </div>
@@ -136,10 +118,6 @@ export default function Funds() {
             </div>
           </div>
 
-          <p style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)", lineHeight: 1.7, margin: 0, maxWidth: "62ch" }}>
-            One row is the whole argument for escrow: on 27 Nov a deal expired unposted and $71.30
-            came back without anyone noticing it was missing.
-          </p>
         </div>
       </div>
     </Shell>

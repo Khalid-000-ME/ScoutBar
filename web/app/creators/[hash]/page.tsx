@@ -46,33 +46,22 @@ export default async function CreatorPage({ params }: { params: Promise<{ hash: 
   const reach = Math.round(c.followers * c.reachRate);
   const value = BigInt(c.conversions) * campaign.valuePerConversionMinor;
 
-  const working: [string, string, string][] = [
-    ["Followers", c.followers.toLocaleString(), "The number everyone quotes. Nothing below depends on it directly."],
-    [
-      "Reach",
-      `${reach.toLocaleString()} · ${(c.reachRate * 100).toFixed(1)}%`,
-      "Observed from their own posts, not assumed from a platform average.",
-    ],
-    [
-      "Audience fit",
-      `${c.fit}/100 → ${c.relevantAudience.toLocaleString()}`,
-      "How much of that reach is this brief's audience rather than any audience.",
-    ],
-    [
-      "Conversion rate",
-      `${(c.convRate.low * 100).toFixed(1)}–${(c.convRate.high * 100).toFixed(1)}%`,
-      `Mid ${(c.convRate.mid * 100).toFixed(1)}%, ${c.confidence} confidence. A wide range is a wide range.`,
-    ],
-    [
-      `Projected ${noun}s`,
-      String(c.conversions),
-      `Worth ${formatAmount(value)} at ${formatAmount(campaign.valuePerConversionMinor)} each.`,
-    ],
-    [
-      "Ceiling",
-      formatAmount(c.ceilingMinor),
-      `That, less the ${campaign.targetMarginBps / 100}% margin you keep. The contract refuses a cent above it.`,
-    ],
+  /**
+   * The derivation, one step per line.
+   *
+   * It used to carry a sentence of explanation beside every figure. The
+   * arrows are the explanation: this many people, this much of them reached,
+   * this much of that relevant, this many customers, this much it is worth.
+   * A reader who wants the reasoning has the rubric; a reader looking at a
+   * price wants the chain.
+   */
+  const working: [string, string][] = [
+    ["Followers", c.followers.toLocaleString()],
+    ["Reach", `${reach.toLocaleString()} · ${(c.reachRate * 100).toFixed(1)}%`],
+    ["Fit", `${c.fit}/100 → ${c.relevantAudience.toLocaleString()}`],
+    ["Conversion", `${(c.convRate.low * 100).toFixed(1)}–${(c.convRate.high * 100).toFixed(1)}% · ${c.confidence}`],
+    [`Projected ${noun}s`, `${c.conversions} → ${formatAmount(value).replace(" USDC", "")}`],
+    ["Ceiling", formatAmount(c.ceilingMinor).replace(" USDC", "")],
   ];
 
   return (
@@ -92,11 +81,7 @@ export default async function CreatorPage({ params }: { params: Promise<{ hash: 
           <h1 className="pane__h">
             {price === null ? "No deal here." : `${cpa === null ? "—" : formatAmount(cpa)} a ${noun}.`}
           </h1>
-          <p className="pane__lede">
-            {price === null
-              ? c.rationale
-              : `${formatAmount(price)} for one post, ${c.conversions} projected ${noun}s, settled in ${c.turns} turn${c.turns === 1 ? "" : "s"} under a ceiling fixed before the first message.`}
-          </p>
+          {price === null && <p className="pane__lede">{c.rationale}</p>}
 
           <div className="figs">
             <div className="fig">
@@ -140,17 +125,12 @@ export default async function CreatorPage({ params }: { params: Promise<{ hash: 
               </span>
             </div>
             <div className="pairs">
-              {working.map(([k, v, note]) => (
-                <div className="pair" key={k}>
-                  <div>
-                    <div className="pair__k">{k}</div>
-                    <div className="mono" style={{ fontSize: "var(--t-md)", marginTop: 2 }}>
-                      {v}
-                    </div>
-                  </div>
-                  <p className="pair__v" style={{ margin: 0, alignSelf: "center" }}>
-                    {note}
-                  </p>
+              {working.map(([k, v]) => (
+                <div className="pair" key={k} style={{ gridTemplateColumns: "11rem minmax(0,1fr)" }}>
+                  <span className="pair__k">{k}</span>
+                  <span className="mono" style={{ fontSize: "var(--t-sm)" }}>
+                    {v}
+                  </span>
                 </div>
               ))}
             </div>
@@ -163,25 +143,22 @@ export default async function CreatorPage({ params }: { params: Promise<{ hash: 
                 {c.outcome.replace(/_/g, " ")}
               </span>
             </div>
-            <div className="card__b">
-              <p>
-                {c.turns} of a six-turn maximum.
-                {c.rateCardMinor !== null && ` They asked ${formatAmount(c.rateCardMinor)}.`}
-                {price !== null
-                  ? ` Settled at ${formatAmount(price)}.`
-                  : c.outcome === "over_ceiling"
-                    ? " They never came under the ceiling, so the agent stopped. It cannot pay more; the contract would reject it."
-                    : c.outcome === "refused"
-                      ? " A permanent decline. This handle is never approached again, on any campaign."
-                      : " No reply."}
-              </p>
-              <p style={{ color: "var(--text-faint)", fontSize: "var(--t-xs)" }}>
-                The transcript stays private; its hash is published, so a disputed price can be
-                checked against the conversation that produced it.{" "}
-                {c.priceBand
-                  ? `The roster name carries a band of $${c.priceBand} — never the settled figure.`
-                  : "Fewer than three settlements, so no price band is published: a band would identify a single deal."}
-              </p>
+            <div className="pairs">
+              {(
+                [
+                  ["Turns", `${c.turns} of 6`],
+                  ["They asked", c.rateCardMinor === null ? "no rate card" : formatAmount(c.rateCardMinor).replace(" USDC", "")],
+                  ["Settled", price === null ? "—" : formatAmount(price).replace(" USDC", "")],
+                  ["Published band", c.priceBand ? `$${c.priceBand}` : "none"],
+                ] as [string, string][]
+              ).map(([k, v]) => (
+                <div className="pair" key={k} style={{ gridTemplateColumns: "11rem minmax(0,1fr)" }}>
+                  <span className="pair__k">{k}</span>
+                  <span className="mono" style={{ fontSize: "var(--t-sm)" }}>
+                    {v}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
