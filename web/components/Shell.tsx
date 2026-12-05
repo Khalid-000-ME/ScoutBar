@@ -76,8 +76,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
           different kind of statement and gets its own line.
         */}
         <p className="side__foot">
-          Campaign figures are a worked example. The contracts are live on Hedera testnet &mdash;{" "}
-          <a href="/chain">see the deal settle</a>.
+          Figures are a worked example.
+          <br />
+          Contracts are live &mdash; <a href="/chain">see the deal</a>.
         </p>
       </aside>
 

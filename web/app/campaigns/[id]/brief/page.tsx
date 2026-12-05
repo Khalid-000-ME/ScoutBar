@@ -10,7 +10,11 @@ export default async function Brief({ params }: { params: Promise<{ id: string }
 
   return (
     <div className="sheet">
-      <div className="kv">
+      <div className="card">
+        <div className="card__h">
+          <span>The brief</span>
+        </div>
+        <div className="kv">
         <div>
           <span className="kv__k">A conversion</span>
           <span className="kv__v" style={{ fontSize: "var(--t-sm)" }}>
@@ -35,14 +39,19 @@ export default async function Brief({ params }: { params: Promise<{ id: string }
             {c.deadline}
           </span>
         </div>
+        </div>
       </div>
 
-      <div style={{ marginTop: "var(--s-7)" }}>
+      <div className="card" style={{ padding: "var(--s-5)" }}>
         <span className="kv__k">Funding</span>
         <Funding mode={c.fundingMode} capUsd={Number(c.autoCapMinor) / 1e6} />
       </div>
 
-      <div style={{ marginTop: "var(--s-7)" }} className="kv">
+      <div className="card">
+        <div className="card__h">
+          <span>What happened</span>
+        </div>
+        <div className="kv">
         <div>
           <span className="kv__k">Assessed</span>
           <span className="kv__v">101</span>
@@ -64,6 +73,7 @@ export default async function Brief({ params }: { params: Promise<{ id: string }
         <div>
           <span className="kv__k">No reply</span>
           <span className="kv__v">{c.notShown.no_reply}</span>
+        </div>
         </div>
       </div>
     </div>

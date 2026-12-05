@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { BRAND } from "@scout/shared";
 import "./globals.css";
@@ -39,20 +39,25 @@ const hero = localFont({
   adjustFontFallback: false,
 });
 
-const body = Inter({
+const body = Geist({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-body",
-  // The display treatment needs 200; the UI needs 400-600. One variable face
-  // covers both, so headings and body are the same voice at different weights
-  // rather than two families negotiating.
-  weight: ["200", "300", "400", "500", "600"],
+  // Geist is a neo-grotesque with a tall x-height and very even colour, which
+  // is what lets a heading sit at a normal weight and still carry - the old
+  // treatment got its emphasis from being 200 and enormous, which looks
+  // elegant in a screenshot and thin on a projector.
+  weight: ["300", "400", "500", "600"],
 });
 
-const mono = JetBrains_Mono({
+// Mono is not only for numbers here. Secondary description text is set in it
+// deliberately: it separates "what this is" from "what it says" without a
+// second colour or a rule, and it is the texture the whole interface reads by.
+const mono = Geist_Mono({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-mono",
+  weight: ["400", "500"],
 });
 
 export const metadata: Metadata = {

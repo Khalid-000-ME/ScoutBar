@@ -80,8 +80,19 @@
    * page whose texture is a character field. 999px exists for the one or two
    * places a true pill is wanted.
    */
-  --r-chip: 2px;
-  --r-tile: 4px;
+  /*
+   * Soft, and deliberately so.
+   *
+   * The old scale was 2px and 4px - near-square, which reads as equipment.
+   * This reads as software that was designed: a pill on anything you press,
+   * a generous radius on anything that holds content, and a middle value on
+   * fields. The corner is doing the work the hairline border used to do, so
+   * most borders come off at the same time.
+   */
+  --r-chip: 999px;
+  --r-field: 10px;
+  --r-tile: 14px;
+  --r-card: 18px;
   --r-round: 999px;
   /* Kept as aliases so nothing has to be renamed in one pass. */
   --r-sm: var(--r-chip);
@@ -205,9 +216,9 @@ a {
  * than repeated inline, so changing the voice is one edit.
  */
 .display {
-  font-weight: 200;
-  letter-spacing: -0.035em;
-  line-height: 0.92;
+  font-weight: 400;
+  letter-spacing: -0.028em;
+  line-height: 1.05;
   text-wrap: balance;
 }
 
@@ -265,12 +276,20 @@ section {
  * 3rem and leaves the page quieter. h3 steps the weight back up to 500, because
  * at small sizes an ultralight stops being elegant and starts being faint.
  */
+/*
+ * Headings carry at a normal weight.
+ *
+ * They used to be 200 and enormous, which photographs beautifully and goes
+ * thin on a projector and on any screen that is not the one it was designed
+ * on. Geist has an even enough colour to hold a heading at 400 with the
+ * tracking pulled in, which is the register the references use.
+ */
 h1,
 h2 {
   margin: 0;
-  font-weight: 200;
-  letter-spacing: -0.035em;
-  line-height: 0.92;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 
@@ -347,12 +366,12 @@ p {
   justify-content: center;
   gap: var(--s-2);
   height: var(--control-m);
-  padding-inline: var(--s-4);
-  border-radius: var(--r-chip);
+  padding-inline: var(--s-5);
+  border-radius: var(--r-round);
   border: 1px solid transparent;
   background: var(--text);
   color: var(--ink-900);
-  font-size: var(--t-xs);
+  font-size: var(--t-sm);
   font-weight: 500;
   letter-spacing: 0.004em;
   white-space: nowrap;
@@ -2906,9 +2925,33 @@ a.q:hover { background: var(--ink-850); transition-duration: var(--dur-hover-in)
   .q > :nth-child(3) { grid-column: 1 / -1; text-align: left; }
 }
 
-/* A figure and its label, stacked. Used where a number is the content. */
-.kv { display: grid; gap: var(--s-4) var(--s-5); grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
-.kv__k { display: block; font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); }
+/*
+ * A figure and its label, stacked.
+ *
+ * Fixed columns rather than auto-fit: five figures across an auto-fit grid
+ * put four on one row and one alone on the next, which reads as a mistake.
+ * Five columns, and they stay five until the screen cannot hold them.
+ */
+.kv {
+  display: grid;
+  gap: var(--s-5);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: var(--s-5);
+}
+
+@media (max-width: 1099px) { .kv { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .kv { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kv__k {
+  display: block;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  /* Two lines' worth, always. A label that wraps while its neighbours do not
+     drops its own figure out of line with the rest of the row. */
+  min-height: 2.2em;
+}
 .kv__v { display: block; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); color: var(--text); margin-top: 6px; }
 
 /* The one action on a screen. */
@@ -2917,3 +2960,126 @@ a.q:hover { background: var(--ink-850); transition-duration: var(--dur-hover-in)
 
 /* An empty tab says one line and offers the way out. */
 .empty { padding: var(--s-7) var(--s-5); color: var(--text-faint); font-size: var(--t-sm); }
+
+/* ========================================================================== *
+ * The second pass
+ *
+ * Softer corners, filled surfaces instead of hairlines, headings at a normal
+ * weight, and mono carrying the secondary voice. The rule underneath all of
+ * it: a card is a shape, not a box with a line around it, and a description
+ * is a different kind of text rather than the same text in grey.
+ * ========================================================================== */
+
+/* A filled surface. No border: the radius and the fill do that job, and a
+   line around a filled shape is the thing that makes an interface look drawn
+   rather than designed. */
+.card,
+.figs,
+.panel {
+  border: 0;
+  background: var(--ink-850);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+
+.card__h,
+.panel__head,
+.rail__head {
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+
+.fig { border-right: 1px solid var(--line); }
+.fig:last-child { border-right: 0; }
+
+/* Inside a filled card the rows do not need their own fill, only separation. */
+.pair:last-child,
+.pairs > :last-child { border-bottom: 0; }
+
+/* The secondary voice. Mono, not grey body text - it separates "what this is"
+   from "what it says" without reaching for a second colour. */
+.desc {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--t-xs);
+  line-height: 1.6;
+  color: var(--text-faint);
+  letter-spacing: -0.01em;
+}
+
+/* A numbered row: index, name, description. Three columns, hairline between,
+   and the index in mono at a size that stays out of the way. */
+.steps { border-top: 1px solid var(--line); }
+
+.step-row {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--s-5);
+  align-items: baseline;
+  padding: var(--s-5) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.step-row__n {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--t-xs);
+  color: var(--text-faint);
+}
+
+.step-row__name { font-size: var(--t-md); letter-spacing: -0.015em; }
+
+@media (max-width: 759px) {
+  .step-row { grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--s-3); }
+  .step-row > :nth-child(3) { grid-column: 2; }
+}
+
+/* A bracketed eyebrow, in the accent. Short, mono, spaced out. */
+.eyebrow--bracket {
+  display: inline-block;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--t-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.eyebrow--bracket::before { content: "[ "; }
+.eyebrow--bracket::after { content: " ]"; }
+
+/* Fields, to match. */
+.composer,
+.cap-row input,
+.mode__cap input,
+.film__ui {
+  border-radius: var(--r-tile);
+}
+
+.cap-row input,
+.mode__cap input { border-radius: var(--r-field); }
+
+/* Tiles that hold a label and a line of mono underneath, as in the
+   references: a soft filled rectangle, no border, generous padding. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s-4);
+}
+
+.tile {
+  padding: var(--s-5);
+  border-radius: var(--r-card);
+  background: var(--ink-850);
+}
+
+.tile__k { display: block; font-size: var(--t-md); letter-spacing: -0.015em; margin-bottom: var(--s-3); }
+
+/* Pills everywhere something is pressed. */
+.seed,
+.seg button,
+.tag,
+.icon-btn { border-radius: var(--r-round); }
+
+.seg button:first-child { border-radius: var(--r-round) 0 0 var(--r-round); }
+.seg button:last-child { border-radius: 0 var(--r-round) var(--r-round) 0; }
+
+/* The sidebar's own items, matching the new corner. */
+.side__link { border-radius: var(--r-field); }

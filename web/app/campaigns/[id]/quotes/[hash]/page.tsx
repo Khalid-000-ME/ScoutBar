@@ -25,7 +25,12 @@ export default async function Quote({ params }: { params: Promise<{ id: string; 
     <div className="sheet">
       <h1 className="sheet__h">{x.handle}</h1>
 
-      <div className="kv">
+      <div className="card">
+        <div className="card__h">
+          <span>The deal</span>
+          <span className="tag tag--live">{x.dealState}</span>
+        </div>
+        <div className="kv">
         <div>
           <span className="kv__k">Price</span>
           <span className="kv__v">{formatAmount(price).replace(" USDC", "")}</span>
@@ -35,7 +40,7 @@ export default async function Quote({ params }: { params: Promise<{ id: string; 
           <span className="kv__v">{formatAmount(x.ceilingMinor).replace(" USDC", "")}</span>
         </div>
         <div>
-          <span className="kv__k">{noun}s</span>
+          <span className="kv__k">Signups</span>
           <span className="kv__v">{x.conversions}</span>
         </div>
         <div>
@@ -48,9 +53,15 @@ export default async function Quote({ params }: { params: Promise<{ id: string; 
           <span className="kv__k">Scout takes</span>
           <span className="kv__v">{formatAmount(commissionMinor(price, FEE_BPS)).replace(" USDC", "")}</span>
         </div>
+        </div>
       </div>
 
-      <div style={{ marginTop: "var(--s-6)" }} className="kv">
+      <div className="card">
+        <div className="card__h">
+          <span>The assessment</span>
+          <span>{x.followers.toLocaleString()} followers</span>
+        </div>
+        <div className="kv">
         <div>
           <span className="kv__k">Reach</span>
           <span className="kv__v">{(x.reachRate * 100).toFixed(1)}%</span>
@@ -70,6 +81,7 @@ export default async function Quote({ params }: { params: Promise<{ id: string; 
         <div>
           <span className="kv__k">Turns</span>
           <span className="kv__v">{x.turns}</span>
+        </div>
         </div>
       </div>
 
