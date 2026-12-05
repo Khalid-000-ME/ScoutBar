@@ -1,0 +1,17 @@
+{
+  "chainId": 31337,
+  "network": "Anvil (local)",
+  "explorer": null,
+  "deployedAt": "2026-12-05T14:48:14.181Z",
+  "block": 10,
+  "contracts": {
+    "TestUSDC": {
+      "address": "0xdc64a140aa3e981100a9beca4e685f962f0cf6c9",
+      "txHash": "0x08899442f88bef4337c53e36321792568c5981ba5ddab51cf51e1aa976d75086"
+    },
+    "PromoDeal": {
+      "address": "0x0165878a594ca255338adfa4d48449f69242eb8f",
+      "txHash": "0x97775eaca330c2ec229771933b6c226705f5cd246d0bb4dcdc1986c5a6daa132"
+    }
+  }
+}

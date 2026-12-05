@@ -1,0 +1,65 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * What is actually deployed, read from the deploy artefacts.
+ *
+ * Deliberately not a list anybody can edit. `deployments/<chainId>.json` is
+ * written by `contracts/script/record.mjs` from Foundry's own broadcast file,
+ * which contains the transactions that were really sent. A claim on this site
+ * that something is live is therefore downstream of a transaction hash, and
+ * the page that says nothing is deployed says it because the directory is
+ * empty rather than because somebody remembered to write that sentence.
+ *
+ * This complements `deployments.ts`, which reads the same facts from
+ * NEXT_PUBLIC_* environment variables for the landing page's proof table. The
+ * environment is how a deployed site is told; this is how the repository
+ * knows. Where both exist they must agree, and the environment wins, because
+ * a site can be pointed at a contract it did not deploy.
+ */
+
+export interface Deployed {
+  chainId: number;
+  network: string;
+  explorer: string | null;
+  deployedAt: string;
+  block: number | null;
+  contracts: Record<string, { address: string; txHash: string | null }>;
+}
+
+/** An address from one of these proves the lifecycle runs. It is not a deployment. */
+const LOCAL = new Set([31337, 1337]);
+
+function all(): Deployed[] {
+  const dir = join(process.cwd(), "..", "deployments");
+  try {
+    return readdirSync(dir)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Deployed);
+  } catch {
+    return [];
+  }
+}
+
+export function deployments(): Deployed[] {
+  return all()
+    .filter((d) => !LOCAL.has(d.chainId))
+    .sort((a, b) => a.chainId - b.chainId);
+}
+
+export function localRuns(): Deployed[] {
+  return all().filter((d) => LOCAL.has(d.chainId));
+}
+
+export function explorerAddress(d: Deployed, address: string): string | null {
+  if (!d.explorer) return null;
+  // HashScan files contracts under /contract; the Etherscan family uses /address.
+  return d.explorer.includes("hashscan.io")
+    ? `${d.explorer}/contract/${address}`
+    : `${d.explorer}/address/${address}`;
+}
+
+export function explorerTx(d: Deployed, hash: string): string | null {
+  if (!d.explorer) return null;
+  return d.explorer.includes("hashscan.io") ? `${d.explorer}/transaction/${hash}` : `${d.explorer}/tx/${hash}`;
+}

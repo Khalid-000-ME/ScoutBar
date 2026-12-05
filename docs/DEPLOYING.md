@@ -1,0 +1,89 @@
+# Deploying
+
+The escrow is one contract with no proxy, no upgrade path and no owner who can
+drain it. Deploying it is three commands. Reading this first is worth the four
+minutes, because two of the four addresses you pass in are roles that cannot be
+changed afterwards.
+
+## What you need
+
+A funded account on a test network, and nothing else. Hedera testnet gives
+10,000 test HBAR free at [portal.hedera.com](https://portal.hedera.com); take
+the **ECDSA** key, not the ED25519 one, because only ECDSA has an EVM address.
+
+Use a key that has never held anything of value. The key below can move
+whatever the treasury has approved.
+
+## The four roles
+
+They are set in the constructor and three of them are immutable for the life of
+the contract. On a test network they can all be one address you control; in
+production three of them are different people.
+
+| Role | What it may do | Changeable |
+|---|---|---|
+| `BLOXCHAIN_ACCOUNT` | Approve a deal, reject one. **Nothing else can approve.** | no |
+| `BUSINESS_TREASURY` | Fund an escrow. Receives every refund. | no |
+| `AGENT_EVM_ADDRESS` | Quote a deal, mark a post delivered. **Cannot move money.** | yes, by the business |
+| `FEE_RECIPIENT` | Receive the commission. | no |
+
+The agent is the only rotatable one, which is the right way round: it is the
+key most likely to be compromised and the one that can do least.
+
+## Deploy
+
+```sh
+cd contracts
+cp .env.example .env     # then fill it in; .env is gitignored
+source .env
+
+forge script script/Deploy.s.sol:Deploy \
+  --rpc-url "$HEDERA_TESTNET_RPC" \
+  --private-key "$PRIVATE_KEY" \
+  --broadcast
+
+node script/record.mjs 296
+```
+
+`record.mjs` reads Foundry's broadcast file and writes
+`deployments/296.json`. That file is what the site's **On chain** page reads,
+so an address appears there only because a transaction was sent.
+
+With `USDC_ADDRESS` unset the script also deploys a faucet token and mints
+$1,000 of it to the treasury, so the first deal can be escrowed in the same
+session. Set `USDC_ADDRESS` and it uses that token instead and mints nothing.
+
+## Prove it works
+
+Against a local node first — it costs nothing and it is the same code path:
+
+```sh
+anvil &
+./script/lifecycle.sh
+```
+
+It quotes a deal, fails to approve it as the agent, approves it as the
+business, escrows, delivers, settles, and then checks four balances:
+
+```
+creator         68000000   (the price)
+scout fee       10200000   (15%)
+still escrowed  0
+treasury left   921800000
+```
+
+Against the testnet, pass the RPC and the keys:
+
+```sh
+RPC="$HEDERA_TESTNET_RPC" PK="$PRIVATE_KEY" \
+BUSINESS_PK=... TREASURY_PK=... AGENT_PK=... ./script/lifecycle.sh
+```
+
+## What is deliberately not here
+
+No upgrade proxy. No pause switch. No owner withdrawal. A deal that is not
+settled goes exactly one of two ways: it is delivered and settles, or it
+expires and refunds to the treasury, and `expire` is permissionless so the
+refund does not depend on anyone noticing. The contract has no path that sends
+money anywhere else, which is the only version of "your funds are safe" worth
+writing down.
