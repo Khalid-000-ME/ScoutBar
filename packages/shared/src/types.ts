@@ -1,143 +1,174 @@
 import type { ReasonCode, Verdict } from "./reason-codes.js";
 
-export type MessageId = string;
+/** `keccak256(surface + ":" + normalizedHandle)`. The only form that ever leaves this machine. */
+export type HandleHash = `0x${string}`;
+
+/** The public surfaces a candidate can be read from. Public pages and public APIs only. */
+export const SURFACES = ["x", "farcaster", "youtube", "twitch"] as const;
+export type Surface = (typeof SURFACES)[number];
 
 /**
- * A staked message, off-chain.
+ * What the screener measures.
  *
- * The body is stored encrypted and only its keccak hash goes on-chain, so the
- * commitment is public and verifiable while the text stays between the sender,
- * the recipient and the judge.
+ * Follower count is in here, but it is never handed to the model on its own:
+ * a number with no series behind it is the one signal that reliably produces a
+ * confident wrong answer, because it looks like evidence and is not. Everything
+ * here is a rate or a shape over time, except `followers`, which is context.
  */
-export interface Message {
-  id: MessageId;
-  /** "demo.pail.eth" - the name whose records priced this message. */
-  recipientName: string;
-  recipientAddr: `0x${string}`;
-  /**
-   * How the sender is identified in public. An ENS name, an ERC-8004 agent id,
-   * an address, or `tg:<userId>` when they arrived through Telegram.
-   */
-  senderLabel: string;
-  senderAddr: `0x${string}` | null;
-  subject: string | null;
-  bodyCiphertext: string;
-  /** keccak256 of the ciphertext. The on-chain commitment. */
-  bodyHash: `0x${string}`;
-  stakeAsset: `0x${string}`;
-  stakeAmount: string;
-  escrowId: string;
-  chainId: number;
-  createdAt: string;
-  slaDeadline: string;
-
-  verdict: Verdict | null;
-  reasonCode: ReasonCode | null;
-  /** Shown to the sender verbatim. */
-  reasonText: string | null;
-  confidence: number | null;
-  judgedBy: string | null;
-  judgedAt: string | null;
-  inferenceCostUsd: string | null;
-  /** HCS consensus sequence number of the published verdict. */
-  hcsSeq: string | null;
-  /** Bloxchain transaction id that authorised the settlement. */
-  govTxId: string | null;
-  settleTxHash: string | null;
-
-  appeal: Appeal | null;
+export interface CandidateMetrics {
+  followers: number;
+  postsLast90d: number;
+  /** Of the last 26 weeks, how many had at least one post. Rhythm, not volume. */
+  activeWeeksLast26: number;
+  medianReplies: number;
+  uniqueRepliers90d: number;
+  /** 0..1. What share of replies comes from the single most frequent replier. */
+  topReplierShare: number;
+  followerSlope90d: number;
+  engagementSlope90d: number;
 }
 
-export interface Appeal {
-  requestedAt: string;
-  feeAmount: string;
-  outcome: "upheld" | "overturned" | null;
-  judgedBy: string | null;
-  reasonText: string | null;
-  resolvedAt: string | null;
-}
-
-/** A Telegram group running Pail as its gatekeeper. */
-export interface GroupPolicy {
-  /** Negative, as Telegram numbers supergroups. */
-  chatId: number;
-  title: string;
-  ensName: string;
-  /** Who approves treasury payouts and cancels held forfeits. */
-  ownerTgId: number;
-  stakeMinor: string;
-  /**
-   * True means the stake is an onboarding cost, charged once. This is what
-   * separates Pail from a toll: cleared members pay nothing, ever again.
-   */
-  firstMessageOnly: boolean;
-  topics: string[];
-  /** Fed to the judge verbatim, and published at `pail:rules`. */
-  rules: string;
-  /** Bloxchain governed Account. Earns the forfeits, cannot spend them alone. */
-  treasury: `0x${string}`;
-  slaSeconds: number;
-  createdAt: string;
-}
-
-export type MembershipState = "restricted" | "staked_pending" | "member" | "banned";
+export type CandidateState = "pool" | "shortlist" | "offered" | "declined" | "noted" | "lapsed";
 
 /**
- * A member's standing in one group.
+ * A candidate, off-chain.
  *
- * The wallet is the identity that pays; the Telegram id is the identity that
- * posts. The mapping between them is what lets the gate recognise a cleared
- * member on their next post, and it is also why the mapping never leaves this
- * table: HCS carries the body hash and the verdict, never the Telegram user id.
- *
- * Clearance is not a permanent amnesty. One good question costs $0.50 and would
- * otherwise buy an unlimited licence to shill, so `postsSinceCleared` and
- * `strikes` keep the account open: a cleared member's later posts are still
- * read, and a pattern of junk sends them back to `restricted`, where the next
- * post needs a fresh deposit. The money is never clawed back - a refund that has
- * settled is final - so the only thing a later judgment can take away is the
- * free pass.
+ * `handle` is the plaintext, and it stays in the local database. Nothing that is
+ * written to a consensus topic, an ENS record or a contract may carry it: the
+ * decision records are public, and a permanent published judgment that a named
+ * person is going to fail is a harm with no upside to this product. The hash is
+ * sufficient for every on-chain purpose, because the only question anyone needs
+ * to answer on-chain is "is this the same candidate", not "who is it".
  */
-export interface Membership {
-  chatId: number;
-  tgUserId: number;
-  state: MembershipState;
-  escrowId: string | null;
-  messageId: MessageId | null;
-  /** Kept so a refunded post can be restored after being deleted. */
-  firstPostMessageId: number | null;
-  firstPostText: string | null;
-  walletAddr: `0x${string}` | null;
-  clearedAt: string | null;
-  /** Posts made since clearing. Drives probation: the early ones are all read. */
-  postsSinceCleared: number;
-  /** Forfeit-worthy judgments since clearing. At STRIKE_LIMIT the gate returns. */
-  strikes: number;
-  updatedAt: string;
+export interface Candidate {
+  id: string;
+  surface: Surface;
+  /** Plaintext. Local database only. */
+  handle: string;
+  handleHash: HandleHash;
+  firstSeenAt: string;
+  metrics: CandidateMetrics;
+  pass1: Pass1Score | null;
+  pass2: Decision | null;
+  state: CandidateState;
 }
 
+/** The cheap wide pass. Scores only, one line of reasoning, no commitment. */
+export interface Pass1Score {
+  persistence: number;
+  ceiling: number;
+  reason: string;
+  model: string;
+  costUsd: string;
+}
+
+/**
+ * The agent's decision record, published to HCS exactly as it is.
+ *
+ * Declines are published too, and there are far more of them. A screener that
+ * only shows you its picks is showing you a survivor list; the declines are what
+ * make the backtest worth reading, and they are the reason the record carries a
+ * hash rather than a handle.
+ */
+export interface Decision {
+  handleHash: HandleHash;
+  verdict: Verdict;
+  reason: ReasonCode;
+  /** 0..100. Will this person still be doing this in a year. */
+  persistence: number;
+  /** 0..100. If they keep going, how far can this get. */
+  ceiling: number;
+  /** <=400 chars, plain language. Becomes the body of the offer when backing. */
+  rationale: string;
+  /** Proposed per-period amount, minor units. Zero on a decline. */
+  offerStreamMinor: string;
+  confidence: "high" | "medium" | "low";
+  decidedAt: string;
+  model: string;
+  /** The rubric this decision was made under. A score is meaningless without it. */
+  rubricHash: `0x${string}`;
+  costUsd: string;
+}
+
+export type NoteState = "none" | "active" | "lapsed" | "assigned" | "boughtout" | "capped";
+
+/**
+ * A Backer Note.
+ *
+ * Two parts, and the split is the whole design. The placement is delivered at
+ * signing and survives the creator quitting, because there is nothing left to
+ * perform. First refusal is a promise of future cooperation, which is exactly
+ * what evaporates when somebody walks away. Part A is what Scout owns; part B is
+ * what it trades.
+ */
+export interface Note {
+  handleHash: HandleHash;
+  /** Payout address. */
+  creator: `0x${string}`;
+  /** Consensus timestamp. The field the whole instrument is valued on. */
+  openedAt: string;
+  lastPaidAt: string | null;
+  periodsPaid: number;
+  streamMinor: string;
+  paidTotalMinor: string;
+  /** What Scout has grossed against this note. Drives the cap. */
+  earnedTotalMinor: string;
+  buyoutMinor: string;
+  /** 500 = 5.00x. Once earned exceeds paid by this, the note closes. */
+  capMultiple: number;
+  /** URL of the delivered permanent credit. Part A. */
+  placementUrl: string | null;
+  /** Scout, or whoever it has been assigned to. */
+  refusalHolder: `0x${string}`;
+  state: NoteState;
+  /** `<handleHash7>.notes.scout.eth` */
+  subname: string | null;
+  openTxId: string | null;
+}
+
+/** A period payment is gated on a fresh attestation. No attestation, no payment. */
+export interface Attestation {
+  handleHash: HandleHash;
+  period: number;
+  /** What was checked: posts in the window, most recent activity. */
+  activeWeeks: number;
+  postsInWindow: number;
+  attestedAt: string;
+  /** HCS message id. The gate the contract checks against. */
+  attestationId: string;
+}
+
+export type PlacementState = "held" | "listed" | "sold" | "delivered";
+
+/** A slot Scout holds and can resell. The revenue line that pays for everything. */
+export interface Placement {
+  id: string;
+  handleHash: HandleHash;
+  state: PlacementState;
+  /** What an advertiser pays, minor units. */
+  priceMinor: string;
+  /** What the creator is paid for the post, minor units. */
+  creatorPayoutMinor: string;
+  buyer: `0x${string}` | null;
+  soldAt: string | null;
+  deliveredUrl: string | null;
+}
+
+export const LEDGER_REVENUE = ["placement_sale", "buyout"] as const;
+export const LEDGER_COST = ["stream", "creator_payout", "inference", "hcs_submit", "gas", "ens_write"] as const;
+
+export type RevenueCategory = (typeof LEDGER_REVENUE)[number];
+export type CostCategory = (typeof LEDGER_COST)[number];
+
+/** One line of the agent's books, with the transaction that produced it. */
 export interface LedgerRow {
-  seq: string | null;
   kind: "revenue" | "cost";
-  ref: string;
-  category: string;
+  category: RevenueCategory | CostCategory;
   amountMinor: string;
-  balanceAfterMinor: string;
-  asset: string;
-  chainId: number | null;
-  txHash: string | null;
-  model: string | null;
-  ts: string;
-}
-
-export interface AgentStats {
-  name: string;
-  verdictCount: number;
-  refundCount: number;
-  forfeitCount: number;
-  /** Rolling over the most recent window, which is what gets published to ENS. */
-  refundRate: number | null;
-  revenueMinor: string;
-  costMinor: string;
-  netMinor: string;
+  handleHash: HandleHash | null;
+  txId: string | null;
+  note: string;
+  at: string;
+  /** Running net after this row. Maintained here, not recomputed for display. */
+  balanceMinor: string;
 }

@@ -1,4 +1,4 @@
-import { BRAND, SPONSOR_CLAIMS } from "@pail/shared";
+import { BRAND, SPONSOR_CLAIMS } from "@scout/shared";
 import { Nav } from "@/components/Nav";
 import { SectionRail } from "@/components/SectionRail";
 import { AsciiField } from "@/components/AsciiField";

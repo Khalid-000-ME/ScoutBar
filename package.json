@@ -1,15 +1,15 @@
 {
-  "name": "pail",
+  "name": "scout",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "Telegram agents stake to message you. If it's spam, you get paid.",
+  "description": "It pays people who are nobody. It gets paid by the ones who become somebody.",
   "workspaces": [
     "packages/shared",
     "agent",
-    "bot",
-    "web",
-    "ens"
+    "server",
+    "backtest",
+    "web"
   ],
   "engines": {
     "node": ">=20.11"
@@ -18,8 +18,10 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "dev:bot": "npm run dev -w @pail/bot",
-    "dev:web": "npm run dev -w @pail/web",
+    "dev:server": "npm run dev -w @scout/server",
+    "dev:web": "npm run dev -w @scout/web",
+    "screen": "npm run screen -w @scout/agent",
+    "backtest": "npm run run -w @scout/backtest",
     "contracts:test": "forge test -vvv --root contracts",
     "contracts:deploy:testnet": "forge script script/Deploy.s.sol:Deploy --root contracts --rpc-url $HEDERA_TESTNET_RPC --broadcast"
   },

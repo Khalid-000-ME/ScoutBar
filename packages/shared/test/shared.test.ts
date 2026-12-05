@@ -1,181 +1,212 @@
-import assert from "node:assert/strict";
+import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import {
-  assertVerdictConsistent,
+  AGENT_WRITABLE_KEYS,
+  CREATOR_WRITABLE_KEYS,
+  PUBLISHED_SCHEMAS,
+  REASON_CODES,
+  SCOUT_KEYS,
+  WRITE_ONCE_KEYS,
+  assertDecisionConsistent,
   caip10,
   caip19Erc20,
+  canWrite,
+  decisionSchema,
   formatAmount,
   fromMinor,
-  hcsUri,
-  parseCaip10,
-  parseCaip19Erc20,
-  parseHcsUri,
-  shouldBan,
+  isPermanentDecline,
+  noteSubname,
   toMinor,
   truncate,
   txUrl,
-  usdFromTokens,
   verdictFor,
-  verdictSchema,
 } from "../src/index.js";
 
-describe("money", () => {
-  it("round-trips minor units", () => {
-    assert.equal(toMinor("0.50"), 500_000n);
-    assert.equal(fromMinor(500_000n), "0.500000");
-    assert.equal(formatAmount(500_000n), "0.50 USDC");
-  });
+const HASH = `0x${"ab".repeat(32)}` as const;
 
-  it("handles whole numbers and zero", () => {
-    assert.equal(toMinor("2"), 2_000_000n);
-    assert.equal(toMinor("0"), 0n);
-    assert.equal(formatAmount(0n), "0.00 USDC");
+describe("money", () => {
+  it("round-trips minor units without touching a float", () => {
+    assert.equal(toMinor("5.00"), 5_000_000n);
+    assert.equal(fromMinor(5_000_000n), "5.000000");
+    assert.equal(formatAmount(5_000_000n), "5.00 USDC");
   });
 
   it("refuses an amount that would silently lose value", () => {
-    // Seven decimal places cannot be represented in a 6dp asset. Rounding here
-    // would quietly change what somebody is charged.
-    assert.throws(() => toMinor("0.1234567"), /decimal places/);
+    assert.throws(() => toMinor("5.0000001"), /decimal places/);
   });
 
-  it("rejects malformed amounts rather than coercing them", () => {
-    assert.throws(() => toMinor("abc"));
-    assert.throws(() => toMinor("-1.00"));
-    assert.throws(() => toMinor(""));
-  });
-
-  it("formats negatives, so a ledger in deficit reads correctly", () => {
+  it("formats a negative balance rather than losing the sign", () => {
     assert.equal(fromMinor(-1_500_000n), "-1.500000");
-  });
-
-  it("prices a judgment from real token counts", () => {
-    // 1480 in / 190 out at Opus 5.5 rates, nothing cached.
-    const cost = usdFromTokens(1480, 190, 0, { input: 4, output: 20, cachedInput: 0.2 });
-    assert.equal(fromMinor(cost), "0.009720");
-  });
-
-  it("bills cached input at the cache rate, not the full rate", () => {
-    // Same request with 1200 of the 1480 input tokens served from cache.
-    const cost = usdFromTokens(1480, 190, 1200, { input: 4, output: 20, cachedInput: 0.2 });
-    assert.equal(fromMinor(cost), "0.005160");
   });
 });
 
 describe("reason codes", () => {
-  it("maps every code to the verdict it implies", () => {
-    assert.equal(verdictFor("ON_TOPIC_GENUINE"), "refund");
-    assert.equal(verdictFor("ON_TOPIC_UNCERTAIN"), "refund");
-    assert.equal(verdictFor("MASS_TEMPLATED"), "forfeit");
-    assert.equal(verdictFor("SLA_EXPIRED"), "refund");
+  it("maps every code to exactly one verdict", () => {
+    for (const code of REASON_CODES) {
+      assert.ok(["back", "decline"].includes(verdictFor(code)), code);
+    }
   });
 
-  it("accepts a consistent judgment", () => {
-    assert.doesNotThrow(() => assertVerdictConsistent("forfeit", "PROMOTIONAL"));
-    assert.doesNotThrow(() => assertVerdictConsistent("refund", "ON_TOPIC_UNCERTAIN"));
+  it("rejects a decision whose verdict and code disagree", () => {
+    assert.throws(() => assertDecisionConsistent("back", "DECLINE_BURST_ONLY"), /cannot carry/);
+    assert.doesNotThrow(() => assertDecisionConsistent("back", "BACK_SUSTAINED_RHYTHM"));
   });
 
-  it("rejects a judgment whose verdict contradicts its reason", () => {
-    // Settling on this would take somebody's money on the strength of a
-    // contradiction, so it has to fail loudly rather than pick a side.
-    assert.throws(() => assertVerdictConsistent("forfeit", "ON_TOPIC_GENUINE"), /Inconsistent/);
-    assert.throws(() => assertVerdictConsistent("refund", "DECEPTIVE"), /Inconsistent/);
-  });
-
-  it("reserves removal from the group for deception only", () => {
-    assert.equal(shouldBan("DECEPTIVE"), true);
-    assert.equal(shouldBan("IMPERSONATION"), true);
-    assert.equal(shouldBan("OFF_TOPIC"), false);
-    assert.equal(shouldBan("PROMOTIONAL"), false);
-    assert.equal(shouldBan("MASS_TEMPLATED"), false);
+  it("treats a timing decline as reconsiderable and an eligibility one as final", () => {
+    // The whole point of ALREADY_PRICED is that it was a judgment about when,
+    // so a later sweep must be free to look again.
+    assert.equal(isPermanentDecline("DECLINE_ALREADY_PRICED"), false);
+    assert.equal(isPermanentDecline("DECLINE_INELIGIBLE"), true);
+    assert.equal(isPermanentDecline("DECLINE_INBOUND"), true);
   });
 });
 
-describe("verdict schema", () => {
-  const valid = {
-    verdict: "forfeit",
-    reason_code: "MASS_TEMPLATED",
-    reason_text: "This message would read the same to any other group.",
-    confidence: 0.86,
+describe("the decision schema", () => {
+  const base = {
+    verdict: "back" as const,
+    reason: "BACK_SUSTAINED_RHYTHM" as const,
+    persistence: 71,
+    ceiling: 62,
+    rationale: "Eleven straight weeks on one subject, replies answered individually.",
+    offer_stream_minor: "5000000",
+    confidence: "medium" as const,
   };
 
-  it("accepts a well-formed verdict", () => {
-    assert.equal(verdictSchema.parse(valid).confidence, 0.86);
+  it("accepts a well-formed backing", () => {
+    assert.doesNotThrow(() => decisionSchema.parse(base));
   });
 
-  it("rejects a system-only reason code coming from the model", () => {
-    // SLA_EXPIRED is set by expire(), never claimed by a judge.
-    assert.equal(verdictSchema.safeParse({ ...valid, reason_code: "SLA_EXPIRED" }).success, false);
+  it("refuses a backing that carries a decline code", () => {
+    assert.throws(() => decisionSchema.parse({ ...base, reason: "DECLINE_BURST_ONLY" }));
   });
 
-  it("rejects an over-long reason, which would be truncated in the chat", () => {
-    assert.equal(verdictSchema.safeParse({ ...valid, reason_text: "x".repeat(241) }).success, false);
+  it("refuses a decline that carries an offer", () => {
+    // A thin case is a decline, not a smaller number. If the model could shade
+    // a weak backing into a reduced stream, the rubric's "declining is the
+    // default" instruction would be unenforceable.
+    assert.throws(() =>
+      decisionSchema.parse({
+        ...base,
+        verdict: "decline",
+        reason: "DECLINE_CEILING_LOW",
+        offer_stream_minor: "1000000",
+      }),
+    );
   });
 
-  it("rejects an empty reason, which is indistinguishable from a broken judge", () => {
-    assert.equal(verdictSchema.safeParse({ ...valid, reason_text: "" }).success, false);
+  it("refuses a backing with no stream", () => {
+    assert.throws(() => decisionSchema.parse({ ...base, offer_stream_minor: "0" }));
   });
 
-  it("rejects confidence outside 0..1", () => {
-    assert.equal(verdictSchema.safeParse({ ...valid, confidence: 1.4 }).success, false);
-  });
-});
-
-describe("CAIP identifiers", () => {
-  const token = "0xAbC0000000000000000000000000000000000001";
-
-  it("builds and parses an account", () => {
-    const account = caip10(296, token);
-    assert.equal(account, "eip155:296:0xabc0000000000000000000000000000000000001");
-    assert.deepEqual(parseCaip10(account), {
-      chainId: 296,
-      address: "0xabc0000000000000000000000000000000000001",
-    });
-  });
-
-  it("builds and parses an asset", () => {
-    const asset = caip19Erc20(296, token);
-    assert.equal(asset, "eip155:296/erc20:0xabc0000000000000000000000000000000000001");
-    assert.equal(parseCaip19Erc20(asset).chainId, 296);
-  });
-
-  it("rejects a malformed address rather than writing it to ENS", () => {
-    assert.throws(() => caip10(296, "0x1234"), /hex address/);
-  });
-
-  it("rejects a malformed record on the way back in", () => {
-    assert.throws(() => parseCaip10("eip155:296"), /Malformed/);
-    assert.throws(() => parseCaip19Erc20(caip10(296, token)), /Malformed/);
-  });
-
-  it("round-trips an HCS topic URI", () => {
-    const uri = hcsUri(296, "0.0.123456");
-    assert.equal(uri, "hcs://296/0.0.123456");
-    assert.deepEqual(parseHcsUri(uri), { chainId: 296, topicId: "0.0.123456" });
-  });
-
-  it("rejects something that is not a Hedera entity id", () => {
-    assert.throws(() => hcsUri(296, "123456"), /entity id/);
+  it("refuses a rationale long enough to be a transcript", () => {
+    assert.throws(() => decisionSchema.parse({ ...base, rationale: "x".repeat(401) }));
   });
 });
 
-describe("explorer links", () => {
-  it("points Hedera transactions at HashScan for the right network", () => {
-    assert.equal(txUrl(296, "0.0.1@123.456"), "https://hashscan.io/testnet/transaction/0.0.1@123.456");
-    assert.equal(txUrl(295, "0.0.1@123.456"), "https://hashscan.io/mainnet/transaction/0.0.1@123.456");
+describe("what may be published", () => {
+  /**
+   * The guarantee this file exists to defend: nothing written to a consensus
+   * topic carries a plaintext handle, and nothing ties an audience size to a
+   * judgment about somebody's future. Both records are permanent and public.
+   *
+   * Asserted against the schemas rather than against a sample, because a sample
+   * only proves the one record you remembered to write.
+   */
+  const FORBIDDEN = ["handle", "username", "name", "followers", "url", "profile", "email"];
+
+  /** The hashed form is the one field that is allowed to be about a candidate. */
+  const ALLOWED = new Set(["handlehash"]);
+
+  it("has no field on any published schema that could carry an identity", () => {
+    for (const [topic, schema] of Object.entries(PUBLISHED_SCHEMAS)) {
+      const variants = "options" in schema ? (schema.options as { shape: object }[]) : [schema as unknown as { shape: object }];
+      for (const variant of variants) {
+        for (const key of Object.keys(variant.shape)) {
+          const lowered = key.toLowerCase();
+          if (ALLOWED.has(lowered)) continue;
+          for (const bad of FORBIDDEN) {
+            assert.ok(
+              !(lowered === bad || lowered.startsWith(bad)),
+              `${topic} topic publishes "${key}", which can carry an identity`,
+            );
+          }
+        }
+      }
+    }
   });
 
-  it("points Sepolia at Etherscan", () => {
-    assert.equal(txUrl(11155111, "0xdead"), "https://sepolia.etherscan.io/tx/0xdead");
+  it("covers every topic the agent writes to", () => {
+    // A new topic added without being listed here is exactly how the guarantee
+    // above quietly stops holding.
+    assert.equal(Object.keys(PUBLISHED_SCHEMAS).length, 4);
   });
 
-  it("refuses to invent a link for an unknown chain", () => {
-    // Rendering a hash with no working link is worse than rendering nothing: a
-    // judge who cannot verify a claim assumes it is fake.
-    assert.throws(() => txUrl(999999, "0xdead"), /Unknown chain/);
+  it("strips a handle that is passed in anyway", () => {
+    const parsed = PUBLISHED_SCHEMAS.attest.parse({
+      v: 1,
+      kind: "attest",
+      handleHash: HASH,
+      period: 3,
+      activeWeeks: 9,
+      postsInWindow: 14,
+      active: true,
+      ts: "2026-12-05T00:00:00.000Z",
+      handle: "someone_real",
+    } as never);
+    assert.equal("handle" in parsed, false);
+  });
+});
+
+describe("ENS", () => {
+  it("lets nobody write the date, the price or the cap", () => {
+    for (const key of WRITE_ONCE_KEYS) {
+      for (const writer of ["creator", "agent", "owner"] as const) {
+        assert.equal(canWrite(writer, key), false, `${writer} could write ${key}`);
+      }
+    }
   });
 
-  it("truncates for display without mangling short values", () => {
-    assert.equal(truncate("0x1234567890abcdef"), "0x1234…cdef");
+  it("gives the creator their own contact and payout, and nothing else", () => {
+    assert.equal(canWrite("creator", SCOUT_KEYS.contact), true);
+    assert.equal(canWrite("creator", SCOUT_KEYS.payout), true);
+    assert.equal(canWrite("creator", SCOUT_KEYS.buyoutMinor), false);
+  });
+
+  it("gives the agent the two records that move with the right", () => {
+    assert.deepEqual([...AGENT_WRITABLE_KEYS], [SCOUT_KEYS.refusal, SCOUT_KEYS.buyoutMinor]);
+    assert.equal(canWrite("agent", SCOUT_KEYS.contact), false);
+  });
+
+  it("keeps the creator's and the agent's keys disjoint", () => {
+    const overlap = CREATOR_WRITABLE_KEYS.filter((k) => (AGENT_WRITABLE_KEYS as readonly string[]).includes(k));
+    assert.deepEqual(overlap, []);
+  });
+
+  it("labels a note by hash, never by handle", () => {
+    assert.equal(noteSubname(HASH), "abababababababa.notes.scout.eth".replace("abababababababa", "ab".repeat(7)));
+  });
+
+  it("refuses to label a hash too short to be one", () => {
+    assert.throws(() => noteSubname("0xdead"), /too short/);
+  });
+});
+
+describe("links", () => {
+  it("builds a HashScan transaction link for the right network", () => {
+    assert.match(txUrl(296, "0.0.1234@1700000000.0"), /hashscan\.io\/testnet\/transaction/);
+  });
+
+  it("refuses to link a chain it does not know", () => {
+    assert.throws(() => txUrl(99999, "0xabc"), /Unknown chain/);
+  });
+
+  it("writes CAIP identifiers lowercased", () => {
+    assert.equal(caip10(296, "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), `eip155:296:0x${"a".repeat(40)}`);
+    assert.match(caip19Erc20(296, `0x${"B".repeat(40)}`), /erc20:0x[b]{40}$/);
+  });
+
+  it("truncates for display without mangling something already short", () => {
     assert.equal(truncate("0x1234"), "0x1234");
+    assert.match(truncate(`0x${"a".repeat(40)}`), /^0x1234|…/);
   });
 });

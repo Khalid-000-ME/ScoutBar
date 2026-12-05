@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BRAND } from "@pail/shared";
+import { BRAND } from "@scout/shared";
 
 /**
  * The navigation bar.

@@ -1,5 +1,5 @@
 {
-  "name": "@pail/agent",
+  "name": "@scout/agent",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -10,13 +10,13 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "judge:fixtures": "tsx src/scripts/run-fixtures.ts",
+    "screen": "tsx src/scripts/sweep.ts",
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.74.0",
     "@hashgraph/sdk": "^2.62.0",
-    "@pail/shared": "*",
+    "@scout/shared": "*",
     "viem": "^2.21.0",
     "zod": "^4.0.0"
   },

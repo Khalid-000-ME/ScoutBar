@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
-import { BRAND } from "@pail/shared";
+import { BRAND } from "@scout/shared";
 import "./globals.css";
 
 /**

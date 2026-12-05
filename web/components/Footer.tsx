@@ -1,4 +1,4 @@
-import { BRAND } from "@pail/shared";
+import { BRAND } from "@scout/shared";
 
 /**
  * The footer.

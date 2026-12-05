@@ -1,125 +1,96 @@
 /**
- * Verdict reason codes.
+ * Why the agent decided what it decided.
  *
- * The judgment has to be legible: the sender is shown why their deposit was
- * kept, and the same code is published to HCS so the decision can be audited
- * after the fact.
+ * Every decision - and there are far more declines than backings - is published
+ * with one of these codes. The code is the part a machine reads and the part the
+ * backtest is scored against; the free-text rationale beside it is the part a
+ * person reads.
  *
- * Two groups, deliberately separated. Agent codes are the only values the model
- * may return. System codes are set by the protocol - `SLA_EXPIRED` comes from
- * `expire()` when no verdict arrived in time, and no model may claim it.
+ * Two of these matter more than the rest. `DECLINE_ALREADY_PRICED` and
+ * `DECLINE_CEILING_LOW` are refusals of candidates who look *good* - someone
+ * already growing fast, or someone who will certainly persist but will never get
+ * bigger. An agent that only ever declines the obviously bad ones is a filter.
+ * An agent that turns down the appealing ones is exercising judgment, and these
+ * two codes are where that shows up in the log.
  */
 
-export const AGENT_REASON_CODES = [
-  "ON_TOPIC_GENUINE",
-  "ON_TOPIC_UNCERTAIN",
-  "OFF_TOPIC",
-  "MASS_TEMPLATED",
-  "PROMOTIONAL",
-  "IMPERSONATION",
-  "NO_SPECIFIC_ASK",
-  "DECEPTIVE",
+export const BACK_CODES = [
+  /** Evidenced persistence, and room left to grow into. */
+  "BACK_SUSTAINED_RHYTHM",
+  /** Small now, structurally capable of much more. */
+  "BACK_UNDERPRICED_CEILING",
+  /** The posting serves a real thing they already do: a shop, a repo, a newsletter. */
+  "BACK_OFFPLATFORM_ANCHOR",
 ] as const;
 
-export const SYSTEM_REASON_CODES = ["SLA_EXPIRED", "APPEAL_OVERTURNED"] as const;
+export const DECLINE_CODES = [
+  /** Intense recent activity, no sustained history behind it. */
+  "DECLINE_BURST_ONLY",
+  /** The growth is attributable to one large account boosting them once. */
+  "DECLINE_BORROWED_AUDIENCE",
+  /** The engagement is the same few accounts every time. A ceiling, not a base. */
+  "DECLINE_CONCENTRATED",
+  /** Followers climbing while engagement stays flat. */
+  "DECLINE_BOUGHT_GROWTH",
+  /** Chases whatever is trending. No durable subject to build an audience on. */
+  "DECLINE_NO_SUBJECT",
+  /** Will persist, will not grow. Persistence alone is not the thesis. */
+  "DECLINE_CEILING_LOW",
+  /** Already growing fast. The slot is not cheap any more. */
+  "DECLINE_ALREADY_PRICED",
+  /** A minor, a reposter, an existing note, or anything else policy rules out. */
+  "DECLINE_INELIGIBLE",
+  /** They asked to be backed. Sourcing is outbound only, and this is why. */
+  "DECLINE_INBOUND",
+] as const;
 
-export type AgentReasonCode = (typeof AGENT_REASON_CODES)[number];
-export type SystemReasonCode = (typeof SYSTEM_REASON_CODES)[number];
-export type ReasonCode = AgentReasonCode | SystemReasonCode;
+export const REASON_CODES = [...BACK_CODES, ...DECLINE_CODES] as const;
 
-export type Verdict = "refund" | "forfeit";
+export type BackCode = (typeof BACK_CODES)[number];
+export type DeclineCode = (typeof DECLINE_CODES)[number];
+export type ReasonCode = (typeof REASON_CODES)[number];
 
-interface ReasonMeta {
-  readonly verdict: Verdict;
-  /** Shown on the public group page and the status page. */
-  readonly label: string;
-  /** One line, plain, for a human reading the verdict log. */
-  readonly meaning: string;
-  /**
-   * Whether this code justifies removing the sender from the group rather than
-   * leaving them restricted. Reserved for deception, never for being off-topic.
-   */
-  readonly ban: boolean;
+export type Verdict = "back" | "decline";
+
+/** Which verdict a code is allowed to carry. */
+export function verdictFor(code: ReasonCode): Verdict {
+  return (BACK_CODES as readonly string[]).includes(code) ? "back" : "decline";
 }
 
-export const REASONS: Record<ReasonCode, ReasonMeta> = {
-  ON_TOPIC_GENUINE: {
-    verdict: "refund",
-    label: "Genuine",
-    meaning: "Matches a declared topic, specific, written for this group.",
-    ban: false,
-  },
-  ON_TOPIC_UNCERTAIN: {
-    verdict: "refund",
-    label: "Refunded on doubt",
-    meaning: "Plausible but not clear-cut. Refunded, because doubt favours the sender.",
-    ban: false,
-  },
-  OFF_TOPIC: {
-    verdict: "forfeit",
-    label: "Off topic",
-    meaning: "Nothing to do with the topics this group declared.",
-    ban: false,
-  },
-  MASS_TEMPLATED: {
-    verdict: "forfeit",
-    label: "Templated",
-    meaning: "Generic body that would work unchanged for any other group.",
-    ban: false,
-  },
-  PROMOTIONAL: {
-    verdict: "forfeit",
-    label: "Promotional",
-    meaning: "Promotes a token, group, service or link that nobody asked about.",
-    ban: false,
-  },
-  IMPERSONATION: {
-    verdict: "forfeit",
-    label: "Impersonation",
-    meaning: "Poses as an admin, as support, or as an existing member.",
-    ban: true,
-  },
-  NO_SPECIFIC_ASK: {
-    verdict: "forfeit",
-    label: "No ask",
-    meaning: "No identifiable request, question or next step.",
-    ban: false,
-  },
-  DECEPTIVE: {
-    verdict: "forfeit",
-    label: "Deceptive",
-    meaning: "False claims of prior contact, or a misleading subject.",
-    ban: true,
-  },
-  SLA_EXPIRED: {
-    verdict: "refund",
-    label: "Timed out",
-    meaning: "No verdict arrived inside the SLA, so the deposit returned automatically.",
-    ban: false,
-  },
-  APPEAL_OVERTURNED: {
-    verdict: "refund",
-    label: "Appeal upheld",
-    meaning: "A second agent reviewed the forfeit and reversed it.",
-    ban: false,
-  },
-};
-
-export const isAgentReasonCode = (value: string): value is AgentReasonCode =>
-  (AGENT_REASON_CODES as readonly string[]).includes(value);
-
 /**
- * The verdict a reason code implies. The model returns both, and they must
- * agree: a `forfeit` carrying `ON_TOPIC_GENUINE` is a malformed judgment and is
- * rejected rather than quietly settled.
+ * A decision that disagrees with its own reason code is a malformed decision,
+ * not a judgment call to be rounded in either direction. The caller retries; it
+ * never patches.
  */
-export const verdictFor = (code: ReasonCode): Verdict => REASONS[code].verdict;
-
-export function assertVerdictConsistent(verdict: Verdict, code: ReasonCode): void {
+export function assertDecisionConsistent(verdict: Verdict, code: ReasonCode): void {
   const expected = verdictFor(code);
   if (expected !== verdict) {
-    throw new Error(`Inconsistent judgment: reason ${code} implies "${expected}" but verdict was "${verdict}".`);
+    throw new Error(`Verdict "${verdict}" cannot carry reason code ${code}, which means "${expected}".`);
   }
 }
 
-export const shouldBan = (code: ReasonCode): boolean => REASONS[code].ban;
+/**
+ * Codes that make a candidate permanently ineligible rather than merely passed
+ * over. A declined candidate can be reconsidered in a later sweep - the whole
+ * point of `DECLINE_ALREADY_PRICED` is that it was a timing judgment. These two
+ * are not about timing.
+ */
+const PERMANENT = new Set<ReasonCode>(["DECLINE_INELIGIBLE", "DECLINE_INBOUND"]);
+
+export const isPermanentDecline = (code: ReasonCode): boolean => PERMANENT.has(code);
+
+/** Plain-language labels, for the register and the backtest table. */
+export const REASON_LABEL: Record<ReasonCode, string> = {
+  BACK_SUSTAINED_RHYTHM: "Sustained rhythm",
+  BACK_UNDERPRICED_CEILING: "Underpriced ceiling",
+  BACK_OFFPLATFORM_ANCHOR: "Off-platform anchor",
+  DECLINE_BURST_ONLY: "Burst, not a habit",
+  DECLINE_BORROWED_AUDIENCE: "Borrowed audience",
+  DECLINE_CONCENTRATED: "Concentrated engagement",
+  DECLINE_BOUGHT_GROWTH: "Bought growth",
+  DECLINE_NO_SUBJECT: "No durable subject",
+  DECLINE_CEILING_LOW: "Low ceiling",
+  DECLINE_ALREADY_PRICED: "Already priced",
+  DECLINE_INELIGIBLE: "Ineligible",
+  DECLINE_INBOUND: "Asked to be backed",
+};

@@ -1,4 +1,4 @@
-import { CHAIN, addressUrl, topicUrl, truncate } from "@pail/shared";
+import { CHAIN, addressUrl, topicUrl, truncate } from "@scout/shared";
 
 /**
  * Deployed addresses, read from the environment.

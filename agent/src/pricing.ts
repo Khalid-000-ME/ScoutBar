@@ -1,37 +1,67 @@
 /**
- * Model prices, in USD per million tokens.
+ * What a call actually cost.
  *
- * These feed the cost side of the ledger, so they are kept here rather than
- * inlined at the call site: the ledger's credibility depends on the cost line
- * being a real number derived from real token counts, not an estimate.
+ * Priced from the token counts the API reports, never estimated from the input
+ * length. The ledger is the thing this project is judged on, so a cost line
+ * that was guessed is worse than no cost line.
  */
-export interface ModelPricing {
-  readonly input: number;
-  readonly output: number;
-  readonly cachedInput: number;
+
+export const DEEP_MODEL = "claude-opus-5-5";
+
+/** The wide pass runs on the cheap model, which is what makes 10,000 affordable. */
+export const WIDE_MODEL = "claude-haiku-5-5";
+
+interface Pricing {
+  /** USD per million tokens. */
+  input: number;
+  output: number;
+  cacheWrite: number;
+  cacheRead: number;
 }
 
-export const PRICING: Record<string, ModelPricing> = {
-  "claude-opus-5-5": { input: 4.0, output: 20.0, cachedInput: 0.2 },
-  "claude-sonnet-5-5": { input: 2.0, output: 10.0, cachedInput: 0.1 },
-  "claude-haiku-5-5": { input: 0.1, output: 0.5, cachedInput: 0.01 },
+const PRICES: Record<string, Pricing> = {
+  "claude-opus-5-5": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.4 },
+  "claude-haiku-5-5": { input: 1, output: 5, cacheWrite: 1.25, cacheRead: 0.1 },
 };
 
+export function pricingFor(model: string): Pricing {
+  const found = PRICES[model];
+  if (!found) {
+    throw new Error(`No published price for ${model}. Add it before billing anything against it.`);
+  }
+  return found;
+}
+
+export interface TokenUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cache_creation_input_tokens?: number | null;
+  cache_read_input_tokens?: number | null;
+}
+
 /**
- * The judge model.
- *
- * Judgment quality is the product, so this is the top of the Opus line rather
- * than the cheapest model that returns valid JSON. The economics carry it
- * easily: one judgment costs about a cent against a fifty-cent stake, so the
- * break-even forfeit rate is near two percent.
+ * Cost in USD, as a 6dp string so it lands in the same minor units as revenue
+ * and the ledger nets out in one unit.
  */
-export const JUDGE_MODEL = "claude-opus-5-5";
+export function costOf(model: string, usage: TokenUsage): string {
+  const p = pricingFor(model);
+  const write = usage.cache_creation_input_tokens ?? 0;
+  const read = usage.cache_read_input_tokens ?? 0;
 
-/** The appeal is re-judged by the same model under a stricter instruction. */
-export const APPEAL_MODEL = "claude-opus-5-5";
+  const usd =
+    (usage.input_tokens * p.input +
+      usage.output_tokens * p.output +
+      write * p.cacheWrite +
+      read * p.cacheRead) /
+    1_000_000;
 
-export function pricingFor(model: string): ModelPricing {
-  const pricing = PRICING[model];
-  if (!pricing) throw new Error(`No price on file for model ${model}. Add it before billing against it.`);
-  return pricing;
+  // Round up. A ledger that rounds its own costs down is a ledger with a
+  // thumb on it.
+  const minor = Math.ceil(usd * 1_000_000);
+  return (minor / 1_000_000).toFixed(6);
+}
+
+/** Minor units, for the ledger. */
+export function costMinor(model: string, usage: TokenUsage): string {
+  return String(Math.round(Number(costOf(model, usage)) * 1_000_000));
 }

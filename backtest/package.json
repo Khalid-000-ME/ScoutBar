@@ -1,0 +1,22 @@
+{
+  "name": "@scout/backtest",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "run": "tsx src/run.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@scout/agent": "*",
+    "@scout/shared": "*",
+    "zod": "^4.0.0",
+    "@anthropic-ai/sdk": "^0.74.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}
