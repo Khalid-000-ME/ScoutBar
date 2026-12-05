@@ -60,14 +60,18 @@ const GOOD = 0x9fd3b0;
  * both, which is what keeps the move motivated.
  */
 const GATE = {
-  brief: { x: -34, t: 0 },
-  enter: { x: -24, t: 14 },
-  pass: { x: -10, t: 30 },
-  assess: { x: 6, t: 44 },
-  ceiling: { x: 6, t: 62 },
-  negotiate: { x: 22, t: 78 },
+  /** The post that was already bought, and the money that went with it. */
+  waste: { x: -46, t: 0 },
+  brief: { x: -34, t: 20 },
+  enter: { x: -24, t: 28 },
+  pass: { x: -10, t: 44 },
+  assess: { x: 6, t: 58 },
+  ceiling: { x: 6, t: 68 },
+  negotiate: { x: 22, t: 82 },
   escrow: { x: 36, t: 94 },
-  result: { x: 48, t: 106 },
+  /** Settlement: the escrow opens and pays two parties. */
+  settle: { x: 36, t: 101 },
+  result: { x: 48, t: 110 },
 } as const;
 
 /** 4,112 candidates, drawn as 1,600. The survivor counts are exact. */
@@ -671,7 +675,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   edges.position.y = 1.3;
   vault.add(edges);
 
-  const inner = new THREE.PointLight(0xcfe6d8, 0, 9, 2);
+  const inner = new THREE.PointLight(0xcfe6d8, 0, 7, 2);
   inner.position.set(0, 1.1, 0);
   vault.add(inner);
   const coins: THREE.Mesh[] = [];
@@ -683,7 +687,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
         roughness: 0.22,
         metalness: 0.75,
         emissive: new THREE.Color(GOOD),
-        emissiveIntensity: 0.5,
+        emissiveIntensity: 0.18,
       }),
     );
     c.visible = false;
@@ -761,6 +765,80 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   house.position.set(GATE.result.x + 2, 0, -1.5);
   scene.add(house);
 
+
+
+  /* ----------------------------------------------- 0. the money already spent */
+
+  /**
+   * The waste, as an object.
+   *
+   * $4,000 leaves as a stack of USDC and is simply absorbed - no escrow, no
+   * condition, nothing held back. Three small lights come out of the other
+   * side, and the film holds on the gap between those two quantities for a
+   * second longer than is comfortable, because that gap is the business
+   * Scout is in.
+   */
+  const waste = new THREE.Group();
+  waste.position.set(GATE.waste.x, 0, 0);
+
+  const coinGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.09, 36);
+  const spentMat = new THREE.MeshPhysicalMaterial({
+    color: 0xbcc6e8,
+    roughness: 0.22,
+    metalness: 0.8,
+    emissive: new THREE.Color(ACCENT),
+    emissiveIntensity: 0.12,
+  });
+  const spent: THREE.Mesh[] = [];
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(coinGeo, spentMat);
+    m.castShadow = true;
+    m.visible = false;
+    waste.add(m);
+    spent.push(m);
+  }
+
+  // What came back. Three of them, and they are deliberately tiny.
+  const got: THREE.Sprite[] = [];
+  for (let i = 0; i < 3; i++) {
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({ map: dot, color: 0xcfe6d8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    sp.scale.setScalar(0.5);
+    waste.add(sp);
+    got.push(sp);
+  }
+  scene.add(waste);
+
+  /* ------------------------------------- 7b. settlement: who gets paid what */
+
+  // The release, as two flights out of the vault: the creator's 85% and
+  // Scout's 15%, in one transaction. Seeing the split is the difference
+  // between "it takes a cut" and knowing what the cut is.
+  const payCreator = new THREE.Mesh(
+    coinGeo,
+    new THREE.MeshPhysicalMaterial({ color: GOOD, roughness: 0.2, metalness: 0.7, emissive: new THREE.Color(GOOD), emissiveIntensity: 0.16 }),
+  );
+  payCreator.scale.setScalar(1.5);
+  payCreator.visible = false;
+  payCreator.castShadow = true;
+  scene.add(payCreator);
+
+  const payScout = new THREE.Mesh(
+    coinGeo,
+    new THREE.MeshPhysicalMaterial({ color: ACCENT, roughness: 0.2, metalness: 0.7, emissive: new THREE.Color(ACCENT), emissiveIntensity: 0.22 }),
+  );
+  payScout.scale.setScalar(0.72);
+  payScout.visible = false;
+  scene.add(payScout);
+
+  /** Where the creator's share lands: a card, paid. */
+  const paidCard = new THREE.Mesh(
+    new THREE.BoxGeometry(1.0, 1.28, 0.05),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: candTex, roughness: 0.4, metalness: 0.06, transparent: true, opacity: 0 }),
+  );
+  paidCard.position.set(GATE.escrow.x + 6.5, 1.9, -2.6);
+  scene.add(paidCard);
 
   /* --------------------------------------------------- the interface panels */
 
@@ -939,9 +1017,12 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     g.font = `200 86px ${F.body}`;
     g.fillStyle = PAPERC;
     g.fillText("$2.88", 32, 140);
+    // Measured, not guessed: the figure's width changes with the face that
+    // actually loaded, and a hard-coded offset put the label through it.
+    const figW = g.measureText("$2.88").width;
     g.font = `400 26px ${F.body}`;
     g.fillStyle = DIMC;
-    g.fillText("a signup", 250, 140);
+    g.fillText("a signup", 32 + figW + 18, 140);
     rule(g, 32, 176, w - 64);
     g.font = `400 24px ${F.mono}`;
     g.fillStyle = FAINTC;
@@ -952,6 +1033,42 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   resultPanel.mesh.position.set(GATE.result.x - 4.0, 2.7, 4.2);
   resultPanel.mesh.rotation.y = 0.4;
   scene.add(resultPanel.mesh);
+
+  /**
+   * What the campaign leaves behind.
+   *
+   * Every settlement writes a band - never the figure - to that creator's
+   * subname under the roster. It is the only part of this that compounds:
+   * a creator who has never been paid by anyone now has a public rate card,
+   * and the thousandth campaign opens from a better place than the first.
+   */
+  const rosterPanel = makePanel(3.4, 1.35, (g, w, h) => {
+    card(g, w, h);
+    label(g, 32, 44, "roster.scout.eth");
+    const rows: [string, string, string][] = [
+      ["a41f09c2", "$50\u201380", "3 delivered"],
+      ["19dd4e8b", "$40\u201370", "1 delivered"],
+      ["6c21ba70", "$35\u201360", "5 delivered"],
+    ];
+    rows.forEach(([hash, band, n], i) => {
+      const y = 96 + i * 48;
+      g.font = `400 23px ${F.mono}`;
+      g.fillStyle = DIMC;
+      g.fillText(`${hash}.roster.scout.eth`, 32, y);
+      g.textAlign = "right";
+      g.fillStyle = ACC;
+      g.fillText(band, w - 250, y);
+      g.fillStyle = FAINTC;
+      g.fillText(n, w - 32, y);
+      g.textAlign = "left";
+    });
+    rule(g, 32, 262, w - 64);
+    g.font = `400 19px ${F.mono}`;
+    g.fillStyle = FAINTC;
+    g.fillText("a band, never the settled figure \u00b7 no handle, ever", 32, h - 30);
+  });
+  rosterPanel.mesh.position.set(GATE.result.x - 7.5, 2.6, 5.5);
+  scene.add(rosterPanel.mesh);
 
   /**
    * The thing that moves when you approve.
@@ -983,6 +1100,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     bigCard.draw(0);
     smallCard.draw(0);
     resultPanel.draw(0);
+    rosterPanel.draw(0);
   };
   drawAll();
   if (document.fonts?.ready) void document.fonts.ready.then(drawAll);
@@ -1019,45 +1137,50 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   // rather than cutting to look at props.
   type Key = { t: number; p: [number, number, number]; look: [number, number, number] };
   const KEYS: Key[] = [
-    // Every key frames a named subject: the look target is that subject's
-    // own centre, and the distance is set from its size. The earlier pass
-    // aimed at the floor beneath things, which put the subject in a corner.
+    // One continuous travel down the pipeline. Every key frames a named
+    // subject at its own centre, with the distance set from its size.
+
+    // The post that was already bought, and the money going into it.
+    { t: 0, p: [GATE.waste.x - 9, 3.6, 10], look: [GATE.waste.x, 3.0, 0] },
+    { t: 10, p: [GATE.waste.x - 5, 3.2, 8.5], look: [GATE.waste.x + 1.4, 3.0, 0] },
+    { t: 16, p: [GATE.waste.x - 2, 4.0, 11], look: [GATE.waste.x + 3, 3.2, 0] },
 
     // The brief, square on.
-    { t: 0, p: [GATE.brief.x - 2.5, 3.1, 11.5], look: [GATE.brief.x, 2.1, 0] },
-    { t: 9, p: [GATE.brief.x + 1.5, 2.7, 7.6], look: [GATE.brief.x + 0.3, 2.2, 0] },
+    { t: 21, p: [GATE.brief.x - 3, 3.2, 11], look: [GATE.brief.x, 2.1, 0] },
+    { t: 27, p: [GATE.brief.x + 2, 2.9, 8], look: [GATE.brief.x + 0.4, 2.2, 0] },
 
-    // The stream, from beside and slightly above it.
-    { t: 14, p: [GATE.enter.x - 13, 8.4, 28], look: [GATE.enter.x - 9, 2.8, 0] },
-    { t: 20, p: [GATE.enter.x - 7, 7.8, 27], look: [GATE.enter.x - 3, 2.8, 0] },
-    { t: 24, p: [GATE.pass.x - 27, 7.6, 21], look: [GATE.pass.x - 9, 3.2, 0] },
+    // The stream, from outside its volume and above it, tracking the head.
+    { t: 31, p: [GATE.enter.x - 14, 8.0, 27], look: [GATE.enter.x - 8, 2.8, 0] },
+    { t: 38, p: [GATE.enter.x - 4, 7.4, 25], look: [GATE.enter.x + 1, 2.8, 0] },
 
     // The cheap pass, three-quarters onto the aperture: a ring whose plane
-    // lies across the pipeline is two slivers when seen from beside it.
-    { t: 30, p: [GATE.pass.x - 25, 6.6, 18], look: [GATE.pass.x + 1, 2.9, 0] },
-    { t: 37, p: [GATE.pass.x - 16, 5.4, 12], look: [GATE.pass.x + 4, 2.8, 0] },
-    { t: 42, p: [GATE.pass.x - 4, 5.6, 16], look: [GATE.pass.x + 14, 2.8, 0] },
-    { t: 46, p: [GATE.assess.x - 14, 6.0, 22], look: [GATE.assess.x - 2, 2.2, 0] },
+    // lies across the pipeline is two slivers seen from beside it.
+    { t: 44, p: [GATE.pass.x - 25, 6.6, 18], look: [GATE.pass.x + 1, 2.9, 0] },
+    { t: 51, p: [GATE.pass.x - 16, 5.4, 12], look: [GATE.pass.x + 5, 2.8, 0] },
+    { t: 55, p: [GATE.pass.x - 5, 5.6, 15], look: [GATE.pass.x + 13, 2.8, 0] },
 
     // The shortlist is a row across the pipeline, so the camera arcs round
-    // to look along it and then carries on. Forty heights seen from the
-    // travelling angle would be forty bars hidden behind each other.
-    { t: 51, p: [GATE.assess.x + 13, 4.6, 17], look: [GATE.assess.x, 1.5, 0] },
-    { t: 57, p: [GATE.assess.x + 17, 2.4, 3.5], look: [GATE.assess.x, 1.3, -1] },
-    { t: 63, p: [GATE.assess.x + 16, 2.2, -2.5], look: [GATE.assess.x, 1.3, -1] },
-    { t: 70, p: [GATE.assess.x + 15, 3.2, -9], look: [GATE.assess.x, 1.4, 0] },
-    { t: 78, p: [GATE.assess.x + 13, 3.6, -14], look: [GATE.assess.x, 1.4, 0] },
-    { t: 88, p: [GATE.assess.x + 8, 4.4, -20], look: [GATE.assess.x, 1.6, 0] },
+    // to look along it. Forty heights seen from the travelling angle would
+    // be forty bars hidden behind each other.
+    { t: 60, p: [GATE.assess.x - 14, 6.0, 22], look: [GATE.assess.x - 2, 2.2, 0] },
+    { t: 66, p: [GATE.assess.x + 13, 4.6, 17], look: [GATE.assess.x, 1.5, 0] },
+    { t: 71, p: [GATE.assess.x + 17, 2.4, 3.5], look: [GATE.assess.x, 1.3, -1] },
+    { t: 77, p: [GATE.assess.x + 16, 2.2, -3], look: [GATE.assess.x, 1.3, -1] },
+    { t: 84, p: [GATE.assess.x + 15, 3.2, -10], look: [GATE.assess.x, 1.4, 0] },
+    { t: 90, p: [GATE.assess.x + 9, 4.4, -18], look: [GATE.assess.x + 2, 1.6, 0] },
 
-    // Escrow: the panel, the throw and the vault in one frame, aimed at the
-    // point between them rather than at either.
-    { t: 94, p: [GATE.escrow.x - 10, 3.6, 14], look: [GATE.escrow.x - 2.2, 2.1, 1.0] },
-    { t: 104, p: [GATE.escrow.x + 4, 3.4, 12], look: [GATE.escrow.x - 1.5, 2.0, 1.0] },
+    // Escrow: the panel, the throw and the vault in one frame.
+    { t: 95, p: [GATE.escrow.x - 11, 3.6, 14], look: [GATE.escrow.x - 2.2, 2.1, 1.0] },
+    { t: 101, p: [GATE.escrow.x - 3, 3.4, 13], look: [GATE.escrow.x + 1, 2.0, 0] },
 
-    // The close: the mark and the result panel, both in frame.
-    { t: 110, p: [GATE.result.x - 4, 3.8, 16], look: [GATE.result.x - 0.5, 2.0, 0] },
-    { t: 120, p: [GATE.result.x + 9, 4.4, 13], look: [GATE.result.x, 2.1, -0.5] },
+    // The release, wide enough to hold the vault and both destinations.
+    { t: 106, p: [GATE.escrow.x + 2, 4.2, 16], look: [GATE.escrow.x + 5, 2.2, -1] },
+
+    // The close: the roster, then the mark.
+    { t: 112, p: [GATE.result.x - 9, 3.8, 16], look: [GATE.result.x - 4, 2.3, 1] },
+    { t: 120, p: [GATE.result.x + 8, 4.4, 13], look: [GATE.result.x, 2.1, -0.8] },
   ];
+
 
 
   const camPos = new THREE.Vector3();
@@ -1095,13 +1218,13 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   function travel(c: Cand, t: number): { x: number; y: number; z: number; alpha: number } {
     // Its own three times: when it appears, when it reaches the cheap pass,
     // and - if it survives that - when it reaches the assessment.
-    const tIn = 12 + c.lag * 11;
-    const tPass = tIn + 11.5;
+    const tIn = 28 + c.lag * 10;
+    const tPass = tIn + 11;
     // They wait at the pass gate until the beat that names them is up, then
     // go on together. Before this they slipped away to the next gate while
     // the camera was still watching the one they had left.
-    const tGo = 36.5;
-    const tAssess = 44 + c.lag * 3;
+    const tGo = 52;
+    const tAssess = 58 + c.lag * 3;
 
     if (t < tIn) return { x: GATE.enter.x - 16, y: c.y, z: c.z, alpha: 0 };
 
@@ -1140,18 +1263,49 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   function render(t: number) {
     placeCamera(t);
 
+    /* --- what was already spent, and what came back */
+    const wasteOn = band(t, -1, 26, 2);
+    waste.visible = wasteOn > 0.02;
+    if (waste.visible) {
+      spent.forEach((m, i) => {
+        // The stack flies into the post and is absorbed. Nothing is held.
+        const a = 2.6 + i * 0.22;
+        const k = ease(t, a, a + 1.5);
+        const gone = ease(t, a + 1.3, a + 1.9);
+        m.visible = k > 0.01 && gone < 0.99;
+        if (m.visible) {
+          const from = new THREE.Vector3(-7.5, 1.1 + (i % 4) * 0.22, 1.6 - (i % 5) * 0.8);
+          const to = new THREE.Vector3(1.6, 3.1, 0);
+          m.position.lerpVectors(from, to, k);
+          m.position.y += Math.sin(k * Math.PI) * 1.1;
+          m.rotation.x = k * 7 + i;
+          m.rotation.z = Math.PI / 2;
+          m.scale.setScalar(mix(1, 0.2, gone));
+        }
+      });
+
+      // Three signups, drifting out. They are this small on purpose.
+      got.forEach((sp, i) => {
+        const a = 10.6 + i * 0.7;
+        const k = ease(t, a, a + 2.6);
+        const m = sp.material as THREE.SpriteMaterial;
+        m.opacity = wasteOn * k * (1 - seg(t, 18, 23)) * 0.9;
+        sp.position.set(2.6 + k * 3.2, 3.0 + k * (1.1 + i * 0.5), -0.8 + i * 0.8);
+      });
+    }
+
     /* --- the brief: two numbers, landing */
-    const briefOn = band(t, -1, 16, 2);
+    const briefOn = band(t, GATE.brief.t - 2, 31, 2);
     (slab.material as THREE.MeshPhysicalMaterial).opacity = briefOn;
-    slab.position.y = mix(4.5, 0.6, ease(t, 1, 4.2));
-    slab.rotation.y = mix(0.7, 0, ease(t, 1, 5));
-    (briefGlow.material as THREE.MeshBasicMaterial).opacity = briefOn * mix(0, 0.5, ease(t, 3.6, 6)) ;
-    briefGlow.scale.setScalar(mix(0.4, 1.6, ease(t, 3.6, 9)));
+    slab.position.y = mix(4.5, 0.6, ease(t, GATE.brief.t - 1, GATE.brief.t + 2.4));
+    slab.rotation.y = mix(0.7, 0, ease(t, GATE.brief.t - 1, GATE.brief.t + 3));
+    (briefGlow.material as THREE.MeshBasicMaterial).opacity = briefOn * mix(0, 0.5, ease(t, GATE.brief.t + 2, GATE.brief.t + 5));
+    briefGlow.scale.setScalar(mix(0.4, 1.6, ease(t, GATE.brief.t + 2, GATE.brief.t + 8)));
     brief.visible = briefOn > 0.01;
 
     /* --- the rail lights up once the brief has landed */
-    (rail.material as THREE.MeshBasicMaterial).opacity = 0.22 * ease(t, 5, 10);
-    (grid.material as THREE.MeshBasicMaterial).opacity = mix(0.14, 0.5, ease(t, 2, 12)) * (1 - 0.45 * ease(t, GATE.result.t, 118));
+    (rail.material as THREE.MeshBasicMaterial).opacity = 0.22 * ease(t, GATE.brief.t + 2, GATE.brief.t + 7);
+    (grid.material as THREE.MeshBasicMaterial).opacity = mix(0.14, 0.5, ease(t, 1, 16)) * (1 - 0.45 * ease(t, GATE.result.t, 118));
 
     /* --- the stream */
     let alive = 0;
@@ -1203,18 +1357,21 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
 
     /* --- the one everybody buys, travelling in the same stream */
     const gpos = rowPos(GIANT_ROW);
-    const gx = mix(GATE.enter.x - 16, GATE.pass.x, ease(t, 17, 28.5));
-    const gx2 = mix(gx, GATE.assess.x, ease(t, 36.5, 45));
+    // It opens the film as the post that was already bought, then joins the
+    // stream and takes the same journey as everyone else - which is the
+    // point: it was never a different kind of thing, only a bigger one.
+    const gx = mix(GATE.waste.x, GATE.pass.x, ease(t, 24, 43));
+    const gx2 = mix(gx, GATE.assess.x, ease(t, 52, 59));
     const toRowG = ease(t, GATE.assess.t + 3, GATE.assess.t + 9);
-    const leaveG = ease(t, GATE.negotiate.t + 5, GATE.negotiate.t + 13);
+    const leaveG = ease(t, GATE.negotiate.t + 4, GATE.negotiate.t + 12);
     giant.position.set(
       mix(gx2, gpos.x, toRowG),
-      mix(2.9, GIANT_CEIL + 1.68, toRowG) + leaveG * 7,
-      mix(0.6, gpos.z, toRowG) + leaveG * 7,
+      mix(3.1, GIANT_CEIL + 1.68, toRowG) + leaveG * 7,
+      mix(0.0, gpos.z, toRowG) + leaveG * 7,
     );
     giant.quaternion.copy(camera.quaternion);
     const gm = giant.material as THREE.MeshPhysicalMaterial;
-    gm.opacity = band(t, 15, 96, 2) * (1 - leaveG * 0.9);
+    gm.opacity = band(t, -1, 96, 2) * (1 - leaveG * 0.9);
     giant.visible = gm.opacity > 0.02;
 
     (base.material as THREE.MeshBasicMaterial).opacity = 0.3 * band(t, GATE.assess.t + 4, GATE.escrow.t, 2);
@@ -1231,9 +1388,9 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       return on;
     };
 
-    const briefOnP = band(t, 1.6, 15, 1.6);
+    const briefOnP = band(t, GATE.brief.t - 0.6, 31, 1.6);
     panelAt(briefPanel, briefOnP);
-    briefPanel.mesh.position.y = mix(1.9, 2.3, ease(t, 1.6, 3.6));
+    briefPanel.mesh.position.y = mix(1.9, 2.3, ease(t, GATE.brief.t, GATE.brief.t + 2));
 
     // The two assessment cards stand beside the bars they describe: the big
     // account's card above its stub, the small one's above its tall bar.
@@ -1265,16 +1422,17 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       token.rotation.z = Math.PI / 2;
     }
 
-    panelAt(resultPanel, band(t, GATE.result.t - 1, 121, 2));
+    panelAt(resultPanel, band(t, GATE.result.t + 4.6, 121, 1.6));
+    panelAt(rosterPanel, band(t, 110.4, 116, 1.4));
 
     /* --- the gates */
-    const passOn = band(t, GATE.pass.t - 8, GATE.assess.t, 2.5);
+    const passOn = band(t, GATE.pass.t - 10, GATE.assess.t, 2.5);
     (gatePass.ring.material as THREE.MeshPhysicalMaterial).opacity = passOn;
     (gatePass.disc.material as THREE.MeshBasicMaterial).opacity = passOn * 0.035;
     gatePass.group.visible = passOn > 0.01;
     gatePass.group.rotation.x = t * 0.045;
 
-    const assessOn = band(t, GATE.assess.t - 6, GATE.negotiate.t, 2.5);
+    const assessOn = band(t, GATE.assess.t - 8, GATE.negotiate.t, 2.5);
     (gateAssess.ring.material as THREE.MeshPhysicalMaterial).opacity = assessOn;
     (gateAssess.disc.material as THREE.MeshBasicMaterial).opacity = assessOn * 0.03;
     gateAssess.group.visible = assessOn > 0.01;
@@ -1332,7 +1490,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     const vaultOn = band(t, GATE.escrow.t - 4, GATE.result.t + 4, 2.5);
     (box.material as THREE.MeshPhysicalMaterial).opacity = vaultOn * 0.5;
     (edges.material as THREE.LineBasicMaterial).opacity = vaultOn * 0.6;
-    inner.intensity = vaultOn * 7;
+    inner.intensity = vaultOn * 3.2;
     vault.visible = vaultOn > 0.01;
     coins.forEach((c, i) => {
       const inAt = GATE.escrow.t + 1 + i * 0.5;
@@ -1353,15 +1511,36 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       m.emissive.copy(tmp);
     });
 
+    /* --- settlement: the escrow opens and pays two parties at once */
+    const vaultCentre = new THREE.Vector3(GATE.escrow.x, 1.3, 0);
+    const outK = ease(t, GATE.settle.t, GATE.settle.t + 2.6);
+    payCreator.visible = outK > 0.01 && outK < 0.999;
+    if (payCreator.visible) {
+      payCreator.position.lerpVectors(vaultCentre, paidCard.position, outK);
+      payCreator.position.y += Math.sin(outK * Math.PI) * 1.1;
+      payCreator.rotation.set(Math.PI / 2, 0, outK * 8);
+    }
+    (paidCard.material as THREE.MeshPhysicalMaterial).opacity = band(t, GATE.settle.t + 1, GATE.result.t + 4, 1.4);
+    paidCard.quaternion.copy(camera.quaternion);
+
+    // Scout's 15%, the same transaction, visibly the smaller object.
+    const feeK = ease(t, GATE.settle.t + 0.7, GATE.settle.t + 3.4);
+    payScout.visible = feeK > 0.01 && feeK < 0.999;
+    if (payScout.visible) {
+      payScout.position.lerpVectors(vaultCentre, new THREE.Vector3(GATE.result.x + 2, 3.4, -1.5), feeK);
+      payScout.position.y += Math.sin(feeK * Math.PI) * 1.6;
+      payScout.rotation.set(Math.PI / 2, 0, feeK * 11);
+    }
+
     /* --- the mark, and the sweep it was doing all along */
-    const houseOn = band(t, GATE.result.t - 2, 121, 2.5);
+    const houseOn = band(t, GATE.result.t - 4, 121, 2.5);
     house.visible = houseOn > 0.01;
     (tower.material as THREE.MeshPhysicalMaterial).opacity = houseOn;
     (lamp.material as THREE.MeshBasicMaterial).opacity = houseOn;
-    tower.scale.setScalar(mix(0.88, 1, ease(t, GATE.result.t - 2, GATE.result.t + 4)));
+    tower.scale.setScalar(mix(0.88, 1, ease(t, GATE.result.t - 4, GATE.result.t + 3)));
     lamp.scale.setScalar(tower.scale.x);
     beamPivot.rotation.y = -t * 0.55;
-    (beam.material as THREE.MeshBasicMaterial).opacity = houseOn * 0.3;
+    (beam.material as THREE.MeshBasicMaterial).opacity = houseOn * 0.2;
     spot.intensity = houseOn * 300;
 
     dust.rotation.y = t * 0.004;

@@ -1,14 +1,21 @@
 /**
  * The pitch, as a script.
  *
- * The film is one continuous shot down a pipeline: four thousand candidates
- * go in one end and five deals come out the other, and the camera travels
- * with them. Every caption here names what is physically happening on screen
- * at that moment - if a line cannot be pointed at, it does not belong in a
- * film and belongs on the website instead.
+ * The film has to do four things in two minutes, in this order, or it does
+ * none of them: make the waste felt, show where the customers actually are,
+ * show the one number nobody else computes, and show that the money is under
+ * the buyer's control the entire time.
  *
- * The figures are the worked example from the demo campaign, the same chain
- * the app shows: 4,112 candidates, 101 assessed, 40 negotiated, 5 settled.
+ * The fourth is not a footnote. An agent that spends your money on your
+ * behalf is a thing people are right to be afraid of, and every answer to
+ * that fear here is a mechanism rather than a promise: a ceiling the
+ * contract enforces, an approval only the business can give, USDC in escrow
+ * instead of a transfer, a release that needs a verified post, and a refund
+ * that needs nobody to notice. Those are the beats a judge should remember.
+ *
+ * Figures are the worked example from the demo campaign - 4,112 candidates,
+ * 101 assessed, 40 negotiated, 5 settled, $274, 95 signups - and the film
+ * says so on screen whenever one is up.
  */
 
 export interface Line {
@@ -22,51 +29,55 @@ export interface Line {
 
 export const DURATION = 120;
 
-/** The gates, in order. Also the chapter list in the transport. */
 export const ACTS: { at: number; name: string }[] = [
-  { at: 0, name: "The brief" },
-  { at: 14, name: "Discovery" },
-  { at: 30, name: "The cheap pass" },
-  { at: 44, name: "The assessment" },
-  { at: 62, name: "The ceiling" },
-  { at: 78, name: "Negotiation" },
-  { at: 94, name: "Escrow" },
-  { at: 106, name: "The result" },
+  { at: 0, name: "The waste" },
+  { at: 20, name: "The brief" },
+  { at: 28, name: "Where the customers are" },
+  { at: 44, name: "How it finds them" },
+  { at: 58, name: "The ceiling" },
+  { at: 76, name: "Negotiation" },
+  { at: 90, name: "Escrow" },
+  { at: 106, name: "What Scout earns" },
 ];
 
 export const LINES: Line[] = [
+  // ------------------------------------------------------------- the waste
+  { at: 1.0, hold: 5.0, text: "A brand pays $4,000 for one post.", sub: "Priced off a follower count, because that is the only number on the invoice.", place: "bottom" },
+  { at: 6.5, hold: 5.0, text: "214,000 followers. 856 people saw it.", sub: "Reach, measured from their own last thirty posts: 0.4%.", place: "bottom" },
+  { at: 12.0, hold: 4.5, text: "Three signups. $1,333 each.", place: "centre", worked: true },
+  { at: 16.8, hold: 4.2, text: "And the money was gone when it was sent.", sub: "No escrow, no verification, nothing to claw back if the post never landed.", place: "bottom" },
+
   // ------------------------------------------------------------- the brief
-  { at: 1.5, hold: 5.0, text: "You sell something.", sub: "A free-trial signup is worth $8 to you. You want to keep 60% of that.", place: "bottom" },
-  { at: 7.0, hold: 5.5, text: "That is the whole brief.", sub: "Two numbers. Everything downstream is computed from them.", place: "bottom" },
+  { at: 21.2, hold: 5.2, text: "Scout starts from the only number that matters.", sub: "What one customer is worth to you. Here, a free-trial signup is worth $8.", place: "bottom" },
+  { at: 26.8, hold: 3.6, text: "Keep 60%. Everything after this is arithmetic.", place: "bottom" },
 
-  // --------------------------------------------------------------- discovery
-  { at: 14.5, hold: 5.5, text: "4,112 accounts could post about it.", place: "bottom" },
-  { at: 20.5, hold: 6.0, text: "Every one of them prices by follower count.", sub: "Nobody in this stream can tell you what a customer costs. Including the expensive ones.", place: "bottom" },
+  // --------------------------------------------- where the customers are
+  { at: 30.4, hold: 4.8, text: "4,112 accounts could post about this.", place: "bottom" },
+  { at: 35.6, hold: 5.4, text: "Almost none of them have a rate card.", sub: "Nobody has ever paid them. Every influencer platform there is cannot see them.", place: "bottom" },
+  { at: 41.2, hold: 3.4, text: "That is exactly where the customers are.", place: "centre" },
 
-  // --------------------------------------------------------- the cheap pass
-  { at: 30.5, hold: 5.5, text: "A wide, cheap pass reads all of them.", sub: "Haiku, one prompt, the rubric cached. $15.80 for the lot.", place: "bottom" },
-  { at: 36.5, hold: 6.0, text: "101 survive it.", sub: "The rest are the wrong audience, or the engagement does not look like it came from people.", place: "bottom", worked: true },
+  // ------------------------------------------------------ how it finds them
+  { at: 45.2, hold: 5.4, text: "A cheap model reads all 4,112 for $15.80.", sub: "Wrong audience, engagement that is not people, anyone who shills everything: gone.", place: "bottom", worked: true },
+  { at: 51.2, hold: 5.4, text: "101 are worth the expensive one.", sub: "Observed reach, audience fit, a conversion range with a confidence attached to it.", place: "bottom", worked: true },
 
-  // -------------------------------------------------------- the assessment
-  { at: 44.5, hold: 5.5, text: "Now the expensive model looks properly.", sub: "Observed reach, audience fit, a conversion range with a confidence on it.", place: "bottom" },
-  { at: 50.5, hold: 5.5, text: "Height is what the post is worth paying.", sub: "Not followers. Projected customers × $8, less your margin.", place: "bottom" },
-  { at: 56.5, hold: 5.0, text: "The biggest account has the lowest bar.", sub: "214,000 followers. 856 reach. Three signups. Worth $14.", place: "bottom", worked: true },
+  // ----------------------------------------------------------- the ceiling
+  { at: 59.0, hold: 5.4, text: "Then the number nobody else computes.", sub: "Projected signups × $8 × your margin = what this post is worth paying.", place: "bottom" },
+  { at: 65.0, hold: 5.4, text: "4,100 followers: $57.60.  214,000 followers: $14.", place: "centre", worked: true },
+  { at: 71.0, hold: 4.4, text: "A ceiling in USDC, fixed before a word is sent.", place: "bottom" },
 
-  // ------------------------------------------------------------- the ceiling
-  { at: 62.5, hold: 5.5, text: "That bar is the ceiling.", sub: "Fixed before the first message is sent, one per creator.", place: "centre" },
-  { at: 68.5, hold: 6.0, text: "It is in the escrow contract, not in the agent.", sub: "A transaction above it reverts. The agent cannot authorise one, and neither can you.", place: "bottom" },
+  // --------------------------------------------------------- negotiation
+  { at: 77.0, hold: 5.0, text: "It opens under the ceiling and concedes in steps.", sub: "Six turns, then it stops. It never implies a budget or an urgency it does not have.", place: "bottom" },
+  { at: 83.0, hold: 5.6, text: "Eleven held out above their ceiling.", sub: "It walked away from all eleven. It could not have paid them: the contract reverts above the ceiling.", place: "bottom", worked: true },
 
-  // ----------------------------------------------------------- negotiation
-  { at: 78.5, hold: 5.0, text: "Forty negotiations, six turns each.", place: "bottom", worked: true },
-  { at: 84.0, hold: 5.5, text: "Eleven held out above their ceiling.", sub: "The agent walked away from all eleven. Nine refused outright. Fifteen never replied.", place: "bottom", worked: true },
+  // ------------------------------------------------------ escrow and release
+  { at: 91.0, hold: 5.0, text: "You approve every deal, from your own account.", sub: "Scout holds no key to your money. It can quote. It cannot spend.", place: "bottom" },
+  { at: 96.4, hold: 4.6, text: "The USDC goes into escrow. Not to the creator.", place: "bottom" },
+  { at: 101.2, hold: 4.6, text: "Post verified, escrow releases.", sub: "Creator paid and 15% taken in one transaction. No post, and it refunds itself.", place: "bottom" },
 
-  // ---------------------------------------------------------------- escrow
-  { at: 94.5, hold: 5.5, text: "Five deals. You approve each one.", sub: "The money goes into escrow, not to the creator.", place: "bottom", worked: true },
-  { at: 100.5, hold: 4.5, text: "No post, no payment.", sub: "The escrow expires on its own and refunds itself. Nobody has to notice.", place: "bottom" },
-
-  // ------------------------------------------------------------- the result
-  { at: 106.5, hold: 5.5, text: "$274. 95 signups. $2.88 each.", place: "centre", worked: true },
-  { at: 113.0, hold: 6.5, text: "It tells you what a customer will cost.", place: "centre" },
+  // ------------------------------------- what Scout earns, and what it becomes
+  { at: 106.2, hold: 4.4, text: "Scout earns 15% of what settles. Nothing else.", sub: "No retainer, no fee per creator, no markup on the price. It fronts nothing and holds nothing.", place: "bottom", worked: true },
+  { at: 110.8, hold: 4.4, text: "Every settled deal writes a price band to that creator's ENS name.", sub: "A public rate card for people who never had one. The roster compounds; the roster is the moat.", place: "bottom" },
+  { at: 115.4, hold: 4.6, text: "$2.88 a signup.", sub: "Against $1,333. Settled in USDC, checkable by anyone.", place: "centre", worked: true },
 ];
 
 export function linesAt(t: number): Line[] {
