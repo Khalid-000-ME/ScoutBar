@@ -5,8 +5,8 @@ Spoken lines are in quotes. Actions are in brackets. Say each line, then do the 
 ## Before you start (not on stage)
 
 - Start the app with `npm run dev`. Check the business wallet holds at least 3.5 USDC.
-- Open three tabs: `/deck`, `/campaigns/new` and `/chain`. Keep `/runs` in a fourth tab.
-- Do not run any simulation before the demo, because each one spends testnet USDC.
+- Open three tabs: `/deck`, `/campaigns/new` and `/runs`. Have a terminal open at the repo root.
+- Do not run any simulation before the demo, because each one spends testnet USDC. `sim:deal` and `sim:guards` together cost about 1.73 USDC.
 - Press F on `/deck` for full screen. Press H to hide the controls.
 
 All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A deal costs $1.15, which is the price plus the 15% fee.
@@ -31,19 +31,21 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 ## 3. The proof, live on chain (about 90 seconds)
 
-[Switch to `/chain`] "Now I will show a real deal. This is Hedera testnet, real USDC and a real contract. Nothing is mocked."
+[Open `/runs` on screen, with a terminal beside it] "Now I will run a real deal. This is Hedera testnet, real USDC and a real contract. Nothing is mocked. Watch this page while I run one command."
 
-1. [Press Quote] "The agent quotes one dollar. Its ceiling is a dollar fifty, and that ceiling is written into the contract."
-2. [Press Approve] "Only the business can approve. If the agent tries it, the contract rejects it."
-3. [Press Escrow] "My USDC leaves the treasury and sits in the contract: one dollar fifteen, the price plus the 15% fee. The creator has not been paid yet."
-4. [Press Mark delivered] "The agent records the post's hash on chain. No money moves."
-5. [Press Settle] "Anyone can press this once the post is delivered. The creator receives exactly one dollar, and the fee goes in the same transaction."
+[In the terminal, run `npm run sim:deal`. Each step appears on `/runs` within a few seconds. Talk over it using the lines below.]
 
-[Open the HashScan link of the last transaction] "Here is the transaction, public and checkable."
+1. Quote: "The agent quotes one dollar. Its ceiling is a dollar fifty, and that ceiling is written into the contract."
+2. Approve: "Only the business can approve. If the agent tries it, the contract rejects it."
+3. Escrow: "My USDC leaves the treasury and sits in the contract: one dollar fifteen, the price plus the 15% fee. The creator has not been paid yet."
+4. Mark delivered: "The agent records the post's hash on chain. No money moves."
+5. Settle: "Anyone can press this once the post is delivered. The creator receives exactly one dollar, and the fee goes in the same transaction."
+
+[Click a HashScan link on `/runs`] "Here is the transaction, public and checkable."
 
 ## 4. What the contract refuses (about 30 seconds, optional)
 
-[Open `/runs`. Only if you have time, run `npm run sim:guards` in a terminal beforehand and show the results] "We also tested the failures. A quote above the ceiling is refused. Escrow before approval is refused. A payout before the post is delivered is refused. A deal cannot be paid twice. The rules are enforced by the contract, not by trusting us."
+[In the terminal, run `npm run sim:guards`. It costs 0.58 USDC.] "Now the failures. A quote above the ceiling is refused. Escrow before approval is refused. A payout before the post is delivered is refused. A deal cannot be paid twice. The rules are enforced by the contract, not by trusting us."
 
 ## 5. Close (deck, last slide)
 
@@ -51,7 +53,6 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 ## If something goes wrong
 
-- A button is greyed out: the contract enforces the order, so press the previous step first.
-- An "AboveCeiling" error: you changed the price. Reload the page to reset to the $1.00 default.
+- An "AboveCeiling" error: you set `SIM_PRICE` above 1.5. Unset it to go back to the $1.00 default.
 - A transaction hangs: Hashio can be slow. Wait ten seconds before you retry, and say "testnet is a little slow today."
 - The wallet is low: top up at faucet.circle.com (Hedera testnet).
