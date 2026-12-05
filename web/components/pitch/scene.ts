@@ -1795,7 +1795,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     const gx = mix(GATE.waste.x, GATE.pass.x, ease(t, 24, 43));
     const gx2 = mix(gx, GATE.assess.x, ease(t, 52, 59));
     const toRowG = ease(t, GATE.assess.t + 3, GATE.assess.t + 9);
-    const leaveG = ease(t, GATE.negotiate.t + 4, GATE.negotiate.t + 12);
+    const leaveG = ease(t, GATE.negotiate.t + 3, GATE.negotiate.t + 7.5);
     giant.position.set(
       mix(gx2, gpos.x, toRowG),
       mix(3.1, GIANT_CEIL + 1.68, toRowG) + leaveG * 7,
@@ -1803,7 +1803,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     );
     giant.quaternion.copy(camera.quaternion);
     const gm = giant.material as THREE.MeshPhysicalMaterial;
-    gm.opacity = band(t, -1, 96, 2) * (1 - leaveG * 0.9);
+    gm.opacity = band(t, -1, 96, 2) * (1 - leaveG);
     giant.visible = gm.opacity > 0.02;
 
     (base.material as THREE.MeshBasicMaterial).opacity = 0.3 * band(t, GATE.assess.t + 4, GATE.escrow.t, 2);

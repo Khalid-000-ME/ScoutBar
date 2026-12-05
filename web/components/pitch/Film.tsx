@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFilm, type Film as Scene } from "./scene";
 import { Mark } from "@/components/Beacon";
-import { ACTS, actStart, END_SECONDS, linesAt, segmentAt, SLIDE_SECONDS, SLIDES, TOTAL as DURATION, workedAt } from "./script";
+import { ACTS, actStart, pictureTime, END_SECONDS, linesAt, segmentAt, SLIDE_SECONDS, SLIDES, TOTAL as DURATION, workedAt } from "./script";
 
 /**
  * The player.
@@ -61,7 +61,7 @@ export function Film() {
       }
       const seg = segmentAt(tRef.current);
       // Under a slide, hold the clip's first frame so the cut lands on it.
-      if (seg.kind !== "end") scene.render(seg.kind === "clip" ? seg.t : (ACTS[seg.act]?.at ?? 0));
+      if (seg.kind !== "end") scene.render(pictureTime(seg.act, seg.kind === "clip" ? seg.t : -1));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -120,7 +120,7 @@ export function Film() {
   const slide = seg.kind === "slide" ? SLIDES[seg.index] : undefined;
   // Fade in over the first half second, out over the last.
   const slideAlpha = seg.kind === "slide" ? Math.min(1, seg.local / 0.4, (SLIDE_SECONDS - seg.local) / 0.4) : 0;
-  const endAlpha = seg.kind === "end" ? Math.min(1, seg.local / 0.8) : 0;
+  const endAlpha = seg.kind === "end" ? Math.min(1, (END_SECONDS - seg.local) / 0.5) : 0;
   void END_SECONDS;
 
   return (
@@ -222,7 +222,7 @@ export function Film() {
         <p className="film__note">Worked example — the demo campaign, same figures as /slate</p>
       )}
 
-      {t < 1.2 && !playing && ready && (
+      {false && ready && (
         <div className="film__start">
           <p className="cap__big wordmark">Scout Bar</p>
           <p className="cap__sub">Press space.</p>

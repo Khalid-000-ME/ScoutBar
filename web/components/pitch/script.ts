@@ -214,7 +214,9 @@ export const TOTAL =
   ACTS.length * SLIDE_SECONDS + (LAST_CLIP_CUT - (ACTS[0]?.at ?? 0)) + END_SECONDS;
 
 export function segmentAt(T: number): Segment {
-  let cursor = 0;
+  // The film opens on the mark and the tagline.
+  if (T < END_SECONDS) return { kind: "end", local: T, act: 0 };
+  let cursor = END_SECONDS;
   for (const s of TIMELINE) {
     if (T < cursor + SLIDE_SECONDS) return { kind: "slide", index: s.act, local: T - cursor, act: s.act };
     cursor += SLIDE_SECONDS;
@@ -223,11 +225,31 @@ export function segmentAt(T: number): Segment {
     if (T < cursor + len) return { kind: "clip", t: s.from + (T - cursor), act: s.act };
     cursor += len;
   }
-  return { kind: "end", local: T - cursor, act: ACTS.length - 1 };
+  return { kind: "clip", t: LAST_CLIP_CUT, act: ACTS.length - 1 };
 }
 
 export function actStart(i: number): number {
-  let cursor = 0;
+  let cursor = END_SECONDS;
   for (let k = 0; k < i; k++) cursor += SLIDE_SECONDS + (Math.min(TIMELINE[k]!.to, LAST_CLIP_CUT) - TIMELINE[k]!.from);
   return cursor;
+}
+
+/**
+ * The picture's clock inside a clip.
+ *
+ * The 3D is one continuous take, so the next act's objects begin arriving a
+ * few seconds before its act starts. Inside a clip the picture is held on a
+ * settled frame at both ends - captions keep running on the real clock - so
+ * a slide never cuts in over something half-built.
+ */
+export const HOLD_HEAD = 1.5;
+export const HOLD_TAIL = 6;
+
+export function pictureTime(act: number, t: number): number {
+  const s = TIMELINE[act];
+  if (!s) return t;
+  const to = Math.min(s.to, LAST_CLIP_CUT);
+  const lo = s.from + HOLD_HEAD;
+  const hi = Math.max(lo, to - HOLD_TAIL);
+  return Math.min(hi, Math.max(lo, t));
 }
