@@ -13,5 +13,7 @@
       "address": "0xef5b99b7e96d2369d3696f2f409630dbdbdbe4f3",
       "txHash": "0x3a539d0de7d3e5fe1284ebb940dd5f7eb62b872838de150236808ca6b841fb79"
     }
-  }
+  },
+  "superseded": true,
+  "note": "Settles in a faucet token written for this repo. Superseded by the deploy against Circle's testnet USDC."
 }

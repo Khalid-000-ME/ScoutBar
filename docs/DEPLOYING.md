@@ -49,9 +49,30 @@ node script/record.mjs 296
 `deployments/296.json`. That file is what the site's **On chain** page reads,
 so an address appears there only because a transaction was sent.
 
-With `USDC_ADDRESS` unset the script also deploys a faucet token and mints
-$1,000 of it to the treasury, so the first deal can be escrowed in the same
-session. Set `USDC_ADDRESS` and it uses that token instead and mints nothing.
+### The token
+
+There is no mock token and no default. The escrow settles in real USDC or it
+does not deploy.
+
+On Hedera testnet that is Circle's own test token, **0.0.429274**, whose EVM
+facade is `0x0000000000000000000000000000000000068cda`.
+
+Two things follow from it being a real HTS token rather than an ERC-20, and
+neither is optional:
+
+**Association.** On Hedera a token is a ledger entity, not a contract, and an
+account cannot receive one it has not been associated with. Every party needs
+it once — the treasury, the fee recipient, the creator — and the escrow
+contract associates itself during the deploy. For an account:
+
+```sh
+node contracts/script/associate.mjs 0.0.<account> PRIVATE_KEY
+```
+
+**A faucet with a human in it.** Get test USDC from
+[faucet.circle.com](https://faucet.circle.com), choosing Hedera Testnet. The
+receiving account must already be associated. There is no API for this; it
+needs a browser.
 
 ## Prove it works
 

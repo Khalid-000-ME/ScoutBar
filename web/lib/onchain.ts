@@ -19,6 +19,8 @@ import { join } from "node:path";
  */
 
 export interface Deployed {
+  superseded?: boolean;
+  note?: string;
   chainId: number;
   network: string;
   explorer: string | null;
@@ -57,6 +59,8 @@ export interface ProofDeal {
 }
 
 export interface Proof {
+  superseded?: boolean;
+  settledIn?: string;
   chainId: number;
   network: string;
   explorer: string | null;

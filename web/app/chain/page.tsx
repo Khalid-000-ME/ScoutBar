@@ -34,7 +34,10 @@ export default function Chain() {
           {live.map((d) => (
             <div className="card" key={d.chainId}>
               <div className="card__h">
-                <span>{d.network}</span>
+                <span>
+                  {d.network}
+                  {d.superseded && <span className="tag tag--bad" style={{ marginLeft: "var(--s-3)" }}>superseded</span>}
+                </span>
                 <span>
                   chain {d.chainId} · block {d.block ?? "—"} · {d.deployedAt.slice(0, 10)}
                 </span>
@@ -81,7 +84,10 @@ export default function Chain() {
               {p.deals.map((deal) => (
                 <div className="card" key={deal.dealKey}>
                   <div className="card__h">
-                    <span>{deal.name}</span>
+                    <span>
+                      {deal.name}
+                      {p.superseded && <span className="tag tag--bad" style={{ marginLeft: "var(--s-3)" }}>not USDC</span>}
+                    </span>
                     <span>
                       ${(Number(deal.priceMinor) / 1e6).toFixed(2)} under a $
                       {(Number(deal.ceilingMinor) / 1e6).toFixed(2)} ceiling · {p.feeBps / 100}% fee

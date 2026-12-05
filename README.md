@@ -94,7 +94,7 @@ Foundry's broadcast file, so they are downstream of a transaction rather than of
 | | Address |
 |---|---|
 | `PromoDeal` | [`0xEf5b99b7e96D2369D3696f2f409630DbdBDBe4f3`](https://hashscan.io/testnet/contract/0xef5b99b7e96d2369d3696f2f409630dbdbdbe4f3) |
-| `TestUSDC` (faucet, testnet only) | [`0x395D40C6edbD140b1366E179dd4346F73D4e81b8`](https://hashscan.io/testnet/contract/0x395d40c6edbd140b1366e179dd4346f73d4e81b8) |
+| `USDC` | Circle's testnet token [`0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
 
 A deployed address proves a contract exists. It does not prove money moves the way the contract
 claims, so two deals were run end to end on it — quote, approval, escrow, delivery, settlement —

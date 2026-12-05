@@ -12,7 +12,7 @@
     "businessAndTreasury": "890000000",
     "note": "Two deals: $68.00 + $42.00 to the creator, $10.20 + $6.30 in fees back to the fee recipient."
   },
-  "note": "The agent is now a separate key from the business, so the reverts above were produced by two different signers. The treasury and the fee recipient are still the business's address.",
+  "note": "These deals exercised the contract correctly, but they settled in a token this repository defined, which makes them a proof of the contract's behaviour and not of anything about money. Superseded by a deploy against Circle's testnet USDC, 0.0.429274.",
   "roles": {
     "business": "0x4c14A01EA4472650e8FCabaF2D5AFFd90ddb2ae7",
     "treasury": "0x4c14A01EA4472650e8FCabaF2D5AFFd90ddb2ae7",
@@ -111,5 +111,7 @@
       "revertedWith": "NotAgent",
       "what": "And the business cannot mint itself a quote either. The roles are separate in both directions."
     }
-  ]
+  ],
+  "superseded": true,
+  "settledIn": "A faucet token written for this repo, not USDC."
 }

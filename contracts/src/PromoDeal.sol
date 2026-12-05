@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {IERC20} from "./interfaces/IERC20.sol";
+import {HTS, IHederaTokenService} from "./interfaces/IHederaTokenService.sol";
 import {ReentrancyGuard} from "./utils/ReentrancyGuard.sol";
 
 /// @title PromoDeal
@@ -146,6 +147,7 @@ contract PromoDeal is ReentrancyGuard {
     error NotYetExpired(uint64 expiresAt);
     error NoDeliverable();
     error TransferFailed();
+    error AssociateFailed(int64 responseCode);
 
     // --------------------------------------------------------------------- //
     // Modifiers
@@ -185,6 +187,38 @@ contract PromoDeal is ReentrancyGuard {
         agent = agent_;
         asset = asset_;
     }
+
+    // --------------------------------------------------------------------- //
+    // Hedera: being allowed to hold the money
+    // --------------------------------------------------------------------- //
+
+    /// @notice Associate this contract with the settlement token.
+    /// @dev On Hedera a token is a ledger entity, not a contract, and an
+    /// account cannot receive one it has not been associated with. An escrow
+    /// that skipped this would accept a quote, accept an approval, and then
+    /// fail at the only moment that matters - when the treasury tries to fund
+    /// it - so it is done once, deliberately, and it is permissionless because
+    /// there is nothing to gain by calling it and something to lose by it
+    /// being forgotten.
+    ///
+    /// Idempotent: the precompile answers ALREADY_ASSOCIATED rather than
+    /// failing, and so does this.
+    ///
+    /// On a chain with no HTS precompile the call simply has no code to run
+    /// and returns empty, which is treated as nothing to do - an ERC-20 needs
+    /// no association and this contract is deployable either way.
+    function associate() external {
+        address token = address(asset);
+        (bool ok, bytes memory out) =
+            HTS.PRECOMPILE.call(abi.encodeWithSelector(IHederaTokenService.associateToken.selector, address(this), token));
+        if (!ok) revert AssociateFailed(0);
+        if (out.length == 0) return;
+        int64 code = abi.decode(out, (int64));
+        if (code != HTS.SUCCESS && code != HTS.ALREADY_ASSOCIATED) revert AssociateFailed(code);
+        emit Associated(token, code);
+    }
+
+    event Associated(address indexed token, int64 responseCode);
 
     // --------------------------------------------------------------------- //
     // Keys

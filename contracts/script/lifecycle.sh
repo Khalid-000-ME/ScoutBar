@@ -40,13 +40,21 @@ send() { cast send --rpc-url "$RPC" --private-key "$1" "${@:2}" >/dev/null; }
 call() { cast call --rpc-url "$RPC" "$@"; }
 
 say "1. the token"
-USDC=$(forge create --rpc-url "$RPC" --private-key "$DEPLOYER_PK" --broadcast \
-  test/mocks/MockUSDC.sol:MockUSDC --json | python3 -c 'import sys,json;print(json.load(sys.stdin)["deployedTo"])')
-echo "   USDC            $USDC"
-
-# $1,000, in the six decimals USDC actually uses.
-send "$DEPLOYER_PK" "$USDC" "mint(address,uint256)" "$TREASURY" 1000000000
-echo "   treasury funded 1000.000000 USDC"
+# On a local node there is no USDC to point at, so the test double from the
+# test tree stands in. On any other chain the real token's address must be
+# supplied: this script will not invent money on a network anyone can read.
+CHAIN=$(cast chain-id --rpc-url "$RPC")
+if [ "$CHAIN" = "31337" ] && [ -z "${USDC_ADDRESS:-}" ]; then
+  USDC=$(forge create --rpc-url "$RPC" --private-key "$DEPLOYER_PK" --broadcast \
+    test/mocks/MockUSDC.sol:MockUSDC --json | python3 -c 'import sys,json;print(json.load(sys.stdin)["deployedTo"])')
+  send "$DEPLOYER_PK" "$USDC" "mint(address,uint256)" "$TREASURY" 1000000000
+  echo "   USDC            $USDC  (local test double)"
+  echo "   treasury funded 1000.000000"
+else
+  USDC="${USDC_ADDRESS:?set USDC_ADDRESS: this script will not deploy a stand-in token on chain $CHAIN}"
+  echo "   USDC            $USDC  (real token)"
+  echo "   treasury holds  $(call "$USDC" 'balanceOf(address)(uint256)' "$TREASURY" | awk '{print $1}')"
+fi
 
 say "2. the escrow"
 ESCROW=$(forge create --rpc-url "$RPC" --private-key "$DEPLOYER_PK" --broadcast \
