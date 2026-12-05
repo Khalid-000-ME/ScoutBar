@@ -37,18 +37,18 @@
 
   /* surfaces, darkest to lightest - below the scale's dark end, so the dark
      stop itself is usable as a raised surface rather than as the floor */
-  --ink-900: #14171c;
-  --ink-850: #181c21;
-  --ink-800: #1c2027;
-  --ink-700: #252a32;
-  --ink-600: #2e343e;
-  --line: rgba(214, 218, 223, 0.12);
-  --line-strong: rgba(214, 218, 223, 0.24);
+  --ink-900: #0d1018;
+  --ink-850: #11151f;
+  --ink-800: #161b27;
+  --ink-700: #1f2533;
+  --ink-600: #2a3142;
+  --line: rgba(197, 207, 232, 0.12);
+  --line-strong: rgba(197, 207, 232, 0.24);
 
   /* text */
-  --text: #d6dadf;
-  --text-dim: rgba(214, 218, 223, 0.64);
-  --text-faint: rgba(214, 218, 223, 0.38);
+  --text: #e2e7f2;
+  --text-dim: rgba(226, 231, 242, 0.64);
+  --text-faint: rgba(226, 231, 242, 0.4);
 
   /* the only two colours that carry meaning: refunded, and forfeited.
      Pulled toward the cool grey so they read as part of the scale rather than
@@ -58,8 +58,19 @@
   --refund-dim: rgba(159, 211, 176, 0.14);
   --forfeit: #e08a72;
   --forfeit-dim: rgba(224, 138, 114, 0.14);
-  /* The one warm note, borrowed from the dithered sunset. Interactive only. */
-  --accent: #e9c49c;
+  /*
+   * The beam.
+   *
+   * A lighthouse throws one colour across dark water, and that is the job this
+   * variable does: it marks the single live thing on a screen and nothing
+   * else. Periwinkle rather than the old sand, because sand sat four degrees
+   * of hue from --forfeit and the two were starting to read as the same
+   * signal. This one cannot be confused with either semantic colour in
+   * grayscale or in colour.
+   */
+  --accent: #8a90ff;
+  --accent-dim: rgba(138, 144, 255, 0.14);
+  --accent-soft: rgba(138, 144, 255, 0.5);
 
   /*
    * Radii, near-square.
@@ -143,6 +154,15 @@ html {
   /* Each pitch beat is its own screen, so scrolling lands on a section rather
      than halfway between two. */
   scroll-snap-type: y proximity;
+}
+
+/* The console is an application frame: one fixed sidebar and one pane that
+   scrolls inside itself. Snapping and a scrolling document both fight that,
+   so both are switched off wherever the frame is on the page - and only at
+   the width where the frame actually has two columns. */
+@media (min-width: 900px) {
+  html:has(.frame) { scroll-snap-type: none; overflow: hidden; }
+  body:has(.frame) { overflow: hidden; height: 100dvh; }
 }
 
 html,
@@ -1132,7 +1152,9 @@ p {
   --refund-dim: rgba(31, 122, 77, 0.12);
   --forfeit: #b23a22;
   --forfeit-dim: rgba(178, 58, 34, 0.12);
-  --accent: #8a5a28;
+  --accent: #4a46c9;
+  --accent-dim: rgba(74, 70, 201, 0.12);
+  --accent-soft: rgba(74, 70, 201, 0.45);
   background: var(--snow-0);
   color: var(--text);
 }
@@ -1300,7 +1322,10 @@ p {
   .rail {
     display: flex;
   }
-  body {
+  /* The landing page is inset by the rail's width so nothing runs under it.
+     The console has no rail, and an unexplained 48px gutter down the right of
+     an application frame reads as a bug. */
+  body:not(:has(.frame)) {
     padding-right: var(--rail-width);
   }
   .nav {
@@ -1952,144 +1977,242 @@ a.foot__value:hover { border-color: var(--text); }
   .index--ledger .index__row > :nth-child(4),
   .index--ledger .index__row > :nth-child(5) { grid-column: auto; }
 }
-
 /* ========================================================================== *
  * The console
  *
- * The pitch pages are a deck: one screen, one point, scroll-snapped. These are
- * the opposite - somebody is working in them, possibly for an hour, and every
- * device that makes a landing page read well makes a working screen tiring.
- * So: no snap, no full-height beats, denser type, and the frame does the
- * organising rather than whitespace.
+ * The pitch pages are a deck: one screen, one point, scroll-snapped. The
+ * console is the opposite. Somebody works in it, so it is an application
+ * frame - a sidebar that never moves and one scrolling pane beside it - and
+ * every screen inside it does exactly one job. No eyebrows, no section
+ * numbers, no closing paragraph. If a sentence is not needed to make a
+ * decision it is not on the screen.
  *
  * Everything below reuses the tokens above. No new colours, no new radii.
  * ========================================================================== */
 
-.app section { scroll-snap-align: none; }
-
-.app .beat {
-  min-height: auto;
-  padding-block: var(--s-6) var(--s-7);
-  justify-content: flex-start;
-}
-
-/* The nav is fixed and transparent over the landing page's full-height hero,
-   which has room to spare under it. A console page opens on a breadcrumb at
-   the very top of the first beat, so without this the path line runs straight
-   under the brand. */
-.app .beat:first-of-type { padding-top: calc(var(--s-7) + 2.5rem); }
-
-/* The page's own heading block: title, one line of context, actions. */
-.console-head {
+.frame {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--s-4);
-  padding-bottom: var(--s-4);
-  border-bottom: 1px solid var(--line-strong);
-  margin-bottom: var(--s-6);
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  height: 100dvh;
+  background: var(--ink-900);
 }
 
-.console-head__actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+/* --------------------------------------------------------- the sidebar -- */
 
-@media (max-width: 759px) {
-  .console-head { grid-template-columns: minmax(0, 1fr); align-items: start; }
-}
-
-/*
- * A worked-example notice.
- *
- * Every console page carries one. It is a hairline band rather than a coloured
- * banner because it is a statement of fact, not a warning, and a yellow strip
- * would be read as an error and then stop being read at all.
- */
-.demo-note {
-  display: flex;
-  gap: var(--s-3);
-  align-items: baseline;
-  padding: var(--s-3) var(--s-4);
-  border: 1px solid var(--line);
-  border-left: 2px solid var(--accent);
-  font-size: var(--t-xs);
-  color: var(--text-faint);
-  line-height: 1.6;
-  margin-bottom: var(--s-6);
-}
-
-.demo-note b { color: var(--accent); font-weight: 400; letter-spacing: 0.08em; }
-
-/* -------------------------------------------------------------- the chat - */
-
-/*
- * The chat column.
- *
- * Records on a rule, not bubbles. A bubble implies two people talking; this is
- * a business instructing an agent and the agent reporting back, and the thing
- * a reader scans for is *what was decided*, which a left-aligned record with a
- * labelled author gives them and a chat bubble does not.
- */
-.chat {
+.side {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  min-height: 32rem;
+  gap: var(--s-2);
+  padding: var(--s-4) var(--s-3);
+  border-right: 1px solid var(--line);
+  background: var(--ink-850);
+  overflow-y: auto;
 }
+
+.side__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-3);
+  color: var(--text);
+}
+
+.side__group {
+  display: block;
+  padding: var(--s-4) var(--s-3) var(--s-2);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.side__link {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-chip);
+  font-size: var(--t-sm);
+  color: var(--text-dim);
+  transition: background-color var(--dur-hover-out) var(--ease-out),
+    color var(--dur-hover-out) var(--ease-out);
+}
+
+.side__link:hover {
+  background: var(--ink-800);
+  color: var(--text);
+  transition-duration: var(--dur-hover-in);
+}
+
+/* The current page is marked by weight and contrast rather than a coloured
+   slab: the sidebar is read dozens of times an hour and a bright block in it
+   becomes the loudest thing on a screen whose job is the content. */
+.side__link--on { background: var(--ink-800); color: var(--text); }
+
+.side__link--new { color: var(--text); }
+.side__key {
+  margin-left: auto;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  color: var(--text-faint);
+}
+
+.side__spacer { flex: 1; }
+
+/* One quiet line, once, instead of a notice band on every screen. */
+.side__foot {
+  padding: var(--s-3);
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+
+.side__foot a { color: var(--text-dim); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ------------------------------------------------------------- the pane - */
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* A thin bar: where you are, and at most two actions. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 3.25rem;
+  padding: 0 var(--s-5);
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+
+.bar__title { font-size: var(--t-sm); color: var(--text); }
+.bar__sub {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--t-xs);
+  color: var(--text-faint);
+}
+.bar__actions { margin-left: auto; display: flex; gap: var(--s-2); align-items: center; }
+
+.pane__body { flex: 1; overflow-y: auto; }
+.pane__pad { padding: var(--s-6) var(--s-5) var(--s-7); max-width: 64rem; }
+
+.pane__h {
+  font-size: var(--t-xl);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--s-2);
+}
+
+.pane__lede {
+  font-size: var(--t-sm);
+  color: var(--text-faint);
+  line-height: 1.6;
+  margin: 0 0 var(--s-6);
+  max-width: 56ch;
+}
+
+@media (max-width: 899px) {
+  .frame { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 100dvh; }
+  .side {
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    padding: var(--s-2) var(--s-3);
+    gap: var(--s-1);
+  }
+  .side__brand { margin: 0; padding-inline: var(--s-2); }
+  .side__group, .side__foot, .side__spacer, .side--hide-sm { display: none; }
+  .side__link { white-space: nowrap; }
+  .pane { overflow: visible; }
+  .pane__body { overflow: visible; }
+}
+
+/* --------------------------------------------------------------- chat --- */
+
+/*
+ * Two states, and the difference between them is the whole interaction.
+ *
+ * Empty, the composer sits in the middle of the pane under a single question,
+ * because at that moment the only thing on the screen worth doing is typing
+ * in it. Once there is a conversation the composer drops to the bottom and
+ * stays there, because from then on the thing worth looking at is what was
+ * said and the composer is a tool, not the subject.
+ */
+.chat { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+.chat--empty {
+  justify-content: center;
+  align-items: center;
+  padding: var(--s-6) var(--s-5);
+}
+
+.chat--empty .composer-wrap { width: min(44rem, 100%); padding: 0; }
+
+.chat__greet {
+  text-align: center;
+  margin-bottom: var(--s-6);
+}
+
+.chat__greet h1 {
+  font-size: var(--t-xl);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--s-3);
+}
+
+.chat__greet p { font-size: var(--t-sm); color: var(--text-faint); margin: 0; }
 
 .chat__log {
   flex: 1;
   overflow-y: auto;
-  max-height: 36rem;
-  padding: var(--s-2) 0;
+  min-height: 0;
+  padding: var(--s-6) var(--s-5) var(--s-4);
 }
 
-.msg {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  gap: var(--s-4);
-  padding: var(--s-4) var(--s-5);
-  border-bottom: 1px solid var(--line);
-}
+.chat__inner { max-width: 48rem; margin: 0 auto; }
 
-.msg:last-child { border-bottom: 0; }
-
-/* The agent's turns are the ones with reasoning in them, so they get the
-   raised surface and the business's turns stay flush. */
-.msg--scout { background: var(--ink-850); }
+/* Records on a rule, not bubbles. A bubble implies two people chatting; this
+   is a business instructing an agent and the agent reporting back, and what a
+   reader scans for is what was decided. */
+.msg { padding: var(--s-4) 0; }
+.msg + .msg { border-top: 1px solid var(--line); }
 
 .msg__who {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: var(--t-xs);
-  letter-spacing: 0.08em;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-faint);
-  line-height: 1.5;
+  margin-bottom: var(--s-2);
 }
 
 .msg--scout .msg__who { color: var(--accent); }
-
-.msg__at {
-  display: block;
-  font-size: 0.625rem;
-  color: var(--text-faint);
-  margin-top: 2px;
-  letter-spacing: 0.04em;
-  text-transform: none;
-}
+.msg__at { letter-spacing: 0.04em; text-transform: none; }
 
 .msg__body {
   font-size: var(--t-sm);
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--text-dim);
   white-space: pre-wrap;
   margin: 0;
 }
 
 .msg--scout .msg__body { color: var(--text); }
-
 .msg__files { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
 
-/* A file, as a ruled chip. The extension is the icon - a generic page glyph
-   says less than the three letters that are already in the name. */
 .file-chip {
   display: inline-flex;
   align-items: center;
@@ -2114,6 +2237,7 @@ a.foot__value:hover { border-color: var(--text); }
   font-size: 0.5625rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  border-radius: 3px;
 }
 
 .file-chip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2131,26 +2255,38 @@ a.foot__value:hover { border-color: var(--text); }
 
 .file-chip__drop:hover { color: var(--forfeit); }
 
-/* ---------------------------------------------------------- the composer - */
+/* ------------------------------------------------------------ composer -- */
 
-.composer {
-  border-top: 1px solid var(--line-strong);
-  background: var(--ink-850);
+.composer-wrap {
+  flex: none;
+  padding: var(--s-3) var(--s-5) var(--s-5);
 }
 
-.composer--over { background: var(--ink-700); }
+.composer-wrap > * { max-width: 48rem; margin-inline: auto; }
+
+.composer {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-tile);
+  background: var(--ink-850);
+  transition: border-color var(--dur-hover-out) var(--ease-out);
+}
+
+.composer:focus-within { border-color: var(--text-faint); }
+.composer--over { border-color: var(--accent); }
 
 .composer__field {
+  display: block;
   width: 100%;
-  min-height: 5.5rem;
-  resize: vertical;
+  min-height: 3.25rem;
+  max-height: 14rem;
+  resize: none;
   border: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
   font-size: var(--t-sm);
   line-height: 1.6;
-  padding: var(--s-4) var(--s-5);
+  padding: var(--s-4) var(--s-4) var(--s-2);
   outline: none;
 }
 
@@ -2159,136 +2295,126 @@ a.foot__value:hover { border-color: var(--text); }
 .composer__bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-3) var(--s-3) var(--s-5);
-  flex-wrap: wrap;
+  gap: var(--s-2);
+  padding: 0 var(--s-3) var(--s-3);
 }
 
+.composer__spacer { flex: 1; }
+
+/* Icon-sized, so the composer reads as one object rather than a toolbar. */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-round);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: background-color var(--dur-hover-out) var(--ease-out), color var(--dur-hover-out) var(--ease-out);
+}
+
+.icon-btn:hover { background: var(--ink-800); color: var(--text); transition-duration: var(--dur-hover-in); }
+
+.icon-btn--send {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--ink-900);
+}
+
+.icon-btn--send:hover { background: var(--text); color: var(--ink-900); opacity: 0.86; }
+.icon-btn--send:disabled { opacity: 0.3; cursor: default; }
+
+.composer__files { padding: 0 var(--s-4) var(--s-3); display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
 .composer__hint {
+  display: block;
+  margin-top: var(--s-2);
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.625rem;
   color: var(--text-faint);
-  letter-spacing: 0.04em;
+  text-align: center;
 }
 
-.composer__files { padding: 0 var(--s-5) var(--s-3); display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* Starting points, offered only on an empty chat. */
+.seeds { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; margin-top: var(--s-4); }
 
-/* -------------------------------------------------------- the side column */
-
-.console-split {
-  display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: var(--s-6);
-  align-items: start;
-}
-
-/* The chat is shorter than the column of panels beside it. Rather than leave a
-   tall empty gutter, it holds position while the decisions scroll past - which
-   is also the reading order, since the conversation is the context for every
-   row on the right. Only above the collapse, where there are two columns to
-   hold apart. */
-@media (min-width: 1024px) {
-  .console-split > .chat { position: sticky; top: calc(var(--s-6) + 3.5rem); }
-}
-
-@media (max-width: 1023px) {
-  .console-split { grid-template-columns: minmax(0, 1fr); }
-}
-
-.panel {
+.seed {
+  padding: var(--s-2) var(--s-3);
   border: 1px solid var(--line);
+  border-radius: var(--r-chip);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--t-xs);
+  cursor: pointer;
+  transition: background-color var(--dur-hover-out) var(--ease-out), color var(--dur-hover-out) var(--ease-out);
 }
 
-.panel__head {
+.seed:hover { background: var(--ink-800); color: var(--text); transition-duration: var(--dur-hover-in); }
+
+/* ------------------------------------------------------------- the rail - */
+
+.with-rail { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; min-height: 0; flex: 1; }
+.rail-col { border-left: 1px solid var(--line); overflow-y: auto; min-height: 0; background: var(--ink-850); }
+
+@media (max-width: 1199px) {
+  .with-rail { grid-template-columns: minmax(0, 1fr); }
+  .rail-col { border-left: 0; border-top: 1px solid var(--line); }
+}
+
+.rail__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--s-3);
   padding: var(--s-3) var(--s-4);
   border-bottom: 1px solid var(--line);
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: var(--t-xs);
-  letter-spacing: 0.08em;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-faint);
+  position: sticky;
+  top: 0;
+  background: var(--ink-850);
+  z-index: 1;
 }
 
-.panel__note {
-  padding: var(--s-3) var(--s-4);
-  font-size: var(--t-xs);
-  line-height: 1.6;
-  color: var(--text-faint);
-  border-top: 1px solid var(--line);
-}
+.rail__note { padding: var(--s-3) var(--s-4); font-size: var(--t-xs); line-height: 1.6; color: var(--text-faint); }
 
-/* ------------------------------------------------------- the mode switch - */
+/* A two-position control. Both positions are "on", so it is a pair of
+   segments rather than a switch. */
+.seg { display: flex; padding: var(--s-3) var(--s-4) 0; gap: 0; }
 
-/*
- * Two mutually exclusive ways to commit money, as labelled cards rather than a
- * toggle.
- *
- * A switch would be wrong here: a switch implies on and off, and both of these
- * are on. One reviews every deal and one approves under a cap you set, and the
- * difference between them is worth three lines of explanation each, which a
- * switch has nowhere to put.
- */
-.modes { display: grid; }
-
-.mode {
-  display: grid;
-  grid-template-columns: 1.125rem minmax(0, 1fr);
-  gap: var(--s-3);
-  padding: var(--s-4);
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-  text-align: left;
-  background: none;
-  border-left: 0; border-right: 0; border-top: 0;
-  color: inherit;
-  font: inherit;
-  transition: background-color var(--dur-hover-out) var(--ease-out);
-}
-
-.mode:last-child { border-bottom: 0; }
-.mode:hover { background: var(--ink-850); transition-duration: var(--dur-hover-in); }
-.mode--on { background: var(--ink-800); }
-
-.mode__dot {
-  width: 1.125rem;
-  height: 1.125rem;
+.seg button {
+  flex: 1;
+  padding: var(--s-2);
   border: 1px solid var(--line-strong);
-  border-radius: var(--r-round);
-  margin-top: 2px;
-  display: grid;
-  place-items: center;
+  background: transparent;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: var(--t-xs);
+  cursor: pointer;
 }
 
-.mode--on .mode__dot { border-color: var(--accent); }
-.mode--on .mode__dot::after {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: var(--r-round);
-  background: var(--accent);
-}
+.seg button:first-child { border-radius: var(--r-chip) 0 0 var(--r-chip); }
+.seg button:last-child { border-radius: 0 var(--r-chip) var(--r-chip) 0; border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink-700); color: var(--text); }
 
-.mode__title { font-size: var(--t-sm); font-weight: 500; }
-.mode--on .mode__title { color: var(--text); }
-.mode__body { font-size: var(--t-xs); color: var(--text-faint); line-height: 1.6; margin: 4px 0 0; }
-
-.mode__cap {
+.cap-row {
   display: flex;
   align-items: center;
   gap: var(--s-2);
-  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-4) 0;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: var(--t-xs);
   color: var(--text-dim);
 }
 
-.mode__cap input {
-  width: 6rem;
+.cap-row input {
+  width: 5rem;
   height: var(--control-s);
   background: var(--ink-900);
   border: 1px solid var(--line-strong);
@@ -2299,28 +2425,43 @@ a.foot__value:hover { border-color: var(--text); }
   outline: none;
 }
 
-.mode__cap input:focus { border-color: var(--accent); }
+.cap-row input:focus { border-color: var(--accent); }
 
-/* ------------------------------------------------------- the creator list */
+/* ------------------------------------------------------- the creator row */
 
 .who {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s-3) var(--s-4);
-  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  align-items: baseline;
   padding: var(--s-3) var(--s-4);
   border-bottom: 1px solid var(--line);
   transition: background-color var(--dur-hover-out) var(--ease-out);
 }
 
 .who:last-of-type { border-bottom: 0; }
-a.who:hover { background: var(--ink-850); transition-duration: var(--dur-hover-in); }
+a.who:hover { background: var(--ink-800); transition-duration: var(--dur-hover-in); }
 
-.who__name { font-size: var(--t-sm); display: flex; align-items: baseline; gap: var(--s-2); }
-.who__hash { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; color: var(--text-faint); }
+.who__name { font-size: var(--t-sm); color: var(--text); }
 .who__meta { font-size: var(--t-xs); color: var(--text-faint); margin-top: 3px; }
 .who__price { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); text-align: right; white-space: nowrap; }
 .who__cpc { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; color: var(--text-faint); text-align: right; }
+.who__act { grid-column: 1 / -1; display: flex; gap: var(--s-2); }
+
+.who__act button {
+  padding: 4px var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-chip);
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: var(--t-xs);
+  cursor: pointer;
+}
+
+.who__act button:hover { background: var(--ink-800); color: var(--text); }
+.who__act button[data-on="yes"] { background: var(--text); border-color: var(--text); color: var(--ink-900); }
+.who__act button[data-on="no"] { border-color: var(--forfeit); color: var(--forfeit); }
 
 /* A status word, set as a label rather than a coloured pill: there are six of
    them and six pills in a column is a sweet shop. */
@@ -2330,25 +2471,78 @@ a.who:hover { background: var(--ink-850); transition-duration: var(--dur-hover-i
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-faint);
+  white-space: nowrap;
 }
 
 .tag--good { color: var(--refund); }
 .tag--bad { color: var(--forfeit); }
 .tag--live { color: var(--accent); }
 
-/* ------------------------------------------------------------ the gauge -- */
+/* ----------------------------------------------------------- flat lists - */
 
 /*
- * A budget bar, in three parts: settled, escrowed, and waiting on you.
- *
- * One bar rather than three numbers because the question it answers is "how
- * much room is left", which is a length, not an arithmetic problem.
+ * One list style for every table on the console: campaigns, movements, the
+ * working behind a price. Four different table treatments on four screens is
+ * most of what made these pages feel busy.
  */
+.list { border-top: 1px solid var(--line); }
+
+.list__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-2) var(--s-4);
+  align-items: baseline;
+  padding: var(--s-4) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  transition: background-color var(--dur-hover-out) var(--ease-out);
+}
+
+a.list__row:hover { background: var(--ink-850); transition-duration: var(--dur-hover-in); }
+
+.list__name { font-size: var(--t-sm); color: var(--text); display: flex; align-items: baseline; gap: var(--s-3); }
+.list__meta { font-size: var(--t-xs); color: var(--text-faint); margin-top: 4px; line-height: 1.6; }
+.list__fig { font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-sm); text-align: right; white-space: nowrap; }
+.list__sub { font-family: var(--font-mono), ui-monospace, monospace; font-size: 0.625rem; color: var(--text-faint); text-align: right; }
+
+/* ------------------------------------------------------------ the figures */
+
+.figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+  overflow: hidden;
+  margin-bottom: var(--s-6);
+}
+
+.fig { padding: var(--s-4); border-right: 1px solid var(--line); }
+.fig:last-child { border-right: 0; }
+
+.fig__k {
+  display: block;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: var(--s-2);
+}
+
+.fig__v { display: block; font-family: var(--font-mono), ui-monospace, monospace; font-size: var(--t-md); color: var(--text); }
+.fig__n { display: block; font-size: var(--t-xs); color: var(--text-faint); margin-top: 4px; line-height: 1.5; }
+
+@media (max-width: 599px) {
+  .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fig { border-bottom: 1px solid var(--line); }
+}
+
+/* ------------------------------------------------------------ the gauge -- */
+
 .gauge {
   display: flex;
-  height: 0.5rem;
-  border: 1px solid var(--line-strong);
-  background: var(--ink-900);
+  height: 0.375rem;
+  border-radius: var(--r-chip);
+  background: var(--ink-700);
   overflow: hidden;
 }
 
@@ -2360,12 +2554,114 @@ a.who:hover { background: var(--ink-850); transition-duration: var(--dur-hover-i
 .gauge-key {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-4);
-  margin-top: var(--s-3);
+  gap: var(--s-3);
+  margin-top: var(--s-2);
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.625rem;
   color: var(--text-faint);
 }
 
 .gauge-key span { display: inline-flex; align-items: center; gap: 6px; }
-.gauge-key i { width: 8px; height: 8px; display: inline-block; }
+.gauge-key i { width: 8px; height: 8px; display: inline-block; border-radius: 2px; }
+
+/* A quiet card for the things that are neither a list nor a figure. */
+.card { border: 1px solid var(--line); border-radius: var(--r-tile); overflow: hidden; margin-bottom: var(--s-5); }
+
+.card__h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.card__b { padding: var(--s-4); font-size: var(--t-sm); color: var(--text-dim); line-height: 1.7; }
+.card__b p { margin: 0 0 var(--s-3); }
+.card__b p:last-child { margin-bottom: 0; }
+
+.pairs { display: grid; gap: 0; }
+
+.pair {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.pair:last-child { border-bottom: 0; }
+.pair__k { font-size: var(--t-sm); color: var(--text); }
+.pair__v { font-size: var(--t-xs); color: var(--text-faint); line-height: 1.65; }
+
+@media (max-width: 699px) {
+  .pair { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+}
+
+/* ------------------------------------------------------------ the beacon */
+
+/*
+ * The mark, working.
+ *
+ * The beams turn about the lantern on the Y axis. In projection that is what
+ * a real beam does - it narrows to nothing as it points at the viewer, widens
+ * as it comes round, and reappears on the far side - so the animation is one
+ * rotation rather than a stack of easing tricks.
+ *
+ * `perspective` is set on the svg because the transform is applied to a group
+ * inside it. Where 3D transforms on SVG children are not honoured the group
+ * still squashes along X, which reads as the same sweep, flatter.
+ */
+.beacon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--accent);
+}
+
+.beacon svg { overflow: visible; perspective: 90px; }
+
+.beacon__beam {
+  transform-box: view-box;
+  transform-origin: 24px 10px;
+  animation: beacon-sweep 3s linear infinite;
+}
+
+@keyframes beacon-sweep {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+.beacon__label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: var(--t-xs);
+  color: var(--text-faint);
+  letter-spacing: 0.04em;
+}
+
+/* Motion here is information, but it is not worth making anyone ill for: with
+   reduced motion the beams hold still and the mark simply pulses. */
+@media (prefers-reduced-motion: reduce) {
+  .beacon__beam { animation: beacon-fade 1.6s ease-in-out infinite; }
+  @keyframes beacon-fade {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 1; }
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

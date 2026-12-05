@@ -1,28 +1,19 @@
 import { commissionMinor, costPerConversionMinor, formatAmount } from "@scout/shared";
-import { Nav } from "@/components/Nav";
-import { Footer } from "@/components/Footer";
+import { Shell } from "@/components/Shell";
 import { creator, FEE_BPS } from "@/lib/demo";
 
 /**
- * One creator, and the whole case for or against buying from them.
+ * One creator, on one screen.
  *
- * The order of this page is the order the decision actually gets made, and it
- * is deliberately not the order a media kit would use. Followers appear late
- * and small. What appears first is the price and what it buys, because the
- * claim the product is built on is that the follower count is the least
- * informative number on the page.
+ * The order is the order the decision gets made, and it is deliberately not
+ * the order a media kit would use: followers appear in the working, late and
+ * small, only to show that nothing below them depends on them.
  *
  * The arithmetic is recomputed here from the stored inputs rather than read
- * from a stored result, so a figure on this page cannot drift away from the
- * figures beside it.
+ * from a stored result, so a figure cannot drift away from the ones beside it.
  */
 
-const SURFACE: Record<string, string> = {
-  x: "X",
-  farcaster: "Farcaster",
-  youtube: "YouTube",
-  twitch: "Twitch",
-};
+const SURFACE: Record<string, string> = { x: "X", farcaster: "Farcaster", youtube: "YouTube", twitch: "Twitch" };
 
 export default async function CreatorPage({ params }: { params: Promise<{ hash: string }> }) {
   const { hash } = await params;
@@ -30,342 +21,202 @@ export default async function CreatorPage({ params }: { params: Promise<{ hash: 
 
   if (!found) {
     return (
-      <>
-        <Nav />
-        <main className="app">
-          <section className="beat beat--loose">
-            <div className="bleed">
-              <h1 className="plate plate--lg">No creator by that hash.</h1>
-              <p className="body" style={{ marginTop: "var(--s-4)" }}>
-                <a className="link-underline" href="/campaigns">
-                  Back to the campaigns
-                </a>
-              </p>
-            </div>
-          </section>
-        </main>
-        <Footer />
-      </>
+      <Shell>
+        <div className="bar">
+          <span className="bar__title">Not found</span>
+        </div>
+        <div className="pane__body">
+          <div className="pane__pad">
+            <h1 className="pane__h">No creator by that hash.</h1>
+            <p className="pane__lede">
+              <a className="link-underline" href="/campaigns">
+                Back to the campaigns
+              </a>
+            </p>
+          </div>
+        </div>
+      </Shell>
     );
   }
 
   const { creator: c, campaign } = found;
+  const noun = campaign.conversionDef.replace(/^an? /, "");
   const price = c.priceMinor;
   const cpa = price === null ? null : costPerConversionMinor(price, c.conversions);
-  const headroom = price === null ? null : c.ceilingMinor - price;
+  const reach = Math.round(c.followers * c.reachRate);
+  const value = BigInt(c.conversions) * campaign.valuePerConversionMinor;
 
-  // The ceiling, shown as its own working rather than as a result. Someone who
-  // disagrees with the number should be able to see which input they disagree
-  // with, because that is the only argument worth having about a price.
-  const reachable = Math.round(c.followers * c.reachRate);
-  const valueAtMid = BigInt(c.conversions) * campaign.valuePerConversionMinor;
-
-  const steps: { label: string; value: string; note: string }[] = [
-    {
-      label: "Followers",
-      value: c.followers.toLocaleString(),
-      note: "The number everyone quotes. Nothing below depends on it directly.",
-    },
-    {
-      label: "Reach",
-      value: `${reachable.toLocaleString()} (${(c.reachRate * 100).toFixed(1)}%)`,
-      note: "Observed from their own last posts, not assumed from the platform average.",
-    },
-    {
-      label: "Audience fit",
-      value: `${c.fit}/100 → ${c.relevantAudience.toLocaleString()}`,
-      note: "How much of that reach is the brief's audience rather than any audience.",
-    },
-    {
-      label: "Conversion rate",
-      value: `${(c.convRate.low * 100).toFixed(1)}–${(c.convRate.high * 100).toFixed(1)}%`,
-      note: `Mid ${(c.convRate.mid * 100).toFixed(1)}%. Confidence ${c.confidence}; a wide range is a wide range.`,
-    },
-    {
-      label: `Projected ${campaign.conversionDef.replace(/^an? /, "")}s`,
-      value: String(c.conversions),
-      note: `At the mid estimate. Worth ${formatAmount(valueAtMid)} at ${formatAmount(campaign.valuePerConversionMinor)} each.`,
-    },
-    {
-      label: "Ceiling",
-      value: formatAmount(c.ceilingMinor),
-      note: `That value less the ${campaign.targetMarginBps / 100}% margin you asked to keep. The contract will not approve a cent above it.`,
-    },
+  const working: [string, string, string][] = [
+    ["Followers", c.followers.toLocaleString(), "The number everyone quotes. Nothing below depends on it directly."],
+    [
+      "Reach",
+      `${reach.toLocaleString()} · ${(c.reachRate * 100).toFixed(1)}%`,
+      "Observed from their own posts, not assumed from a platform average.",
+    ],
+    [
+      "Audience fit",
+      `${c.fit}/100 → ${c.relevantAudience.toLocaleString()}`,
+      "How much of that reach is this brief's audience rather than any audience.",
+    ],
+    [
+      "Conversion rate",
+      `${(c.convRate.low * 100).toFixed(1)}–${(c.convRate.high * 100).toFixed(1)}%`,
+      `Mid ${(c.convRate.mid * 100).toFixed(1)}%, ${c.confidence} confidence. A wide range is a wide range.`,
+    ],
+    [
+      `Projected ${noun}s`,
+      String(c.conversions),
+      `Worth ${formatAmount(value)} at ${formatAmount(campaign.valuePerConversionMinor)} each.`,
+    ],
+    [
+      "Ceiling",
+      formatAmount(c.ceilingMinor),
+      `That, less the ${campaign.targetMarginBps / 100}% margin you keep. The contract refuses a cent above it.`,
+    ],
   ];
 
   return (
-    <>
-      <Nav />
-      <main className="app">
-        <section className="beat beat--loose" id="top">
-          <div className="bleed">
-            <p className="eyebrow--path">
-              <a className="link-underline" href={`/campaigns/${campaign.id}`}>
-                {campaign.name}
-              </a>
-              <span>/</span>
-              {c.handle}
-            </p>
+    <Shell>
+      <div className="bar">
+        <a className="bar__title link-underline" href={`/campaigns/${campaign.id}`}>
+          {campaign.name}
+        </a>
+        <span className="bar__sub">/ {c.handle}</span>
+        <div className="bar__actions">
+          <span className="tag">{c.dealState}</span>
+        </div>
+      </div>
 
-            <h1 className="plate plate--xl" style={{ maxWidth: "20ch", marginBottom: "var(--s-4)" }}>
-              {price === null
-                ? "No deal here."
-                : `${cpa === null ? "—" : formatAmount(cpa)} a ${campaign.conversionDef.replace(/^an? /, "")}.`}
-            </h1>
+      <div className="pane__body">
+        <div className="pane__pad">
+          <h1 className="pane__h">
+            {price === null ? "No deal here." : `${cpa === null ? "—" : formatAmount(cpa)} a ${noun}.`}
+          </h1>
+          <p className="pane__lede">
+            {price === null
+              ? c.rationale
+              : `${formatAmount(price)} for one post, ${c.conversions} projected ${noun}s, settled in ${c.turns} turn${c.turns === 1 ? "" : "s"} under a ceiling fixed before the first message.`}
+          </p>
 
-            <p className="body" style={{ maxWidth: "62ch", marginBottom: "var(--s-3)" }}>
-              {price === null ? (
-                <>{c.rationale}</>
-              ) : (
-                <>
-                  {formatAmount(price)} for one post, {c.conversions} projected{" "}
-                  {campaign.conversionDef.replace(/^an? /, "")}s, {formatAmount(headroom as bigint)}{" "}
-                  of room left under the ceiling. The price came out of a negotiation that ran{" "}
-                  {c.turns} turn{c.turns === 1 ? "" : "s"}, and the ceiling was fixed before the
-                  first message was sent.
-                </>
-              )}
-            </p>
-
-            <p className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
-              {hash}.roster.scout.eth {" · "} {SURFACE[c.surface] ?? c.surface}
-              {c.priceBand && ` · published band $${c.priceBand}`}
-            </p>
-
-            <p className="demo-note" style={{ marginTop: "var(--s-6)" }}>
-              <b>WORKED EXAMPLE</b>
-              <span>Fixed figures. No creator here was contacted and no deal exists.</span>
-            </p>
-
-            {/* The headline figures. */}
-            <div className="stats" style={{ marginTop: "var(--s-6)" }}>
-              {[
-                {
-                  label: "Price",
-                  value: price === null ? "—" : formatAmount(price),
-                  note:
-                    c.rateCardMinor === null
-                      ? "No published rate card to anchor against"
-                      : `Asked ${formatAmount(c.rateCardMinor)}`,
-                },
-                {
-                  label: "Ceiling",
-                  value: formatAmount(c.ceilingMinor),
-                  note: "Computed before contact, enforced in the contract",
-                },
-                {
-                  label: `Cost per ${campaign.conversionDef.replace(/^an? /, "")}`,
-                  value: cpa === null ? "—" : formatAmount(cpa),
-                  note: "Price over the mid projection",
-                },
-                {
-                  label: "Commission",
-                  value: price === null ? "0.00 USDC" : formatAmount(commissionMinor(price, FEE_BPS)),
-                  note: "15%, on settlement only",
-                },
-                {
-                  label: "Deal state",
-                  value: c.dealState,
-                  note:
-                    c.dealState === "quoted"
-                      ? "Waiting on your approval"
-                      : c.dealState === "none"
-                        ? "Nothing was ever quoted"
-                        : "On chain",
-                },
-              ].map((item) => (
-                <div key={item.label} className="stat">
-                  <span className="stat__label">{item.label}</span>
-                  <span className="stat__value">{item.value}</span>
-                  <span className="stat__note">{item.note}</span>
-                </div>
-              ))}
+          <div className="figs">
+            <div className="fig">
+              <span className="fig__k">Price</span>
+              <span className="fig__v">{price === null ? "—" : formatAmount(price)}</span>
+              <span className="fig__n">
+                {c.rateCardMinor === null ? "No rate card" : `Asked ${formatAmount(c.rateCardMinor)}`}
+              </span>
+            </div>
+            <div className="fig">
+              <span className="fig__k">Ceiling</span>
+              <span className="fig__v">{formatAmount(c.ceilingMinor)}</span>
+              <span className="fig__n">Fixed before contact</span>
+            </div>
+            <div className="fig">
+              <span className="fig__k">Per {noun}</span>
+              <span className="fig__v">{cpa === null ? "—" : formatAmount(cpa)}</span>
+              <span className="fig__n">At the mid projection</span>
+            </div>
+            <div className="fig">
+              <span className="fig__k">Commission</span>
+              <span className="fig__v">
+                {price === null ? "0.00" : formatAmount(commissionMinor(price, FEE_BPS)).replace(" USDC", "")}
+              </span>
+              <span className="fig__n">15%, on settlement</span>
+            </div>
+            <div className="fig">
+              <span className="fig__k">Delivered</span>
+              <span className="fig__v">{c.deliveries}</span>
+              <span className="fig__n">
+                {c.medianResponseHours === null ? "No reply history" : `Replies in ~${c.medianResponseHours}h`}
+              </span>
             </div>
           </div>
-        </section>
 
-        {/* ------------------------------------------- how the price was got */}
-        <section className="beat beat--loose" id="working">
-          <div className="bleed">
-            <p className="eyebrow eyebrow--path">
-              <span>[02]</span> The working
-            </p>
-            <h2 className="plate plate--lg" style={{ maxWidth: "26ch", marginBottom: "var(--s-5)" }}>
-              Six numbers, in the order that matters.
-            </h2>
-
-            <div className="rows">
-              {steps.map((step, i) => (
-                <div className="row row--pair" key={step.label}>
-                  <span className="row__index">{String(i + 1).padStart(2, "0")}</span>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
-                      {step.label}
-                    </div>
-                    <div className="display" style={{ fontSize: "var(--t-lg)", lineHeight: 1.15, marginTop: 2 }}>
-                      {step.value}
+          <div className="card">
+            <div className="card__h">
+              <span>How the ceiling was got</span>
+              <span>
+                {SURFACE[c.surface] ?? c.surface} · {hash}.roster.scout.eth
+              </span>
+            </div>
+            <div className="pairs">
+              {working.map(([k, v, note]) => (
+                <div className="pair" key={k}>
+                  <div>
+                    <div className="pair__k">{k}</div>
+                    <div className="mono" style={{ fontSize: "var(--t-md)", marginTop: 2 }}>
+                      {v}
                     </div>
                   </div>
-                  <p style={{ fontSize: "var(--t-xs)", color: "var(--text-dim)", lineHeight: 1.6, margin: 0 }}>
-                    {step.note}
+                  <p className="pair__v" style={{ margin: 0, alignSelf: "center" }}>
+                    {note}
                   </p>
                 </div>
               ))}
             </div>
+          </div>
 
-            <p
-              className="mono"
-              style={{
-                fontSize: "var(--t-xs)",
-                color: "var(--text-faint)",
-                marginTop: "var(--s-6)",
-                maxWidth: "70ch",
-                lineHeight: 1.7,
-              }}
-            >
-              {c.rationale}
-              {c.overlapsWith && (
-                <>
-                  {" "}
-                  Audience overlaps {c.overlapsWith}&hellip; &mdash; approving both pays twice for
-                  some of the same people.
-                </>
-              )}
+          <div className="card">
+            <div className="card__h">
+              <span>Negotiation</span>
+              <span className={`tag${c.outcome === "agreed" ? " tag--good" : c.outcome === "no_reply" ? "" : " tag--bad"}`}>
+                {c.outcome.replace(/_/g, " ")}
+              </span>
+            </div>
+            <div className="card__b">
+              <p>
+                {c.turns} of a six-turn maximum.
+                {c.rateCardMinor !== null && ` They asked ${formatAmount(c.rateCardMinor)}.`}
+                {price !== null
+                  ? ` Settled at ${formatAmount(price)}.`
+                  : c.outcome === "over_ceiling"
+                    ? " They never came under the ceiling, so the agent stopped. It cannot pay more; the contract would reject it."
+                    : c.outcome === "refused"
+                      ? " A permanent decline. This handle is never approached again, on any campaign."
+                      : " No reply."}
+              </p>
+              <p style={{ color: "var(--text-faint)", fontSize: "var(--t-xs)" }}>
+                The transcript stays private; its hash is published, so a disputed price can be
+                checked against the conversation that produced it.{" "}
+                {c.priceBand
+                  ? `The roster name carries a band of $${c.priceBand} — never the settled figure.`
+                  : "Fewer than three settlements, so no price band is published: a band would identify a single deal."}
+              </p>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card__h">
+              <span>What they post</span>
+              <span>
+                {c.sponsoredPostsLast90d} sponsored in 90 days
+              </span>
+            </div>
+            <div className="pairs">
+              {c.lastPosts.map((p) => (
+                <div className="pair" key={p.at} style={{ gridTemplateColumns: "5rem minmax(0, 1fr)" }}>
+                  <span className="mono" style={{ fontSize: "var(--t-xs)", color: "var(--text-faint)" }}>
+                    {p.at}
+                  </span>
+                  <div>
+                    <p style={{ margin: 0, fontSize: "var(--t-sm)", lineHeight: 1.6 }}>{p.text}</p>
+                    <span className="mono" style={{ fontSize: "0.625rem", color: "var(--text-faint)" }}>
+                      {p.replies} replies
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {c.overlapsWith && (
+            <p style={{ fontSize: "var(--t-xs)", color: "var(--forfeit)", margin: 0 }}>
+              Audience overlaps {c.overlapsWith} — approving both pays twice for some of the same
+              people.
             </p>
-          </div>
-        </section>
-
-        {/* ----------------------------------------------- the record of them */}
-        <section className="beat beat--loose" id="record">
-          <div className="bleed">
-            <div className="console-split">
-              <div>
-                <p className="eyebrow eyebrow--path">
-                  <span>[03]</span> What they post
-                </p>
-                <h2 className="plate" style={{ marginBottom: "var(--s-5)" }}>
-                  The evidence the score was read off.
-                </h2>
-
-                <div className="rows">
-                  {c.lastPosts.map((post) => (
-                    <div className="row row--pair" key={post.at}>
-                      <span className="row__index">{post.at}</span>
-                      <p style={{ fontSize: "var(--t-sm)", lineHeight: 1.6, margin: 0, gridColumn: "span 2" }}>
-                        {post.text}
-                        <span
-                          className="mono"
-                          style={{ display: "block", fontSize: "0.625rem", color: "var(--text-faint)", marginTop: 6 }}
-                        >
-                          {post.replies} replies
-                        </span>
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gap: "var(--s-5)" }}>
-                <div className="panel">
-                  <div className="panel__head">
-                    <span>Track record</span>
-                    <span className="tag">{c.deliveries} delivered</span>
-                  </div>
-                  <div className="panel__note">
-                    <p style={{ margin: 0 }}>
-                      {c.deliveries === 0
-                        ? "Never delivered a post through Scout. The floor book has nothing on them, so nothing here is discounted for reliability."
-                        : `${c.deliveries} post${c.deliveries === 1 ? "" : "s"} delivered through Scout and verified before the escrow released.`}
-                    </p>
-                    <p style={{ margin: "var(--s-3) 0 0" }}>
-                      {c.medianResponseHours === null
-                        ? "No reply history."
-                        : `Median reply ${c.medianResponseHours}h.`}{" "}
-                      {c.sponsoredPostsLast90d === 0
-                        ? "No sponsored posts in ninety days, which is why their audience still believes them."
-                        : `${c.sponsoredPostsLast90d} sponsored post${c.sponsoredPostsLast90d === 1 ? "" : "s"} in ninety days.`}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="panel">
-                  <div className="panel__head">
-                    <span>Negotiation</span>
-                    <span className="tag">{c.outcome.replace(/_/g, " ")}</span>
-                  </div>
-                  <div className="panel__note">
-                    <p style={{ margin: 0 }}>
-                      {c.turns} turn{c.turns === 1 ? "" : "s"} of a six-turn maximum.
-                      {c.rateCardMinor !== null && ` They asked ${formatAmount(c.rateCardMinor)}.`}
-                      {price !== null
-                        ? ` Settled at ${formatAmount(price)}.`
-                        : c.outcome === "over_ceiling"
-                          ? " They never came under the ceiling, so the agent stopped. It cannot pay more; the contract would reject it."
-                          : c.outcome === "refused"
-                            ? " Recorded as a permanent decline. This handle is never approached again, on any campaign."
-                            : " No reply."}
-                    </p>
-                    <p
-                      className="mono"
-                      style={{ fontSize: "0.625rem", color: "var(--text-faint)", margin: "var(--s-3) 0 0" }}
-                    >
-                      The transcript is not published. Its hash is, on the consensus topic, so a
-                      disputed price can be checked against the conversation that produced it
-                      without the conversation being public.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="panel">
-                  <div className="panel__head">
-                    <span>What is public</span>
-                  </div>
-                  <div className="panel__note">
-                    <p style={{ margin: 0 }}>
-                      {hash}.roster.scout.eth carries{" "}
-                      {c.priceBand
-                        ? `a price band of $${c.priceBand}, a delivery count and a response time.`
-                        : "a delivery count and a response time, and no price band - fewer than three settlements, so a band would identify a single deal."}{" "}
-                      Never a handle, never a settled figure, never a brief.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="beat invert beat--close" id="decide">
-          <div className="bleed">
-            <div className="close">
-              <div className="close__lead">
-                <p className="eyebrow eyebrow--path">
-                  <span>[04]</span> Decision
-                </p>
-                <h2 className="plate plate--lg">
-                  {price === null ? "Nothing to decide." : "Yours to approve, not the agent’s."}
-                </h2>
-              </div>
-              <div className="close__side">
-                <p className="close__note">
-                  {price === null
-                    ? "There is no quote on this creator, so there is nothing for the governed Account to approve and nothing in escrow."
-                    : "Approval goes through your own governed Account, one deal at a time, at any size. A price above the ceiling is rejected by the contract rather than queued for someone to wave through."}
-                </p>
-                <div className="close__actions">
-                  <a className="btn" href={`/campaigns/${campaign.id}`}>
-                    Back to the campaign
-                  </a>
-                  <a className="btn btn--ghost" href="/funds">
-                    Funds
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </>
+          )}
+        </div>
+      </div>
+    </Shell>
   );
 }

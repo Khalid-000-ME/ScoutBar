@@ -1,8 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 32 32" fill="none" role="img" aria-label="Scout">
-  <title>Scout</title>
-  <g stroke="#7A828E" stroke-width="2" stroke-linecap="square">
-    <circle cx="16" cy="16" r="10"/>
-    <path d="M16 2v3M16 27v3M2 16h3M27 16h3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="Scout">
+  <!--
+    The mark: a lighthouse, as one gesture.
+
+    Three masses and no outlines. A lantern that overhangs its tower - the
+    one silhouette cue that separates a lighthouse from a radio mast - a
+    tower whose sides are concave so it flares into the ground rather than
+    sitting on it, and a single beam thrown to one side.
+
+    The beam is asymmetric on purpose. A symmetric pair reads as broadcast,
+    which is the opposite of what this agent does: it sweeps, it looks in one
+    direction at a time, and it finds the small thing that was already there.
+  -->
+  <g fill="currentColor">
+    <path d="M28.5 10.5a4.5 4.5 0 1 0-9 0v4.1h9v-4.1Z"/>
+    <path d="M17.4 15.4h13.2c.7 0 1.2.6 1.2 1.3 0 .7-.5 1.3-1.2 1.3H17.4c-.7 0-1.2-.6-1.2-1.3 0-.7.5-1.3 1.2-1.3Z"/>
+    <path d="M19.1 18.9c-.2 8.3-2.6 16-6.1 22.5-.4.8.2 1.7 1.1 1.7h19.8c.9 0 1.5-.9 1.1-1.7-3.5-6.5-5.9-14.2-6.1-22.5h-9.8Z"/>
+    <path d="M27.92 8.49L43.61 2.47A21.0 21.0 0 0 1 44.99 10.73L28.20 10.15A4.2 4.2 0 0 0 27.92 8.49Z" opacity="0.5"/>
   </g>
-  <circle cx="12.5" cy="19" r="2.75" fill="#7A828E"/>
 </svg>

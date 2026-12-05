@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { BRAND } from "@scout/shared";
+import { Mark } from "@/components/Beacon";
 
 /**
  * The navigation bar.
@@ -90,7 +91,7 @@ export function Nav() {
     <header className={`nav${hidden ? " nav--hidden" : ""}${scrolled ? " nav--scrolled" : ""}`}>
       <div className="nav__bar">
         <a className="nav__brand" href="/" aria-label={`${BRAND.name}, home`}>
-          <Mark />
+          <Mark size={17} />
           <span className="hero-face" style={{ fontSize: "1.0625rem" }}>
             {BRAND.name}
           </span>
@@ -121,21 +122,3 @@ export function Nav() {
   );
 }
 
-/**
- * The mark: a scale laid over a field, with one small thing picked out of it.
- *
- * The ticks sit outside the ring so it reads as a measuring instrument rather
- * than a target, and the dot is small and off-centre because the whole claim is
- * that the one worth buying is rarely the big one in the middle.
- */
-function Mark() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <g stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-        <circle cx="16" cy="16" r="10" />
-        <path d="M16 2v3M16 27v3M2 16h3M27 16h3" />
-      </g>
-      <circle cx="12.5" cy="19" r="2.75" fill="currentColor" />
-    </svg>
-  );
-}

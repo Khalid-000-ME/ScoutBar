@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/lib/demo";
+import { Beacon } from "@/components/Beacon";
 
 /**
  * The brief, as a conversation.
@@ -10,16 +11,14 @@ import type { ChatMessage } from "@/lib/demo";
  * that matter - what a conversion is, what one is worth, who not to approach -
  * are exactly the fields a business gets wrong on a first pass, and the useful
  * response to "a signup is worth $8" is a question about whether they mean the
- * signup or the paid account, not a validation error. A conversation can ask
- * that. A form can only reject.
+ * signup or the paid account, not a validation error.
  *
- * Documents are attached rather than pasted because the brand guide and the
- * positioning note are the two things that tell the agent what tone to hold
- * creators to and who the product is *not* for, and nobody retypes those.
+ * The composer has two homes. On an empty chat it sits in the middle of the
+ * pane, because typing in it is the only thing worth doing on that screen. The
+ * moment there is a conversation it drops to the bottom and stays there: from
+ * then on the subject is what was said, and the composer is a tool.
  *
- * Nothing is uploaded. Files are held in the browser for this session only,
- * and the composer says so rather than implying a server that is not there
- * yet.
+ * Nothing is uploaded. Files are held in the browser for this session only.
  */
 
 export interface Attachment {
@@ -55,160 +54,143 @@ function FileChip({ file, onDrop }: { file: Attachment; onDrop?: () => void }) {
 
 /** What the agent says back, so the demo answers rather than sitting there. */
 const CANNED = [
-  "Noted. I will hold creators to that and it goes into the assessment rubric for this campaign, not into my own instructions - so it is checkable afterwards rather than something you have to trust me about.",
-  "Taken. One thing worth saying plainly: that changes the ceilings, not the prices. I negotiate under whatever the arithmetic allows and the contract refuses anything above it, so this makes the deals I can do larger or smaller but never makes one possible that the margin does not support.",
-  "Understood. I will re-run discovery against that and come back with a fresh slate. The creators already quoted keep their quotes - a brief that changes mid-campaign does not retroactively move a price somebody already agreed to.",
+  "Noted. That goes into this campaign's rubric rather than into my own instructions, so it is checkable afterwards rather than something you have to trust me about.",
+  "Taken. Worth saying plainly: that changes the ceilings, not the prices. I negotiate under whatever the arithmetic allows and the contract refuses anything above it.",
+  "Understood. I will re-run discovery and come back with a fresh slate. Creators already quoted keep their quotes.",
 ];
 
 export function Chat({
   initial,
   placeholder,
-  onFirstMessage,
+  greeting,
+  seeds = [],
 }: {
   initial: ChatMessage[];
   placeholder: string;
-  /** Fired the first time the business sends something, for the empty-campaign flow. */
-  onFirstMessage?: (text: string) => void;
+  /** Shown above the composer while the chat is empty. */
+  greeting?: { title: string; sub: string };
+  seeds?: string[];
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const [over, setOver] = useState(false);
   const [replies, setReplies] = useState(0);
+  const [thinking, setThinking] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const sent = useRef(false);
 
-  // Only scroll the log itself, never the page: a reply arriving while someone
-  // is reading the creator list beside it should not yank them away from it.
+  const empty = messages.length === 0;
+
+  // Only the log scrolls, never the page: a reply arriving while someone reads
+  // the creator list beside it should not yank them away from it.
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages]);
+  }, [messages, thinking]);
+
+  // The field grows with the text and stops at the CSS max, so a long brief is
+  // visible as it is typed without the composer eating the conversation.
+  const resize = useCallback(() => {
+    const el = fieldRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+
+  useEffect(resize, [draft, resize]);
 
   const addFiles = useCallback((list: FileList | null) => {
     if (!list || list.length === 0) return;
     setFiles((current) => [...current, ...Array.from(list).map(describe)]);
   }, []);
 
-  const send = useCallback(() => {
-    const text = draft.trim();
-    if (text === "" && files.length === 0) return;
+  const send = useCallback(
+    (override?: string) => {
+      const text = (override ?? draft).trim();
+      if (text === "" && files.length === 0) return;
 
-    const now = new Date();
-    const at = `${String(now.getDate()).padStart(2, "0")} ${now.toLocaleString("en-GB", {
-      month: "short",
-    })} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const now = new Date();
+      const at = `${String(now.getDate()).padStart(2, "0")} ${now.toLocaleString("en-GB", {
+        month: "short",
+      })} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
-    const mine: ChatMessage = {
-      id: `you-${now.getTime()}`,
-      role: "you",
-      at,
-      text: text || "(documents only)",
-      attachments: files.length > 0 ? files : undefined,
-    };
-
-    setMessages((current) => [...current, mine]);
-    setDraft("");
-    setFiles([]);
-    if (!sent.current) {
-      sent.current = true;
-      onFirstMessage?.(text);
-    }
-
-    const reply = CANNED[replies % CANNED.length] as string;
-    setReplies((n) => n + 1);
-    const timer = setTimeout(() => {
       setMessages((current) => [
         ...current,
-        { id: `scout-${Date.now()}`, role: "scout", at, text: reply },
+        {
+          id: `you-${now.getTime()}`,
+          role: "you",
+          at,
+          text: text || "(documents only)",
+          attachments: files.length > 0 ? files : undefined,
+        },
       ]);
-    }, 700);
-    return () => clearTimeout(timer);
-  }, [draft, files, onFirstMessage, replies]);
+      setDraft("");
+      setFiles([]);
 
-  return (
-    <div className="chat">
-      <div className="chat__log" ref={logRef}>
-        {messages.length === 0 ? (
-          <div className="msg">
-            <span className="msg__who">scout</span>
-            <p className="msg__body">
-              Tell me what you sell, who should see it, what counts as a conversion and what one is
-              worth to you. Attach anything that says how you talk about the product &mdash; a brand
-              guide, a positioning note, a deck. The last two numbers are the ones that set the
-              ceiling, so they are the ones I will push back on.
-            </p>
-          </div>
-        ) : (
-          messages.map((m) => (
-            <div key={m.id} className={`msg${m.role === "scout" ? " msg--scout" : ""}`}>
-              <span className="msg__who">
-                {m.role}
-                <span className="msg__at mono">{m.at}</span>
-              </span>
-              <div>
-                <p className="msg__body">{m.text}</p>
-                {m.attachments && m.attachments.length > 0 && (
-                  <div className="msg__files">
-                    {m.attachments.map((f) => (
-                      <FileChip key={f.name} file={f} />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+      // The wait is shown, not hidden. An agent that reads a brief, scores a
+      // few thousand accounts and negotiates is not instant, and a UI that
+      // pretends otherwise sets the wrong expectation for the real thing.
+      const reply = CANNED[replies % CANNED.length] as string;
+      setReplies((n) => n + 1);
+      setThinking(true);
+      setTimeout(() => {
+        setThinking(false);
+        setMessages((current) => [
+          ...current,
+          { id: `scout-${Date.now()}`, role: "scout", at, text: reply },
+        ]);
+      }, 1800);
+    },
+    [draft, files, replies],
+  );
 
-      <div
-        className={`composer${over ? " composer--over" : ""}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setOver(false);
-          addFiles(e.dataTransfer.files);
-        }}
-      >
-        <textarea
-          className="composer__field"
-          value={draft}
-          placeholder={placeholder}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter sends, shift-enter breaks the line. These messages are a
-            // paragraph or two, not an essay, and reaching for a button after
-            // every one of them is the slowest part of the interaction.
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send();
-            }
+  const composer = (
+    <div className="composer-wrap">
+      <div>
+        <div
+          className={`composer${over ? " composer--over" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
           }}
-          aria-label="Message"
-        />
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            addFiles(e.dataTransfer.files);
+          }}
+        >
+          <textarea
+            ref={fieldRef}
+            className="composer__field"
+            rows={1}
+            value={draft}
+            placeholder={placeholder}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
+            aria-label="Message"
+          />
 
-        {files.length > 0 && (
-          <div className="composer__files">
-            {files.map((f, i) => (
-              <FileChip
-                key={`${f.name}-${i}`}
-                file={f}
-                onDrop={() => setFiles((c) => c.filter((_, j) => j !== i))}
-              />
-            ))}
-          </div>
-        )}
+          {files.length > 0 && (
+            <div className="composer__files">
+              {files.map((f, i) => (
+                <FileChip
+                  key={`${f.name}-${i}`}
+                  file={f}
+                  onDrop={() => setFiles((c) => c.filter((_, j) => j !== i))}
+                />
+              ))}
+            </div>
+          )}
 
-        <div className="composer__bar">
-          <span className="composer__hint">
-            {over ? "drop to attach" : "enter sends · shift+enter for a line · files stay in this browser"}
-          </span>
-          <div style={{ display: "flex", gap: "var(--s-2)" }}>
+          <div className="composer__bar">
             <input
               ref={inputRef}
               type="file"
@@ -219,15 +201,112 @@ export function Chat({
                 e.target.value = "";
               }}
             />
-            <button type="button" className="btn btn--ghost" onClick={() => inputRef.current?.click()}>
-              Attach
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => inputRef.current?.click()}
+              aria-label="Attach documents"
+              title="Attach a brand guide, a positioning note, a deck"
+            >
+              <Clip />
             </button>
-            <button type="button" className="btn" onClick={send}>
-              Send
+            <span className="composer__spacer" />
+            <button
+              type="button"
+              className="icon-btn icon-btn--send"
+              onClick={() => send()}
+              disabled={draft.trim() === "" && files.length === 0}
+              aria-label="Send"
+            >
+              <Arrow />
             </button>
           </div>
         </div>
+
+        {empty && seeds.length > 0 && (
+          <div className="seeds">
+            {seeds.map((s) => (
+              <button key={s} type="button" className="seed" onClick={() => send(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <span className="composer__hint">
+          {over ? "drop to attach" : "attachments stay in this browser"}
+        </span>
       </div>
     </div>
+  );
+
+  if (empty) {
+    return (
+      <div className="chat chat--empty">
+        <div style={{ width: "min(48rem, 100%)" }}>
+          {greeting && (
+            <div className="chat__greet">
+              <h1>{greeting.title}</h1>
+              <p>{greeting.sub}</p>
+            </div>
+          )}
+          {composer}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="chat">
+      <div className="chat__log" ref={logRef}>
+        <div className="chat__inner">
+          {messages.map((m) => (
+            <div key={m.id} className={`msg${m.role === "scout" ? " msg--scout" : ""}`}>
+              <div className="msg__who">
+                {m.role}
+                <span className="msg__at">{m.at}</span>
+              </div>
+              <p className="msg__body">{m.text}</p>
+              {m.attachments && m.attachments.length > 0 && (
+                <div className="msg__files">
+                  {m.attachments.map((f) => (
+                    <FileChip key={f.name} file={f} />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+
+          {thinking && (
+            <div className="msg msg--scout">
+              <div className="msg__who">scout</div>
+              <Beacon label="searching" />
+            </div>
+          )}
+        </div>
+      </div>
+      {composer}
+    </div>
+  );
+}
+
+function Clip() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path
+        d="M10.5 5 5.9 9.6a1.7 1.7 0 0 0 2.4 2.4l5-5a3 3 0 0 0-4.3-4.3l-5 5a4.4 4.4 0 0 0 6.2 6.2L14 10.5"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function Arrow() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

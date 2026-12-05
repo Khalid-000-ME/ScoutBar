@@ -1,173 +1,87 @@
-import { formatAmount } from "@scout/shared";
-import { Nav } from "@/components/Nav";
-import { Footer } from "@/components/Footer";
+import { costPerConversionMinor, formatAmount } from "@scout/shared";
+import { Shell } from "@/components/Shell";
 import { CAMPAIGNS, type Campaign } from "@/lib/demo";
 
 /**
- * Every campaign, with the one number that says whether it worked.
+ * The campaign list.
  *
- * Ordered newest first and not sortable, deliberately. A list of four things
- * does not need a sort control, and the column somebody would reach for -
- * cost per conversion - is not comparable across campaigns that define a
- * conversion differently. A signup and a paid workspace in the same sorted
- * column would be a lie told by a table header.
+ * Four columns of fact per row and nothing else. The only figure in the
+ * display face is the cost per conversion, because it is the only one a
+ * business already knows how to act on; the rest support it.
  */
 
-const STATE_LABEL: Record<Campaign["state"], string> = {
-  drafting: "drafting",
-  discovering: "discovering",
-  negotiating: "negotiating",
-  awaiting_approval: "waiting on you",
-  running: "running",
-  closed: "closed",
-};
-
-const STATE_TONE: Record<Campaign["state"], string> = {
-  drafting: "",
-  discovering: " tag--live",
-  negotiating: " tag--live",
-  awaiting_approval: " tag--live",
-  running: " tag--good",
-  closed: "",
+const STATE: Record<Campaign["state"], [string, string]> = {
+  drafting: ["drafting", ""],
+  discovering: ["discovering", " tag--live"],
+  negotiating: ["negotiating", " tag--live"],
+  awaiting_approval: ["needs you", " tag--live"],
+  running: ["running", " tag--good"],
+  closed: ["closed", ""],
 };
 
 function settled(c: Campaign) {
-  const quoted = c.creators.filter((x) => x.priceMinor !== null);
-  const total = quoted.reduce((s, x) => s + (x.priceMinor as bigint), 0n);
-  const conversions = quoted.reduce((s, x) => s + x.conversions, 0);
-  return { count: quoted.length, total, conversions };
-}
-
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
-
-/** Small counts read better as words, and this one is always small. */
-function count(n: number): string {
-  return WORDS[n] ?? String(n);
+  const rows = c.creators.filter((x) => x.priceMinor !== null);
+  const spend = rows.reduce((s, x) => s + (x.priceMinor as bigint), 0n);
+  const conv = rows.reduce((s, x) => s + x.conversions, 0);
+  return { spend, conv, cpa: costPerConversionMinor(spend, conv), deals: rows.length };
 }
 
 export default function Campaigns() {
   const waiting = CAMPAIGNS.filter((c) => c.state === "awaiting_approval").length;
 
   return (
-    <>
-      <Nav />
-      <main className="app">
-        <section className="beat beat--loose" id="top">
-          <div className="bleed">
-            <div className="console-head">
-              <div>
-                <p className="eyebrow" style={{ margin: "0 0 var(--s-3)" }}>
-                  Campaigns
-                </p>
-                <h1 className="plate plate--lg" style={{ maxWidth: "20ch" }}>
-                  {count(CAMPAIGNS.length)} briefs.{" "}
-                  {waiting === 0 ? "None waiting on you." : `${count(waiting)} waiting on you.`}
-                </h1>
-              </div>
-              <div className="console-head__actions">
-                <a className="btn" href="/campaigns/new">
-                  New campaign
+    <Shell>
+      <div className="bar">
+        <span className="bar__title">Campaigns</span>
+        <div className="bar__actions">
+          <a className="btn" href="/campaigns/new" style={{ height: "var(--control-s)", fontSize: "var(--t-xs)" }}>
+            New campaign
+          </a>
+        </div>
+      </div>
+
+      <div className="pane__body">
+        <div className="pane__pad">
+          <h1 className="pane__h">
+            {CAMPAIGNS.length} campaign{CAMPAIGNS.length === 1 ? "" : "s"}
+            {waiting > 0 && `, ${waiting} waiting on you`}
+          </h1>
+          <p className="pane__lede">
+            Each row is what the agent bought and what it cost per customer. The declines are on the
+            row too &mdash; the ratio is what says whether a brief was priced right.
+          </p>
+
+          <div className="list">
+            {CAMPAIGNS.map((c) => {
+              const s = settled(c);
+              const dead = c.notShown.over_ceiling + c.notShown.refused + c.notShown.no_reply;
+              return (
+                <a className="list__row" key={c.id} href={`/campaigns/${c.id}`}>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="list__name">
+                      {c.name}
+                      <span className={`tag${STATE[c.state][1]}`}>{STATE[c.state][0]}</span>
+                    </div>
+                    <div className="list__meta">
+                      {s.deals} deal{s.deals === 1 ? "" : "s"} · {s.conv} projected ·{" "}
+                      {c.conversionDef} · {dead} went nowhere · {c.notShown.declined} declined
+                      before contact
+                    </div>
+                  </div>
+                  <div>
+                    <div className="display" style={{ fontSize: "var(--t-lg)", lineHeight: 1.1, textAlign: "right" }}>
+                      {s.cpa === null ? "—" : formatAmount(s.cpa)}
+                    </div>
+                    <div className="list__sub">
+                      {formatAmount(s.spend)} of {formatAmount(c.budgetMinor)}
+                    </div>
+                  </div>
                 </a>
-                <a className="btn btn--ghost" href="/funds">
-                  Funds
-                </a>
-              </div>
-            </div>
-
-            <p className="demo-note">
-              <b>WORKED EXAMPLE</b>
-              <span>
-                Fixed figures, held in the browser. Nothing here is a live campaign and no money
-                has moved.
-              </span>
-            </p>
-
-            <div className="rows">
-              {CAMPAIGNS.map((c, index) => {
-                const s = settled(c);
-                const cpa = s.conversions > 0 ? s.total / BigInt(s.conversions) : null;
-                return (
-                  <a className="row row--slate" key={c.id} href={`/campaigns/${c.id}`}>
-                    <span className="row__index">{String(index + 1).padStart(2, "0")}</span>
-
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: "var(--t-md)", fontWeight: 500 }}>{c.name}</div>
-                      <div className={`tag${STATE_TONE[c.state]}`} style={{ marginTop: 5 }}>
-                        {STATE_LABEL[c.state]}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="mono" style={{ fontSize: "var(--t-sm)" }}>
-                        {formatAmount(s.total)}
-                      </div>
-                      <div
-                        className="mono"
-                        style={{ fontSize: "0.625rem", color: "var(--text-faint)", marginTop: 4 }}
-                      >
-                        of {formatAmount(c.budgetMinor)} budget
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="display" style={{ fontSize: "var(--t-lg)", lineHeight: 1.1 }}>
-                        {cpa === null ? "—" : formatAmount(cpa)}
-                      </div>
-                      <div
-                        className="mono"
-                        style={{ fontSize: "0.625rem", color: "var(--text-faint)", marginTop: 4 }}
-                      >
-                        per {c.conversionDef.replace(/^an? /, "")}
-                        {s.conversions > 0 && ` · ${s.conversions} projected`}
-                      </div>
-                    </div>
-
-                    <div style={{ minWidth: 0 }}>
-                      <p
-                        style={{
-                          fontSize: "var(--t-xs)",
-                          color: "var(--text-dim)",
-                          lineHeight: 1.55,
-                          margin: 0,
-                        }}
-                      >
-                        {c.product}
-                      </p>
-                      <p
-                        className="mono"
-                        style={{
-                          fontSize: "0.625rem",
-                          color: "var(--text-faint)",
-                          margin: "6px 0 0",
-                        }}
-                      >
-                        {s.count} on the slate &middot; {c.notShown.over_ceiling} over ceiling
-                        &middot; {c.notShown.refused} refused &middot; {c.notShown.declined} declined
-                      </p>
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
-
-            <p
-              className="mono"
-              style={{
-                fontSize: "var(--t-xs)",
-                color: "var(--text-faint)",
-                marginTop: "var(--s-6)",
-                maxWidth: "70ch",
-                lineHeight: 1.7,
-              }}
-            >
-              The declined and walked-away counts are on every row on purpose. A campaign list that
-              showed only what was bought would be a survivor list, and the ratio between those two
-              columns is most of what tells you whether a brief was priced right.
-            </p>
+              );
+            })}
           </div>
-        </section>
-      </main>
-      <Footer />
-    </>
+        </div>
+      </div>
+    </Shell>
   );
 }
