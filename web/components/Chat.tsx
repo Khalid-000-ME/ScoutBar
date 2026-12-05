@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/lib/demo";
 import { Beacon } from "@/components/Beacon";
+import { ceilingPer, EMPTY_BRIEF, type Brief } from "@/lib/brief";
 
 /**
  * The brief, as a conversation.
@@ -52,31 +53,49 @@ function FileChip({ file, onDrop }: { file: Attachment; onDrop?: () => void }) {
   );
 }
 
-/** What the agent says back, so the demo answers rather than sitting there. */
-const CANNED = [
-  "Noted. That goes into this campaign's rubric rather than into my own instructions, so it is checkable afterwards rather than something you have to trust me about.",
-  "Taken. Worth saying plainly: that changes the ceilings, not the prices. I negotiate under whatever the arithmetic allows and the contract refuses anything above it.",
-  "Understood. I will re-run discovery and come back with a fresh slate. Creators already quoted keep their quotes.",
+/** The stages a search goes through, shown as they happen. */
+const STAGES: [string, string][] = [
+  ["searching", "4,112 accounts scanned"],
+  ["assessing", "101 worth assessing"],
+  ["negotiating", "40 negotiations opened"],
+  ["quoting", "5 quotes under the ceiling"],
 ];
+
+/** Where the quotes of the worked example live. */
+const QUOTES_HREF = "/campaigns/tinybase-dec/quotes";
+
+/** In a running campaign, point at the tab that answers the question. */
+function route(text: string): string {
+  const t = text.toLowerCase();
+  if (/quote|approve|price|deal/.test(t)) return "The quotes are in the Quotes tab - each one opens to the creator, the projection and the price.";
+  if (/post|live|deliver/.test(t)) return "Delivered posts are in the Posts tab. Funds release only once a post is verified.";
+  if (/budget|spend|ceiling|worth/.test(t)) return "That changes the ceilings, not the prices already agreed. The Brief tab has the figures.";
+  return "Noted against this campaign.";
+}
 
 export function Chat({
   initial,
   placeholder,
   greeting,
   seeds = [],
+  intake = false,
 }: {
   initial: ChatMessage[];
   placeholder: string;
   /** Shown above the composer while the chat is empty. */
   greeting?: { title: string; sub: string };
   seeds?: string[];
+  /** A new campaign: take the brief, then run the search. */
+  intake?: boolean;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initial);
   const [draft, setDraft] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const [over, setOver] = useState(false);
-  const [replies, setReplies] = useState(0);
-  const [thinking, setThinking] = useState(false);
+  const [thinking, setThinking] = useState<string | false>(false);
+  const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF);
+  const [ready, setReady] = useState(false);
+  const [stage, setStage] = useState(-1);
   const logRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -129,22 +148,48 @@ export function Chat({
       setDraft("");
       setFiles([]);
 
-      // The wait is shown, not hidden. An agent that reads a brief, scores a
-      // few thousand accounts and negotiates is not instant, and a UI that
-      // pretends otherwise sets the wrong expectation for the real thing.
-      const reply = CANNED[replies % CANNED.length] as string;
-      setReplies((n) => n + 1);
-      setThinking(true);
-      setTimeout(() => {
-        setThinking(false);
-        setMessages((current) => [
-          ...current,
-          { id: `scout-${Date.now()}`, role: "scout", at, text: reply },
-        ]);
-      }, 1800);
+      const say = (reply: string) =>
+        setMessages((current) => [...current, { id: `scout-${Date.now()}`, role: "scout", at, text: reply }]);
+
+      setThinking("reading");
+      if (!intake) {
+        setTimeout(() => {
+          setThinking(false);
+          say(route(text));
+        }, 700);
+        return;
+      }
+      void fetch("/api/brief", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ brief, text }),
+      })
+        .then((r) => r.json() as Promise<{ brief: Brief; reply: string; complete: boolean }>)
+        .then((res) => {
+          setBrief(res.brief);
+          setReady(res.complete);
+          say(res.reply);
+        })
+        .catch(() => say("That did not reach me - try again."))
+        .finally(() => setThinking(false));
     },
-    [draft, files, replies],
+    [draft, files, intake, brief],
   );
+
+  /** The search, stage by stage, then the way to the quotes. */
+  const search = useCallback(() => {
+    setReady(false);
+    STAGES.forEach(([label], i) => {
+      setTimeout(() => {
+        setStage(i);
+        setThinking(label);
+      }, i * 1400);
+    });
+    setTimeout(() => {
+      setThinking(false);
+      setStage(STAGES.length);
+    }, STAGES.length * 1400);
+  }, []);
 
   const composer = (
     <div className="composer-wrap">
@@ -277,10 +322,38 @@ export function Chat({
             </div>
           ))}
 
+          {ready && stage < 0 && (
+            <div className="msg msg--scout">
+              <div className="brief-card">
+                <div className="brief-card__row"><span>Product</span><span>{brief.product}</span></div>
+                <div className="brief-card__row"><span>Customer</span><span>{brief.conversion}</span></div>
+                <div className="brief-card__row"><span>Worth</span><span className="mono">${brief.valueUsd}</span></div>
+                <div className="brief-card__row"><span>Budget</span><span className="mono">${brief.budgetUsd?.toLocaleString()}</span></div>
+                <div className="brief-card__row brief-card__row--hot"><span>Ceiling</span><span className="mono">${ceilingPer(brief).toFixed(2)} / {brief.conversion}</span></div>
+                <button type="button" className="btn brief-card__go" onClick={search}>Find creators</button>
+              </div>
+            </div>
+          )}
+
+          {stage >= 0 && (
+            <div className="msg msg--scout">
+              <ol className="stages">
+                {STAGES.map(([, done], i) => (
+                  <li key={done} className={`stages__i${i < stage || stage === STAGES.length ? " is-done" : i === stage ? " is-now" : ""}`}>
+                    {done}
+                  </li>
+                ))}
+              </ol>
+              {stage === STAGES.length && (
+                <a className="btn" href={QUOTES_HREF}>Review 5 quotes</a>
+              )}
+            </div>
+          )}
+
           {thinking && (
             <div className="msg msg--scout">
               <div className="msg__who">scout</div>
-              <Beacon label="searching" />
+              <Beacon label={thinking} />
             </div>
           )}
         </div>

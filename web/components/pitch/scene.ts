@@ -331,59 +331,168 @@ function convertedTexture(): THREE.Texture {
  * crowd scale the point is the population, not the particular account; up
  * close the two that matter get their own fully drawn cards.
  */
-function candidateTexture(): THREE.Texture {
-  const w = 256;
-  const h = 330;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const g = c.getContext("2d")!;
+/**
+ * A candidate, as the profile card a media kit would show.
+ *
+ * Avatar, name, handle, platform, the follower count it leads with - and a
+ * fit meter underneath, empty, because nobody has measured it yet. That
+ * empty meter is the film's question in one object.
+ */
+interface Who { initial: string; name: string; handle: string; count: string }
+const SMALL: Who = { initial: "M", name: "Maya Okafor", handle: "@maya.builds", count: "4.1K" };
+const BIG: Who = { initial: "T", name: "TechDaily", handle: "@techdaily", count: "214K" };
 
-  g.fillStyle = "#222838";
-  g.strokeStyle = "rgba(197, 207, 232, 0.45)";
-  g.lineWidth = 4;
+function paintCandidate(c: HTMLCanvasElement, who: Who = SMALL) {
+  const w = c.width;
+  const h = c.height;
+  const g = c.getContext("2d")!;
+  const F = faces();
+  g.clearRect(0, 0, w, h);
+
+  const bg = g.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#262d40");
+  bg.addColorStop(1, "#181d2a");
+  g.fillStyle = bg;
   g.beginPath();
-  g.roundRect(3, 3, w - 6, h - 6, 16);
+  g.roundRect(3, 3, w - 6, h - 6, 22);
   g.fill();
+  g.strokeStyle = "rgba(197, 207, 232, 0.32)";
+  g.lineWidth = 3;
   g.stroke();
 
-  // The avatar.
-  g.fillStyle = "#39415a";
+  // A banner strip, so the card has a top the way a profile does.
+  const ban = g.createLinearGradient(0, 0, w, 0);
+  ban.addColorStop(0, "rgba(138, 144, 255, 0.55)");
+  ban.addColorStop(1, "rgba(159, 211, 176, 0.35)");
+  g.save();
   g.beginPath();
-  g.arc(w / 2, 104, 46, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "rgba(210, 219, 245, 0.7)";
-  g.beginPath();
-  g.arc(w / 2, 90, 18, 0, Math.PI * 2);
-  g.fill();
-  g.beginPath();
-  g.arc(w / 2, 150, 32, Math.PI, 0);
-  g.fill();
+  g.roundRect(3, 3, w - 6, 86, [22, 22, 0, 0]);
+  g.clip();
+  g.fillStyle = ban;
+  g.fillRect(0, 0, w, 90);
+  g.restore();
 
-  // Name, handle.
-  const bar = (y: number, bw: number, a: number) => {
-    g.fillStyle = `rgba(226, 231, 242, ${a})`;
-    g.beginPath();
-    g.roundRect((w - bw) / 2, y, bw, 12, 6);
-    g.fill();
-  };
-  bar(186, 140, 0.8);
-  bar(210, 96, 0.45);
-
-  // The follower count, as the one number a media kit leads with.
-  g.fillStyle = "rgba(146, 152, 255, 0.85)";
+  // Avatar ring overlapping the banner.
+  g.fillStyle = "#181d2a";
   g.beginPath();
-  g.roundRect(28, 252, w - 56, 10, 5);
+  g.arc(64, 92, 44, 0, Math.PI * 2);
   g.fill();
-  g.fillStyle = "rgba(226, 231, 242, 0.34)";
+  const av = g.createRadialGradient(54, 80, 4, 64, 92, 40);
+  av.addColorStop(0, "#c9ccff");
+  av.addColorStop(1, "#5b61c9");
+  g.fillStyle = av;
   g.beginPath();
-  g.roundRect(28, 280, w - 56, 10, 5);
+  g.arc(64, 92, 37, 0, Math.PI * 2);
   g.fill();
+  g.fillStyle = "#0d1018";
+  g.font = `600 34px ${F.body}`;
+  g.textAlign = "center";
+  g.fillText(who.initial, 64, 104);
+  g.textAlign = "left";
 
-  const tex = new THREE.CanvasTexture(c);
+  // Platform chip.
+  g.fillStyle = "rgba(13, 16, 24, 0.6)";
+  g.beginPath();
+  g.roundRect(w - 96, 102, 74, 30, 15);
+  g.fill();
+  g.fillStyle = "rgba(226, 231, 242, 0.8)";
+  g.font = `500 16px ${F.mono}`;
+  g.textAlign = "center";
+  g.fillText("POST", w - 59, 123);
+  g.textAlign = "left";
+
+  g.fillStyle = "#e2e7f2";
+  g.font = `500 28px ${F.body}`;
+  g.fillText(who.name, 26, 176);
+  g.fillStyle = "rgba(226, 231, 242, 0.5)";
+  g.font = `400 19px ${F.mono}`;
+  g.fillText(who.handle, 26, 204);
+
+  g.strokeStyle = "rgba(197, 207, 232, 0.14)";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(26, 230);
+  g.lineTo(w - 26, 230);
+  g.stroke();
+
+  // The number a media kit leads with, large.
+  g.fillStyle = "#e2e7f2";
+  g.font = `300 40px ${F.body}`;
+  g.fillText(who.count, 26, 284);
+  g.fillStyle = "rgba(226, 231, 242, 0.45)";
+  g.font = `400 16px ${F.mono}`;
+  g.fillText("FOLLOWERS", 26, 308);
+
+  // And the one it cannot tell you: fit, unmeasured.
+  g.fillStyle = "rgba(226, 231, 242, 0.45)";
+  g.fillText("FIT", 26, 352);
+  g.fillStyle = "rgba(226, 231, 242, 0.1)";
+  g.beginPath();
+  g.roundRect(72, 340, w - 98, 14, 7);
+  g.fill();
+  g.setLineDash([6, 6]);
+  g.strokeStyle = "rgba(138, 144, 255, 0.7)";
+  g.lineWidth = 2;
+  g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = "rgba(138, 144, 255, 0.9)";
+  g.font = `500 18px ${F.mono}`;
+  g.textAlign = "right";
+  g.fillText("?", w - 26, 392);
+  g.textAlign = "left";
+  g.fillStyle = "rgba(226, 231, 242, 0.32)";
+  g.font = `400 15px ${F.mono}`;
+  g.fillText("not yet measured", 26, 392);
+}
+
+const candCanvas = (() => {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = 320;
+  c.height = 412;
+  return c;
+})();
+
+const bigCanvas = (() => {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = 320;
+  c.height = 412;
+  return c;
+})();
+
+function candidateTexture(big = false): THREE.Texture {
+  const cv = big ? bigCanvas! : candCanvas!;
+  paintCandidate(cv, big ? BIG : SMALL);
+  const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
+}
+
+/**
+ * A coin with a rim, an inset face and a bevelled edge.
+ *
+ * Turned on a lathe around Y, the same axis a cylinder uses, so it is a
+ * drop-in for every place a flat disc stood in for money.
+ */
+function coinShape(r: number, h: number): THREE.BufferGeometry {
+  const t = h / 2;
+  const p = [
+    [0, t * 0.55],
+    [r * 0.78, t * 0.55],
+    [r * 0.84, t],
+    [r * 0.96, t],
+    [r, t * 0.7],
+    [r, -t * 0.7],
+    [r * 0.96, -t],
+    [r * 0.84, -t],
+    [r * 0.78, -t * 0.55],
+    [0, -t * 0.55],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(p.reverse(), 72);
+  g.computeVertexNormals();
+  return g;
 }
 
 /** Bright at the lamp, black at the far end: under additive blending that is
@@ -533,7 +642,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const candTex = candidateTexture();
   // A card with a little depth, so it catches the key light edge-on and does
   // not vanish when the dolly passes its plane.
-  const candGeo = new THREE.BoxGeometry(0.78, 1, 0.045);
+  const candGeo = new THREE.BoxGeometry(0.78, 1.0, 0.045);
   const candMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     map: candTex,
@@ -611,11 +720,12 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   // A single enormous account travelling in the same stream. It survives the
   // cheap pass, reaches the assessment with everyone else, and is given the
   // shortest bar in the row. That shot is the entire thesis.
+  const bigTex = candidateTexture(true);
   const giant = new THREE.Mesh(
     new THREE.BoxGeometry(2.5, 3.2, 0.1),
     new THREE.MeshPhysicalMaterial({
       color: 0xffffff,
-      map: candTex,
+      map: bigTex,
       roughness: 0.34,
       metalness: 0.08,
       clearcoat: 0.5,
@@ -797,12 +907,71 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   box.position.y = 1.3;
   vault.add(box);
 
-  const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(box.geometry),
-    new THREE.LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0 }),
-  );
-  edges.position.y = 1.3;
-  vault.add(edges);
+  /*
+   * A vault that was made, not outlined.
+   *
+   * Twelve machined members for the edges, a plinth it is bolted to, a lid
+   * that lifts only at settlement, and a lock on the face that turns shut
+   * when the money goes in. The lock is the contract: it is visibly closed
+   * for exactly as long as nobody - Scout included - can open it.
+   */
+  const frameMat = new THREE.MeshPhysicalMaterial({
+    color: 0xc5cbe0,
+    roughness: 0.28,
+    metalness: 0.85,
+    clearcoat: 0.6,
+    transparent: true,
+    opacity: 0,
+  });
+  const frame = new THREE.Group();
+  const E = 1.6;
+  const beamT = 0.12;
+  for (const [sx, sy, sz, ax] of [
+    [1, 1, 0, "z"], [1, -1, 0, "z"], [-1, 1, 0, "z"], [-1, -1, 0, "z"],
+    [0, 1, 1, "x"], [0, -1, 1, "x"], [0, 1, -1, "x"], [0, -1, -1, "x"],
+    [1, 0, 1, "y"], [1, 0, -1, "y"], [-1, 0, 1, "y"], [-1, 0, -1, "y"],
+  ] as [number, number, number, string][]) {
+    const len = ax === "y" ? 2.4 : 3.2 + beamT;
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(ax === "x" ? len : beamT, ax === "y" ? len : beamT, ax === "z" ? len : beamT),
+      frameMat,
+    );
+    m.position.set(sx * E, 1.3 + sy * 1.2, sz * E);
+    m.castShadow = true;
+    frame.add(m);
+  }
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.16, 3.9), frameMat);
+  plinth.position.y = 0.06;
+  plinth.receiveShadow = true;
+  frame.add(plinth);
+  vault.add(frame);
+
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.14, 3.5), frameMat);
+  lid.position.y = 2.57;
+  lid.castShadow = true;
+  vault.add(lid);
+
+  // The lock, on the face toward the camera: a ring, a hub and four spokes.
+  const lock = new THREE.Group();
+  const lockMat = new THREE.MeshPhysicalMaterial({
+    color: ACCENT,
+    roughness: 0.22,
+    metalness: 0.8,
+    emissive: new THREE.Color(ACCENT),
+    emissiveIntensity: 0.35,
+    transparent: true,
+    opacity: 0,
+  });
+  lock.add(new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.06, 16, 64), lockMat));
+  lock.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 24).rotateX(Math.PI / 2), lockMat));
+  for (let i = 0; i < 4; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.82, 0.05), lockMat);
+    spoke.rotation.z = (i / 4) * Math.PI;
+    lock.add(spoke);
+  }
+  lock.position.set(0, 1.3, E + 0.1);
+  vault.add(lock);
+  const edges = { material: frameMat };
 
   const inner = new THREE.PointLight(0xcfe6d8, 0, 7, 2);
   inner.position.set(0, 1.1, 0);
@@ -810,7 +979,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const coins: THREE.Mesh[] = [];
   for (let i = 0; i < SETTLED; i++) {
     const c = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.42, 0.42, 0.14, 40),
+      coinShape(0.42, 0.14),
       new THREE.MeshPhysicalMaterial({
         color: GOOD,
         roughness: 0.22,
@@ -859,7 +1028,57 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     }),
   );
   tower.castShadow = true;
-  house.add(tower);
+  const towerKit = new THREE.Group();
+  towerKit.add(tower);
+  house.add(towerKit);
+
+  const kitMat = new THREE.MeshPhysicalMaterial({
+    color: 0x9aa2bd,
+    roughness: 0.3,
+    metalness: 0.8,
+    transparent: true,
+    opacity: 0,
+  });
+  // Gallery railing around the walkway.
+  const railTop = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.018, 8, 96), kitMat);
+  railTop.rotation.x = Math.PI / 2;
+  railTop.position.y = 3.22;
+  towerKit.add(railTop);
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.29, 6), kitMat);
+    post.position.set(Math.cos(a) * 0.66, 3.075, Math.sin(a) * 0.66);
+    towerKit.add(post);
+  }
+  // The lantern: glass, and the mullions that hold it.
+  const glass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.42, 0.42, 0.62, 48, 1, true),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xfff6e2,
+      transmission: 0.9,
+      roughness: 0.08,
+      thickness: 0.1,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+    }),
+  );
+  glass.position.y = 3.29;
+  towerKit.add(glass);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.64, 0.035), kitMat);
+    m.position.set(Math.cos(a) * 0.43, 3.29, Math.sin(a) * 0.43);
+    towerKit.add(m);
+  }
+  // One accent band, so the tower reads as a lighthouse and not a vase.
+  const band1 = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.535, 0.575, 0.34, 96, 1, true),
+    new THREE.MeshPhysicalMaterial({ color: ACCENT, roughness: 0.35, metalness: 0.2, transparent: true, opacity: 0 }),
+  );
+  band1.position.y = 1.42;
+  towerKit.add(band1);
+  const kitMats = [kitMat, glass.material as THREE.MeshPhysicalMaterial, band1.material as THREE.MeshPhysicalMaterial];
 
   const lamp = new THREE.Mesh(
     new THREE.SphereGeometry(0.3, 32, 24),
@@ -910,7 +1129,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   const waste = new THREE.Group();
   waste.position.set(GATE.waste.x, 0, 0);
 
-  const coinGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.07, 44);
+  const coinGeo = coinShape(0.3, 0.07);
   const spentMat = new THREE.MeshPhysicalMaterial({
     color: 0xbcc6e8,
     roughness: 0.22,
@@ -1164,7 +1383,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     const figW = g.measureText("$2.88").width;
     g.font = `400 26px ${F.body}`;
     g.fillStyle = DIMC;
-    g.fillText("a signup", 32 + figW + 18, 140);
+    g.fillText("a projected signup", 32 + figW + 18, 140);
     rule(g, 32, 176, w - 64);
     g.font = `400 24px ${F.mono}`;
     g.fillStyle = FAINTC;
@@ -1221,7 +1440,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
    * vault.
    */
   const token = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3, 0.3, 0.1, 36),
+    coinShape(0.3, 0.1),
     new THREE.MeshPhysicalMaterial({
       color: 0xe2e7f2,
       roughness: 0.2,
@@ -1243,6 +1462,10 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     smallCard.draw(0);
     resultPanel.draw(0);
     rosterPanel.draw(0);
+    paintCandidate(candCanvas!, SMALL);
+    paintCandidate(bigCanvas!, BIG);
+    candTex.needsUpdate = true;
+    bigTex.needsUpdate = true;
   };
   drawAll();
   if (document.fonts?.ready) void document.fonts.ready.then(drawAll);
@@ -1715,7 +1938,15 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     /* --- escrow */
     const vaultOn = band(t, GATE.escrow.t - 4, GATE.result.t + 4, 2.5);
     (box.material as THREE.MeshPhysicalMaterial).opacity = vaultOn * 0.5;
-    (edges.material as THREE.LineBasicMaterial).opacity = vaultOn * 0.6;
+    frameMat.opacity = vaultOn;
+    lockMat.opacity = vaultOn;
+    // Shut as the first deal goes in; open again only on settlement.
+    const shut = ease(t, GATE.escrow.t + 1.5, GATE.escrow.t + 3.5) - ease(t, GATE.settle.t - 0.6, GATE.settle.t + 0.4);
+    lock.rotation.z = shut * Math.PI * 1.5;
+    lockMat.emissive.setHex(shut > 0.5 ? GOOD : ACCENT);
+    lockMat.color.copy(lockMat.emissive);
+    lid.position.y = 2.57 + ease(t, GATE.settle.t - 0.4, GATE.settle.t + 0.8) * 0.9 * (1 - ease(t, GATE.settle.t + 4, GATE.settle.t + 6));
+    void edges;
     inner.intensity = vaultOn * 3.2;
     vault.visible = vaultOn > 0.01;
     coins.forEach((c, i) => {
@@ -1763,8 +1994,11 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     house.visible = houseOn > 0.01;
     (tower.material as THREE.MeshPhysicalMaterial).opacity = houseOn;
     (lamp.material as THREE.MeshBasicMaterial).opacity = houseOn;
-    tower.scale.setScalar(mix(0.88, 1, ease(t, GATE.result.t - 4, GATE.result.t + 3)));
-    lamp.scale.setScalar(tower.scale.x);
+    towerKit.scale.setScalar(mix(0.88, 1, ease(t, GATE.result.t - 4, GATE.result.t + 3)));
+    lamp.scale.setScalar(towerKit.scale.x);
+    kitMats[0]!.opacity = houseOn;
+    kitMats[1]!.opacity = houseOn * 0.35;
+    kitMats[2]!.opacity = houseOn;
     beamPivot.rotation.y = -t * 0.55;
     (beam.material as THREE.MeshBasicMaterial).opacity = houseOn * 0.2;
     spot.intensity = houseOn * 300;

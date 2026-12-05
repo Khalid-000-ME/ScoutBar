@@ -3083,3 +3083,26 @@ a.q:hover { background: var(--ink-850); transition-duration: var(--dur-hover-in)
 
 /* The sidebar's own items, matching the new corner. */
 .side__link { border-radius: var(--r-field); }
+
+/* ---- the brief, confirmed; and the search, stage by stage */
+.brief-card {
+  background: var(--ink-850);
+  border-radius: var(--r-card);
+  padding: var(--s-4) var(--s-5);
+  display: grid;
+  gap: var(--s-2);
+  max-width: 28rem;
+}
+.brief-card__row { display: flex; justify-content: space-between; gap: var(--s-4); font-size: var(--t-sm); }
+.brief-card__row > span:first-child { color: var(--text-faint); }
+.brief-card__row--hot { padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.brief-card__row--hot > span:last-child { color: var(--accent); }
+.brief-card__go { margin-top: var(--s-3); justify-self: start; }
+.stages { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; gap: var(--s-2); }
+.stages__i { font-size: var(--t-sm); color: var(--text-faint); display: flex; align-items: center; gap: var(--s-3); opacity: 0.4; transition: opacity 0.4s, color 0.4s; }
+.stages__i::before { content: ""; width: 8px; height: 8px; border-radius: 999px; border: 1px solid currentColor; }
+.stages__i.is-now { opacity: 1; color: var(--text); }
+.stages__i.is-now::before { background: var(--accent); border-color: var(--accent); animation: stage-pulse 1s ease-in-out infinite; }
+.stages__i.is-done { opacity: 1; color: var(--text); }
+.stages__i.is-done::before { background: var(--good, #9fd3b0); border-color: transparent; }
+@keyframes stage-pulse { 50% { transform: scale(1.6); opacity: 0.5; } }

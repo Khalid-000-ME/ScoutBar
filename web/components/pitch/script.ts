@@ -77,7 +77,7 @@ export const LINES: Line[] = [
   // ------------------------------------- what Scout earns, and what it becomes
   { at: 106.2, hold: 4.4, text: "Scout earns 15% of what settles. Nothing else.", sub: "No retainer, no fee per creator, no markup on the price. It fronts nothing and holds nothing.", place: "bottom", worked: true },
   { at: 110.8, hold: 4.4, text: "Every settled deal writes a price band to that creator's ENS name.", sub: "A public rate card for people who never had one. The roster compounds; the roster is the moat.", place: "bottom" },
-  { at: 115.4, hold: 4.6, text: "$2.88 a signup.", sub: "Against $1,333. Settled in USDC, checkable by anyone.", place: "centre", worked: true },
+  { at: 115.4, hold: 4.6, text: "$2.88 a projected signup.", sub: "Against $1,333 the old way. Every payment is on chain.", place: "centre", worked: true },
 ];
 
 export function linesAt(t: number): Line[] {

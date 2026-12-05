@@ -13,6 +13,7 @@ export default async function CampaignChat({ params }: { params: Promise<{ id: s
       placeholder={isNew ? "What do you sell, and what is one customer worth?" : "Reply"}
       greeting={isNew ? { title: "What should the agent buy?", sub: "Describe the product and what a customer is worth." } : undefined}
       seeds={isNew ? ["A devtool for backend engineers", "A signup is worth $8", "$1,500 by the 20th"] : []}
+      intake={isNew}
     />
   );
 }
