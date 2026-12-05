@@ -1,0 +1,877 @@
+/**
+ * The pitch film: one pipeline, travelled end to end.
+ *
+ * The rule the whole scene obeys is that nothing on screen is an
+ * illustration of a caption. There is one population of candidates, it
+ * enters at one end, and every gate it passes physically removes some of it.
+ * The camera dollies along that pipeline for two minutes and never cuts, so
+ * what a viewer is watching is the flow of the product rather than a series
+ * of objects that happen to appear while something is said.
+ *
+ * The one idea the film has to land is the reversal: at the assessment gate
+ * each survivor grows a bar whose height is what the post is worth paying,
+ * and the largest sphere in the stream gets the shortest bar in the row. No
+ * caption can do that as fast as seeing it.
+ *
+ * `render(t)` draws the world at t seconds and nothing else - no internal
+ * clock, no accumulated tweens. The film can therefore be scrubbed, and a
+ * screen recording cannot drift from the captions, which read the same t.
+ */
+
+import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+
+export interface Film {
+  render(t: number): void;
+  resize(w: number, h: number): void;
+  dispose(): void;
+}
+
+/* ----------------------------------------------------------------- maths */
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
+const smooth = (x: number) => x * x * (3 - 2 * x);
+const ease = (t: number, a: number, b: number) => smooth(seg(t, a, b));
+const band = (t: number, a: number, b: number, f = 1) => Math.min(seg(t, a, a + f), 1 - seg(t, b - f, b));
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+/** A stable pseudo-random in [0,1) from an integer. The film must cut the
+    same way on every playback, so nothing here may call Math.random(). */
+const rnd = (i: number, salt = 0) => {
+  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+const INK = 0x0d1018;
+const PAPER = 0xe2e7f2;
+const ACCENT = 0x8a90ff;
+const WARN = 0xe08a72;
+const GOOD = 0x9fd3b0;
+
+/* ------------------------------------------------- the shape of the film */
+
+/**
+ * The pipeline, left to right. Each gate is a place on the X axis and a time
+ * at which the population reaches it; the camera and the candidates share
+ * both, which is what keeps the move motivated.
+ */
+const GATE = {
+  brief: { x: -34, t: 0 },
+  enter: { x: -24, t: 14 },
+  pass: { x: -10, t: 30 },
+  assess: { x: 6, t: 44 },
+  ceiling: { x: 6, t: 62 },
+  negotiate: { x: 22, t: 78 },
+  escrow: { x: 36, t: 94 },
+  result: { x: 48, t: 106 },
+} as const;
+
+/** 4,112 candidates, drawn as 1,600. The survivor counts are exact. */
+const N = 1600;
+const SETTLED = 5;
+const OVER = 11; // held above their ceiling
+const REFUSED = 9;
+const QUIET = 15; // never replied
+const NEGOTIATED = 40; // = 5 + 11 + 9 + 15
+const ASSESSED = 101;
+
+/** Which gate a candidate dies at. Index order is deliberate, not random. */
+type Fate = "settled" | "over" | "refused" | "quiet" | "assessed" | "passed";
+function fateOf(i: number): Fate {
+  if (i < SETTLED) return "settled";
+  if (i < SETTLED + OVER) return "over";
+  if (i < SETTLED + OVER + REFUSED) return "refused";
+  if (i < NEGOTIATED) return "quiet";
+  if (i < ASSESSED) return "assessed"; // cut by the expensive model
+  return "passed"; // cut by the cheap pass
+}
+
+/** Where a candidate stops moving forward, and when. */
+function endOf(f: Fate): { x: number; t: number } {
+  if (f === "passed") return GATE.pass;
+  if (f === "assessed") return GATE.assess;
+  if (f === "quiet" || f === "refused") return GATE.negotiate;
+  if (f === "over") return GATE.negotiate;
+  return GATE.result;
+}
+
+/* ------------------------------------------------------------- textures */
+
+function grainTexture(): THREE.Texture {
+  const s = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  const img = g.createImageData(s, s);
+  for (let i = 0; i < s * s; i++) {
+    const n = 150 + Math.random() * 60;
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = n;
+    img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  return tex;
+}
+
+function dotTexture(): THREE.Texture {
+  const s = 128;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, s, s);
+  return new THREE.CanvasTexture(c);
+}
+
+/** Bright at the lamp, black at the far end: under additive blending that is
+    a beam running out rather than a tube with a lid on it. */
+function beamGradient(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = 8;
+  c.height = 256;
+  const g = c.getContext("2d")!;
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.12, "#d8dcf0");
+  grad.addColorStop(0.55, "#4b5370");
+  grad.addColorStop(1, "#000000");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 8, 256);
+  return new THREE.CanvasTexture(c);
+}
+
+/* ------------------------------------------------------------------ film */
+
+export function createFilm(canvas: HTMLCanvasElement): Film {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(INK);
+  scene.fog = new THREE.FogExp2(INK, 0.019);
+
+  const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.28);
+  scene.environment = envRT.texture;
+  scene.environmentIntensity = 0.26;
+
+  const grain = grainTexture();
+  const dot = dotTexture();
+
+  /* -------------------------------------------------------------- lights */
+
+  const key = new THREE.DirectionalLight(0xdfe6ff, 1.4);
+  key.position.set(10, 16, 10);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.near = 1;
+  key.shadow.camera.far = 90;
+  key.shadow.camera.left = key.shadow.camera.bottom = -26;
+  key.shadow.camera.right = key.shadow.camera.top = 26;
+  key.shadow.bias = -0.0009;
+  key.shadow.normalBias = 0.03;
+  scene.add(key);
+
+  const rim = new THREE.DirectionalLight(ACCENT, 0.5);
+  rim.position.set(-12, 4, -9);
+  scene.add(rim);
+  scene.add(new THREE.AmbientLight(0x2d3650, 0.3));
+
+  /* -------------------------------------------------------------- ground */
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(400, 120),
+    new THREE.MeshPhysicalMaterial({ color: 0x070a11, roughness: 0.85, metalness: 0.02 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // The rail. One line down the floor the whole length of the pipeline, so
+  // the shape of the thing is legible even in the shots where the stream is
+  // thin. It is the spine the film is hung on and it is worth seeing.
+  const rail = new THREE.Mesh(
+    new THREE.BoxGeometry(96, 0.012, 0.05),
+    new THREE.MeshBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.22 }),
+  );
+  rail.position.set(6, 0.006, 0);
+  scene.add(rail);
+
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(0.06, 0.012, 22),
+    new THREE.MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0 }),
+  );
+  base.position.set(GATE.assess.x, 0.008, 0);
+  scene.add(base);
+
+  /* --------------------------------------------------------- 1. the brief */
+
+  // Two numbers on a slab. Everything downstream is computed from them, so
+  // the film starts with them and the colour of the pipeline comes from here.
+  const brief = new THREE.Group();
+  const slab = new THREE.Mesh(
+    new THREE.BoxGeometry(3.4, 0.16, 2.2),
+    new THREE.MeshPhysicalMaterial({
+      color: PAPER,
+      roughness: 0.26,
+      metalness: 0.3,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.2,
+      roughnessMap: grain,
+      transparent: true,
+      opacity: 0,
+    }),
+  );
+  slab.castShadow = true;
+  slab.position.y = 1.5;
+  brief.add(slab);
+
+  const briefGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 3.2),
+    new THREE.MeshBasicMaterial({ map: dot, color: ACCENT, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
+  );
+  briefGlow.rotation.x = -Math.PI / 2;
+  briefGlow.position.y = 0.02;
+  brief.add(briefGlow);
+  brief.position.set(GATE.brief.x, 0, 0);
+  scene.add(brief);
+
+  /* ---------------------------------------------- 2. the stream of candidates */
+
+  const candGeo = new THREE.IcosahedronGeometry(1, 2);
+  const candMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: 0.3,
+    metalness: 0.2,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.35,
+    transparent: true,
+  });
+  const stream = new THREE.InstancedMesh(candGeo, candMat, N);
+  stream.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  stream.castShadow = true;
+  scene.add(stream);
+
+  interface Cand {
+    fate: Fate;
+    /** Lateral place in the stream, kept through every gate. */
+    y: number;
+    z: number;
+    size: number;
+    /** Stagger, so the stream flows rather than marching. */
+    lag: number;
+    /** Where it sits once it reaches the assessment row. */
+    row: number;
+    ceiling: number;
+    price: number;
+  }
+
+  const cands: Cand[] = [];
+  const colour = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const fate = fateOf(i);
+    const survives = fate !== "passed";
+    // Survivors are placed in a readable row at the assessment gate; the rest
+    // never get there, so their row index does not matter.
+    const row = i < NEGOTIATED ? i : -1;
+    // The ceiling each survivor turns out to be worth. Settled deals clear
+    // theirs; the eleven do not. The numbers are the demo campaign's.
+    const size = 0.055 + Math.pow(rnd(i, 4), 2.4) * 0.16;
+    // Bigger account, smaller ceiling. Reach falls away faster than audience
+    // grows, and the film's whole argument is that this is the normal case.
+    const ceiling = survives ? clamp(2.5 - size * 9.4 + (rnd(i, 3) - 0.5) * 0.45, 0.35, 2.6) : 0;
+    cands.push({
+      fate,
+      y: 0.6 + rnd(i, 1) * 3.4,
+      z: (rnd(i, 2) - 0.5) * 13,
+      size,
+      lag: rnd(i, 5),
+      row,
+      ceiling,
+      price: ceiling * (fate === "over" ? 1.35 + rnd(i, 7) * 0.5 : 0.62 + rnd(i, 7) * 0.26),
+    });
+    colour.setHSL(0.62, 0.16, 0.34 + rnd(i, 6) * 0.2);
+    stream.setColorAt(i, colour);
+  }
+  stream.instanceColor!.needsUpdate = true;
+
+  /* ------------------------------------------- 3. the one everybody buys */
+
+  // A single enormous account travelling in the same stream. It survives the
+  // cheap pass, reaches the assessment with everyone else, and is given the
+  // shortest bar in the row. That shot is the entire thesis.
+  const giant = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.15, 5),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xc3cbe4,
+      roughness: 0.24,
+      metalness: 0.42,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.3,
+      roughnessMap: grain,
+      transparent: true,
+    }),
+  );
+  giant.castShadow = true;
+  scene.add(giant);
+
+  const GIANT_ROW = 18;
+  const GIANT_CEIL = 0.32;
+
+  /* -------------------------------------------------- 4. the gates themselves */
+
+  /** A gate: a ring the stream passes through, lit when it is being used. */
+  function makeGate(x: number, r: number, colourHex: number) {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.055, 16, 128),
+      new THREE.MeshPhysicalMaterial({
+        color: colourHex,
+        roughness: 0.25,
+        metalness: 0.7,
+        emissive: new THREE.Color(colourHex),
+        emissiveIntensity: 0.3,
+        transparent: true,
+        opacity: 0,
+      }),
+    );
+    ring.rotation.y = Math.PI / 2;
+    g.add(ring);
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(r, 96),
+      new THREE.MeshBasicMaterial({ color: colourHex, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    disc.rotation.y = Math.PI / 2;
+    g.add(disc);
+    g.position.set(x, 2.2, 0);
+    scene.add(g);
+    return { group: g, ring, disc };
+  }
+
+  const gatePass = makeGate(GATE.pass.x, 4.2, ACCENT);
+  const gateAssess = makeGate(GATE.assess.x - 6, 3.4, PAPER);
+
+  /* --------------------------------------------- 5. the bars, and the ceiling */
+
+  // One bar per negotiated creator: its height is what that post is worth
+  // paying. A price marker climbs each bar during the negotiation.
+  const barGeo = new THREE.BoxGeometry(0.1, 1, 0.1);
+  const bars: THREE.Mesh[] = [];
+  const marks: THREE.Mesh[] = [];
+  const caps: THREE.Mesh[] = [];
+  const barMatProto = new THREE.MeshPhysicalMaterial({
+    color: 0x3b4254,
+    roughness: 0.5,
+    metalness: 0.2,
+    transparent: true,
+    opacity: 0,
+  });
+
+  /**
+   * Forty bars in a straight line across the frame, evenly spaced.
+   *
+   * An arc or a scatter would be prettier and would destroy the shot: the
+   * only thing this row has to do is let you compare heights at a glance,
+   * and heights are only comparable from a common baseline.
+   */
+  function rowPos(row: number): { x: number; z: number } {
+    return { x: GATE.assess.x, z: (row - (NEGOTIATED - 1) / 2) * 0.5 };
+  }
+
+  for (let r = 0; r < NEGOTIATED + 1; r++) {
+    const isGiant = r === NEGOTIATED;
+    const mat = barMatProto.clone();
+    const bar = new THREE.Mesh(barGeo, mat);
+    const pos = rowPos(isGiant ? GIANT_ROW : r);
+    bar.position.set(pos.x, 0, pos.z);
+    bar.castShadow = true;
+    scene.add(bar);
+    bars.push(bar);
+
+    // The ceiling itself: a small pane at the top of each bar. Glass, because
+    // the point is that it is a hard surface you can see through.
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.028, 0.38),
+      new THREE.MeshPhysicalMaterial({
+        color: 0xdfe4ff,
+        transmission: 0.9,
+        thickness: 0.3,
+        roughness: 0.08,
+        ior: 1.45,
+        transparent: true,
+        opacity: 0,
+        emissive: new THREE.Color(ACCENT),
+        emissiveIntensity: 0.3,
+      }),
+    );
+    cap.position.copy(bar.position);
+    scene.add(cap);
+    caps.push(cap);
+
+    const mark = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.05, 0.22),
+      new THREE.MeshPhysicalMaterial({
+        color: GOOD,
+        roughness: 0.3,
+        metalness: 0.4,
+        emissive: new THREE.Color(GOOD),
+        emissiveIntensity: 0.4,
+        transparent: true,
+        opacity: 0,
+      }),
+    );
+    mark.position.copy(bar.position);
+    scene.add(mark);
+    marks.push(mark);
+  }
+
+  /* -------------------------------------------------------- 6. the escrow */
+
+  const vault = new THREE.Group();
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(3.2, 2.4, 3.2),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xd8deff,
+      transmission: 0.94,
+      thickness: 0.45,
+      roughness: 0.05,
+      ior: 1.32,
+      transparent: true,
+      opacity: 0,
+    }),
+  );
+  box.position.y = 1.3;
+  vault.add(box);
+
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(box.geometry),
+    new THREE.LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0 }),
+  );
+  edges.position.y = 1.3;
+  vault.add(edges);
+
+  const inner = new THREE.PointLight(0xcfe6d8, 0, 9, 2);
+  inner.position.set(0, 1.1, 0);
+  vault.add(inner);
+  const coins: THREE.Mesh[] = [];
+  for (let i = 0; i < SETTLED; i++) {
+    const c = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.42, 0.14, 40),
+      new THREE.MeshPhysicalMaterial({
+        color: GOOD,
+        roughness: 0.22,
+        metalness: 0.75,
+        emissive: new THREE.Color(GOOD),
+        emissiveIntensity: 0.5,
+      }),
+    );
+    c.visible = false;
+    c.castShadow = true;
+    vault.add(c);
+    coins.push(c);
+  }
+  vault.position.set(GATE.escrow.x, 0, 0);
+  scene.add(vault);
+
+  /* ----------------------------------------------- 7. the result, and the mark */
+
+  const house = new THREE.Group();
+  const profile: THREE.Vector2[] = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.98, 0.0),
+    new THREE.Vector2(0.9, 0.16),
+    new THREE.Vector2(0.62, 0.95),
+    new THREE.Vector2(0.47, 1.9),
+    new THREE.Vector2(0.4, 2.62),
+    new THREE.Vector2(0.4, 2.72),
+    new THREE.Vector2(0.62, 2.76),
+    new THREE.Vector2(0.62, 2.93),
+    new THREE.Vector2(0.44, 2.97),
+    new THREE.Vector2(0.44, 3.62),
+    new THREE.Vector2(0.3, 3.92),
+    new THREE.Vector2(0.0, 4.06),
+  ];
+  const tower = new THREE.Mesh(
+    new THREE.LatheGeometry(profile, 96),
+    new THREE.MeshPhysicalMaterial({
+      color: PAPER,
+      roughness: 0.32,
+      metalness: 0.12,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.25,
+      roughnessMap: grain,
+      transparent: true,
+      opacity: 0,
+    }),
+  );
+  tower.castShadow = true;
+  house.add(tower);
+
+  const lamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.3, 32, 24),
+    new THREE.MeshBasicMaterial({ color: 0xfff6e2, transparent: true, opacity: 0 }),
+  );
+  lamp.position.y = 3.26;
+  house.add(lamp);
+
+  const beamPivot = new THREE.Group();
+  beamPivot.position.y = 3.26;
+  const beam = new THREE.Mesh(
+    new THREE.ConeGeometry(2.3, 16, 48, 24, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xdfe6ff,
+      map: beamGradient(),
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    }),
+  );
+  beam.rotation.z = Math.PI / 2;
+  beam.position.x = 8;
+  beamPivot.add(beam);
+  const spot = new THREE.SpotLight(0xe8eeff, 0, 40, 0.22, 0.65, 1.1);
+  const spotTarget = new THREE.Object3D();
+  spotTarget.position.set(26, -2.8, 0);
+  beamPivot.add(spot, spotTarget);
+  spot.target = spotTarget;
+  house.add(beamPivot);
+  house.position.set(GATE.result.x + 2, 0, -1.5);
+  scene.add(house);
+
+  /* ------------------------------------------------------------------ dust */
+
+  const dustGeo = new THREE.BufferGeometry();
+  const dustN = 1400;
+  const dustPos = new Float32Array(dustN * 3);
+  for (let i = 0; i < dustN; i++) {
+    dustPos[i * 3] = -40 + rnd(i, 11) * 100;
+    dustPos[i * 3 + 1] = rnd(i, 12) * 12;
+    dustPos[i * 3 + 2] = (rnd(i, 13) - 0.5) * 40;
+  }
+  dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+  const dust = new THREE.Points(
+    dustGeo,
+    new THREE.PointsMaterial({ size: 0.07, map: dot, color: 0x9fb0e0, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  scene.add(dust);
+
+  /* -------------------------------------------------------------- composer */
+
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.7, 0.93);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
+  /* ---------------------------------------------------------------- camera */
+
+  // One continuous dolly down the pipeline. Every key sits beside the gate
+  // being discussed, so the camera is always travelling with the population
+  // rather than cutting to look at props.
+  type Key = { t: number; p: [number, number, number]; look: [number, number, number] };
+  const KEYS: Key[] = [
+    { t: 0, p: [GATE.brief.x - 7, 3.4, 9], look: [GATE.brief.x, 1.5, 0] },
+    { t: 9, p: [GATE.brief.x + 1, 2.6, 7], look: [GATE.brief.x + 2, 1.5, 0] },
+    { t: 14, p: [GATE.enter.x - 3, 4.2, 13], look: [GATE.enter.x + 4, 2.2, 0] },
+    { t: 24, p: [GATE.enter.x + 6, 3.4, 12], look: [GATE.pass.x, 2.2, 0] },
+    { t: 30, p: [GATE.pass.x - 9, 3.0, 8], look: [GATE.pass.x, 2.2, 0] },
+    { t: 38, p: [GATE.pass.x + 3, 3.2, 9.5], look: [GATE.pass.x + 1, 2.2, 0] },
+    // Square on to the row: the heights are the shot, and heights only read
+    // from a common baseline seen side on.
+    // The shortlist is a row across the pipeline, so the camera arcs round to
+    // look along it and then carries on. Forty heights compared from the
+    // travelling angle would be forty bars hidden behind each other.
+    { t: 44, p: [GATE.assess.x - 8, 6.5, 28], look: [GATE.assess.x, 1.6, 0] },
+    { t: 51, p: [GATE.assess.x + 13, 4.6, 17], look: [GATE.assess.x, 1.3, 0] },
+    { t: 57, p: [GATE.assess.x + 17, 2.1, 3.5], look: [GATE.assess.x, 1.05, -1] },
+    { t: 63, p: [GATE.assess.x + 16, 1.9, -2.5], look: [GATE.assess.x, 1.05, -1] },
+    { t: 70, p: [GATE.assess.x + 15, 3.0, -9], look: [GATE.assess.x, 1.2, 0] },
+    { t: 78, p: [GATE.assess.x + 13, 3.4, -14], look: [GATE.assess.x + 1, 1.2, 0] },
+    { t: 88, p: [GATE.negotiate.x + 1, 4.0, -17], look: [GATE.assess.x + 4, 1.6, 0] },
+    { t: 92, p: [GATE.negotiate.x + 4, 3.6, 10], look: [GATE.negotiate.x, 1.6, 0] },
+    { t: 94, p: [GATE.escrow.x - 7, 2.9, 8.5], look: [GATE.escrow.x, 1.7, 0] },
+    { t: 104, p: [GATE.escrow.x + 4, 2.7, 7.5], look: [GATE.escrow.x + 1, 1.6, 0] },
+    { t: 110, p: [GATE.result.x - 4, 3.6, 14], look: [GATE.result.x + 1, 1.6, -1.5] },
+    { t: 120, p: [GATE.result.x + 9, 4.2, 12], look: [GATE.result.x + 2, 1.7, -1.5] },
+  ];
+
+  const camPos = new THREE.Vector3();
+  const camLook = new THREE.Vector3();
+
+  function placeCamera(t: number) {
+    let i = 0;
+    while (i < KEYS.length - 2 && t >= (KEYS[i + 1] as Key).t) i++;
+    const a = KEYS[i] as Key;
+    const b = KEYS[i + 1] as Key;
+    const k = smooth(clamp((t - a.t) / (b.t - a.t)));
+    camPos.set(mix(a.p[0], b.p[0], k), mix(a.p[1], b.p[1], k), mix(a.p[2], b.p[2], k));
+    camLook.set(mix(a.look[0], b.look[0], k), mix(a.look[1], b.look[1], k), mix(a.look[2], b.look[2], k));
+    camPos.x += Math.sin(t * 0.29) * 0.08;
+    camPos.y += Math.cos(t * 0.23) * 0.05;
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+  }
+
+  /* ---------------------------------------------------------------- render */
+
+  const dummy = new THREE.Object3D();
+  const tmp = new THREE.Color();
+
+  /** Where a candidate is at time t, and how solid it still is. */
+  function travel(c: Cand, t: number): { x: number; y: number; z: number; alpha: number } {
+    const stop = endOf(c.fate);
+    const t0 = GATE.enter.t - 2 + c.lag * 3;
+    // Ahead of its own entry it is not in the world yet.
+    if (t < t0) return { x: GATE.enter.x - 14, y: c.y, z: c.z, alpha: 0 };
+
+    const legs: { from: number; to: number; at: number; until: number }[] = [
+      { from: GATE.enter.x - 14 - c.lag * 14, to: GATE.pass.x, at: t0, until: GATE.pass.t - 1 + c.lag * 3 },
+      { from: GATE.pass.x, to: GATE.assess.x, at: GATE.pass.t, until: GATE.assess.t },
+      { from: GATE.assess.x, to: GATE.negotiate.x, at: GATE.negotiate.t - 4, until: GATE.negotiate.t },
+      { from: GATE.negotiate.x, to: GATE.result.x, at: GATE.escrow.t, until: GATE.result.t },
+    ];
+
+    let x = GATE.enter.x - 14;
+    for (const leg of legs) {
+      if (leg.to > stop.x + 0.01) break;
+      x = mix(leg.from, leg.to, ease(t, leg.at, leg.until));
+    }
+
+    // Once it is cut, it falls out of the stream and dims. Being removed is
+    // the most common thing that happens in this product and the film should
+    // show it happening rather than cutting away from it.
+    const cut = c.fate === "passed" ? GATE.pass.t : c.fate === "assessed" ? GATE.assess.t : -1;
+    let y = c.y + Math.sin(t * 0.6 + c.lag * 9) * 0.07;
+    let alpha = band(t, t0, 200, 1.2);
+    if (cut > 0) {
+      const g = ease(t, cut, cut + 3.5 + c.lag * 2);
+      y -= g * (4 + c.lag * 3);
+      alpha *= 1 - g;
+    }
+    return { x, y, z: c.z, alpha };
+  }
+
+  function render(t: number) {
+    placeCamera(t);
+
+    /* --- the brief: two numbers, landing */
+    const briefOn = band(t, -1, 16, 2);
+    (slab.material as THREE.MeshPhysicalMaterial).opacity = briefOn;
+    slab.position.y = mix(5.5, 1.5, ease(t, 1, 4.2));
+    slab.rotation.y = mix(0.7, 0, ease(t, 1, 5));
+    (briefGlow.material as THREE.MeshBasicMaterial).opacity = briefOn * mix(0, 0.5, ease(t, 3.6, 6)) ;
+    briefGlow.scale.setScalar(mix(0.4, 1.6, ease(t, 3.6, 9)));
+    brief.visible = briefOn > 0.01;
+
+    /* --- the rail lights up once the brief has landed */
+    (rail.material as THREE.MeshBasicMaterial).opacity = 0.22 * ease(t, 5, 10);
+
+    /* --- the stream */
+    let alive = 0;
+    for (let i = 0; i < N; i++) {
+      const c = cands[i]!;
+      const s = travel(c, t);
+      // Survivors that reach the assessment step out of the stream and take
+      // their place on the bar row; that is the moment the crowd becomes a
+      // shortlist, so it is worth showing as a movement and not a cut.
+      let px = s.x;
+      let py = s.y;
+      let pz = s.z;
+      if (c.row >= 0) {
+        const pos = rowPos(c.row);
+        const toRow = ease(t, GATE.assess.t + 2, GATE.assess.t + 8);
+        px = mix(s.x, pos.x, toRow);
+        py = mix(s.y, c.ceiling + c.size * 2.2 + 0.1, toRow);
+        pz = mix(s.z, pos.z, toRow);
+        // The eleven that held above their ceiling leave at the negotiation.
+        if (c.fate === "over" || c.fate === "refused" || c.fate === "quiet") {
+          const go = ease(t, GATE.negotiate.t + 4 + c.lag * 3, GATE.negotiate.t + 12 + c.lag * 3);
+          py += go * 7;
+          pz += go * (c.z > 0 ? 6 : -6);
+        }
+      }
+      dummy.position.set(px, py, pz);
+      dummy.scale.setScalar(c.size * (c.row >= 0 ? mix(1, 2.2, ease(t, GATE.assess.t, GATE.assess.t + 6)) : 1));
+      dummy.updateMatrix();
+      stream.setMatrixAt(i, dummy.matrix);
+      if (s.alpha > 0.02) alive++;
+      // Opacity is per-material rather than per-instance, so the fade of the
+      // cut ones is carried by their fall and by the colour below.
+      tmp.setHSL(0.62, 0.16, 0.34 * s.alpha + 0.02);
+      if (c.fate === "over") tmp.lerp(new THREE.Color(WARN), ease(t, GATE.negotiate.t + 2, GATE.negotiate.t + 6) * 0.8);
+      if (c.fate === "settled") tmp.lerp(new THREE.Color(PAPER), ease(t, GATE.negotiate.t, GATE.negotiate.t + 6));
+      stream.setColorAt(i, tmp);
+    }
+    stream.instanceMatrix.needsUpdate = true;
+    stream.instanceColor!.needsUpdate = true;
+    candMat.opacity = band(t, 10, 118, 3);
+    stream.visible = alive > 0 && candMat.opacity > 0.01;
+
+    /* --- the one everybody buys, travelling in the same stream */
+    const gpos = rowPos(GIANT_ROW);
+    const gx = mix(GATE.enter.x - 14, GATE.pass.x, ease(t, 15, GATE.pass.t));
+    const gx2 = mix(gx, GATE.assess.x, ease(t, GATE.pass.t, GATE.assess.t));
+    const toRowG = ease(t, GATE.assess.t + 2, GATE.assess.t + 8);
+    const leaveG = ease(t, GATE.negotiate.t + 5, GATE.negotiate.t + 13);
+    giant.position.set(
+      mix(gx2, gpos.x, toRowG),
+      mix(2.3, GIANT_CEIL + 1.2, toRowG) + leaveG * 7,
+      mix(0.6, gpos.z, toRowG) + leaveG * 7,
+    );
+    giant.rotation.y = t * 0.12;
+    const gm = giant.material as THREE.MeshPhysicalMaterial;
+    gm.opacity = band(t, 15, 96, 2) * (1 - leaveG * 0.9);
+    giant.visible = gm.opacity > 0.02;
+
+    (base.material as THREE.MeshBasicMaterial).opacity = 0.3 * band(t, GATE.assess.t + 4, GATE.escrow.t, 2);
+
+    /* --- the gates */
+    const passOn = band(t, GATE.pass.t - 8, GATE.assess.t, 2.5);
+    (gatePass.ring.material as THREE.MeshPhysicalMaterial).opacity = passOn;
+    (gatePass.disc.material as THREE.MeshBasicMaterial).opacity = passOn * 0.07;
+    gatePass.group.visible = passOn > 0.01;
+    gatePass.group.rotation.x = t * 0.1;
+
+    const assessOn = band(t, GATE.assess.t - 6, GATE.negotiate.t, 2.5);
+    (gateAssess.ring.material as THREE.MeshPhysicalMaterial).opacity = assessOn;
+    (gateAssess.disc.material as THREE.MeshBasicMaterial).opacity = assessOn * 0.05;
+    gateAssess.group.visible = assessOn > 0.01;
+    gateAssess.group.rotation.x = -t * 0.08;
+
+    /* --- the bars: what each post is worth paying */
+    const barsOn = band(t, GATE.assess.t + 4, GATE.escrow.t + 2, 2.5);
+    for (let r = 0; r < bars.length; r++) {
+      const isGiant = r === NEGOTIATED;
+      const c = isGiant ? null : cands[r]!;
+      const ceil = isGiant ? GIANT_CEIL : (c as Cand).ceiling;
+      const grow = ease(t, GATE.assess.t + 5 + r * 0.06, GATE.assess.t + 9 + r * 0.06);
+      const h = ceil * grow;
+
+      const bar = bars[r]!;
+      const mat = bar.material as THREE.MeshPhysicalMaterial;
+      mat.opacity = barsOn * 0.85;
+      bar.scale.y = Math.max(0.001, h);
+      bar.position.y = h / 2;
+      bar.visible = barsOn > 0.01;
+
+      const cap = caps[r]!;
+      const capMat = cap.material as THREE.MeshPhysicalMaterial;
+      cap.position.y = h;
+      // The ceiling pane arrives on the line that names it.
+      capMat.opacity = barsOn * ease(t, GATE.ceiling.t + r * 0.04, GATE.ceiling.t + 3 + r * 0.04) * 0.95;
+      cap.visible = capMat.opacity > 0.01;
+
+      // The price climbs during the negotiation. Five settle under their
+      // pane; the eleven run into it and stop.
+      const mark = marks[r]!;
+      const markMat = mark.material as THREE.MeshPhysicalMaterial;
+      if (isGiant) {
+        markMat.opacity = 0;
+        mark.visible = false;
+      } else {
+        const cc = c as Cand;
+        const climb = ease(t, GATE.negotiate.t - 2 + cc.lag * 2, GATE.negotiate.t + 5 + cc.lag * 2);
+        const wanted = cc.price * ceil * 0 + Math.min(cc.price, ceil * 1.6);
+        const y = Math.min(wanted * climb, ceil - 0.06);
+        mark.position.y = Math.max(0.05, y);
+        const over = cc.fate === "over";
+        tmp.setHex(over ? WARN : GOOD);
+        markMat.color.copy(tmp);
+        markMat.emissive.copy(tmp);
+        markMat.opacity = barsOn * ease(t, GATE.negotiate.t - 3, GATE.negotiate.t) * (over ? 1 - ease(t, GATE.negotiate.t + 8, GATE.negotiate.t + 13) : 1);
+        mark.visible = markMat.opacity > 0.01;
+        // The pane flashes where one of the eleven hits it.
+        if (over && climb > 0.95) capMat.emissiveIntensity = 0.3 + 1.6 * Math.abs(Math.sin(t * 3.4));
+        else capMat.emissiveIntensity = 0.3;
+      }
+    }
+
+    /* --- escrow */
+    const vaultOn = band(t, GATE.escrow.t - 4, GATE.result.t + 4, 2.5);
+    (box.material as THREE.MeshPhysicalMaterial).opacity = vaultOn * 0.5;
+    (edges.material as THREE.LineBasicMaterial).opacity = vaultOn * 0.6;
+    inner.intensity = vaultOn * 7;
+    vault.visible = vaultOn > 0.01;
+    coins.forEach((c, i) => {
+      const inAt = GATE.escrow.t + 1 + i * 0.5;
+      const drop = ease(t, inAt, inAt + 1.6);
+      const m = c.material as THREE.MeshPhysicalMaterial;
+      // One of the five expires unposted and leaves again, which is the only
+      // way to show that the refund needs nobody to notice.
+      const refund = i === 2 ? ease(t, GATE.escrow.t + 7.5, GATE.escrow.t + 11) : 0;
+      c.visible = vaultOn * drop > 0.03 && refund < 0.98;
+      c.position.set(
+        (i - 2) * 0.62 - refund * 7,
+        mix(4.4, 1.0 + Math.abs(i - 2) * 0.02, drop) + refund * 1.6,
+        0,
+      );
+      c.rotation.x = Math.PI / 2 + drop * 1.2 + refund * 4;
+      tmp.setHex(refund > 0.4 ? ACCENT : GOOD);
+      m.color.copy(tmp);
+      m.emissive.copy(tmp);
+    });
+
+    /* --- the mark, and the sweep it was doing all along */
+    const houseOn = band(t, GATE.result.t - 2, 121, 2.5);
+    house.visible = houseOn > 0.01;
+    (tower.material as THREE.MeshPhysicalMaterial).opacity = houseOn;
+    (lamp.material as THREE.MeshBasicMaterial).opacity = houseOn;
+    tower.scale.setScalar(mix(0.88, 1, ease(t, GATE.result.t - 2, GATE.result.t + 4)));
+    lamp.scale.setScalar(tower.scale.x);
+    beamPivot.rotation.y = -t * 0.55;
+    (beam.material as THREE.MeshBasicMaterial).opacity = houseOn * 0.3;
+    spot.intensity = houseOn * 300;
+
+    dust.rotation.y = t * 0.004;
+    (dust.material as THREE.PointsMaterial).opacity = 0.14 + 0.07 * Math.sin(t * 0.3);
+
+    renderer.toneMappingExposure = mix(0.95, 1.08, ease(t, GATE.result.t, 118));
+    bloom.strength = mix(0.34, 0.5, ease(t, GATE.result.t, 116));
+
+    composer.render();
+  }
+
+  function resize(w: number, h: number) {
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    composer.setSize(w, h);
+  }
+
+  function dispose() {
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) m.geometry.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
+      else mat?.dispose();
+    });
+    envRT.texture.dispose();
+    pmrem.dispose();
+    grain.dispose();
+    dot.dispose();
+    composer.dispose();
+    renderer.dispose();
+  }
+
+  return { render, resize, dispose };
+}

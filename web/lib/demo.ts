@@ -118,7 +118,7 @@ export const CAMPAIGNS: Campaign[] = [
     fundingMode: "review_each",
     autoCapMinor: toMinor("60"),
     createdAt: "2026-12-05T09:12:00.000Z",
-    notShown: { over_ceiling: 11, refused: 9, no_reply: 15, declined: 50 },
+    notShown: { over_ceiling: 11, refused: 9, no_reply: 15, declined: 61 },
     messages: [
       {
         id: "m1",
@@ -152,7 +152,7 @@ export const CAMPAIGNS: Campaign[] = [
         id: "m5",
         role: "scout",
         at: "05 Dec 11:06",
-        text: "61 assessed, 11 worth pursuing. 50 declined - mostly wrong audience, three for engagement that does not look like it comes from people.\n\nThe one worth mentioning: a 214,000-follower devtools account came back DECLINE_WRONG_AUDIENCE. Reach is 0.4% and the replies are recruiters. A 4,100-follower account on the same list has 12% reach and an audience that argues about connection pooling. The second one is worth more to you and costs a tenth as much.",
+        text: "101 assessed, 40 worth pursuing. 61 declined - mostly wrong audience, three for engagement that does not look like it comes from people.\n\nThe one worth mentioning: a 214,000-follower devtools account came back DECLINE_WRONG_AUDIENCE. Reach is 0.4% and the replies are recruiters. A 4,100-follower account on the same list has 12% reach and an audience that argues about connection pooling. The second one is worth more to you and costs a tenth as much.",
       },
       {
         id: "m6",

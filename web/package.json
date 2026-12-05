@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@scout/shared": "*",
+    "@types/three": "^0.187.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "three": "^0.187.0",
     "viem": "^2.21.0"
   },
   "devDependencies": {

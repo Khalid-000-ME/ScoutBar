@@ -253,10 +253,10 @@ export default function Slate() {
                 lineHeight: 1.7,
               }}
             >
-              Thirty-five negotiations are not on this slate. Eleven creators held above their
-              ceiling and the agent walked away, nine refused outright and will never be approached
-              again, and the rest never replied. The declines are published too, on the same topic,
-              with the reason for each.
+              Thirty-five of the forty negotiations are not on this slate. Eleven creators held
+              above their ceiling and the agent walked away, nine refused outright and will never be
+              approached again, and fifteen never replied. The declines are published too, on the
+              same topic, with the reason for each.
             </p>
           </div>
         </section>

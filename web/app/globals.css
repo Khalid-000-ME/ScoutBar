@@ -2665,3 +2665,174 @@ a.list__row:hover { background: var(--ink-850); transition-duration: var(--dur-h
   white-space: nowrap;
   border: 0;
 }
+
+/* ========================================================================== *
+ * The film
+ *
+ * Two minutes of picture on its own route, built to be screen-recorded. The
+ * captions are DOM rather than 3D text: they have to stay crisp at whatever
+ * the recording resolution is, and they should be in the product's own voice
+ * rather than in whatever a texture atlas can manage.
+ * ========================================================================== */
+
+.film {
+  position: fixed;
+  inset: 0;
+  background: #0d1018;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+}
+
+.film__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* Letterbox. The recording gets cropped to 16:9 anyway, and the bars give the
+   captions somewhere to sit that is not on top of the picture. */
+.film__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7vh;
+  background: #0d1018;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.film__bar--top { top: 0; }
+.film__bar--bot { bottom: 0; }
+
+/* Centre captions sit in the upper third, not dead centre. The subject of
+   almost every shot is in the middle of the frame, and a statement set over
+   the top of it loses both. */
+.film__caps {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 16vh 8vw 0;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(to bottom, rgba(13, 16, 24, 0.78) 0%, rgba(13, 16, 24, 0.5) 26%, transparent 46%);
+}
+
+/* The lower band carries its own scrim, because the ground is the brightest
+   thing in several shots and white-on-pale is not a caption. */
+.film__low {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7vh;
+  display: grid;
+  justify-items: center;
+  padding: 10vh 8vw 4vh;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(to top, rgba(13, 16, 24, 0.86) 24%, transparent 100%);
+}
+
+/* Each caption fades in and out on its own, so two can overlap at a cut
+   without either of them popping. */
+.cap { text-align: center; animation: cap-in 520ms var(--ease-out) both; }
+
+@keyframes cap-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.cap__big {
+  font-weight: 200;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  font-size: clamp(2.2rem, 5.6vw, 5rem);
+  margin: 0;
+  color: var(--text);
+  text-wrap: balance;
+  text-shadow: 0 2px 40px rgba(13, 16, 24, 0.9);
+}
+
+.cap__mid {
+  font-weight: 200;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-size: clamp(1.4rem, 3.2vw, 2.6rem);
+  margin: 0;
+  color: var(--text);
+  text-wrap: balance;
+  text-shadow: 0 2px 36px rgba(13, 16, 24, 0.92);
+}
+
+.cap__sub {
+  margin: var(--s-3) 0 0;
+  font-size: clamp(0.8rem, 1.25vw, 1.0625rem);
+  color: var(--text-dim);
+  line-height: 1.55;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgba(13, 16, 24, 0.9);
+}
+
+.film__start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  z-index: 4;
+  pointer-events: none;
+  animation: cap-in 700ms var(--ease-out) both;
+}
+
+/* On screen whenever a figure from the demo campaign is. */
+.film__note {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 2.4vh;
+  margin: 0;
+  z-index: 4;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.film__ui {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 1.6vh;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-round);
+  background: rgba(13, 16, 24, 0.72);
+  backdrop-filter: blur(12px);
+  cursor: default;
+}
+
+.film__scrub {
+  width: min(38vw, 30rem);
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.film__time,
+.film__act,
+.film__keys {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.film__act { color: var(--accent); }
+
+@media (max-width: 899px) {
+  .film__act, .film__keys { display: none; }
+  .film__scrub { width: 42vw; }
+}
