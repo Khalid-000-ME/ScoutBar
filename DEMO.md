@@ -4,7 +4,7 @@ Spoken lines are in quotes. Actions are in brackets. Say each line, then do the 
 
 ## Before you start (not on stage)
 
-- Start the app with `npm run dev`. Check the business wallet holds at least 3.5 USDC.
+- Start the app with `npm run dev`. Check the business wallet holds at least 2 USDC.
 - Open three tabs: `/deck`, `/campaigns/new` and `/runs`. Have a terminal open at the repo root.
 - Do not run any simulation before the demo, because each one spends testnet USDC. `sim:deal` and `sim:guards` together cost about 1.73 USDC.
 - Press F on `/deck` for full screen. Press H to hide the controls.
@@ -57,6 +57,7 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 ## If something goes wrong
 
+- The agent run stalls or errors: it needs NVIDIA's API and takes about 90 seconds. Say "the agents call a hosted model, so this is the network today", then go to slide 4 and explain the team from the diagram.
 - An "AboveCeiling" error: you set `SIM_PRICE` above 1.5. Unset it to go back to the $1.00 default.
 - A transaction hangs: Hashio can be slow. Wait ten seconds before you retry, and say "testnet is a little slow today."
 - The wallet is low: top up at faucet.circle.com (Hedera testnet).

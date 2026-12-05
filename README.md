@@ -9,8 +9,7 @@
 **The agent negotiates. You approve the payment in USDC.**
 
 <img src="web/public/brands/hedera.svg" height="28" alt="Hedera">&nbsp;&nbsp;&nbsp;
-<img src="web/public/brands/ens.svg" height="28" alt="ENS">&nbsp;&nbsp;&nbsp;
-<img src="web/public/brands/bloxchain.png" height="32" alt="Bloxchain">
+<img src="web/public/brands/ens.svg" height="28" alt="ENS">
 
 </div>
 
@@ -20,7 +19,7 @@
 
 Scout Bar buys promotional posts from small creators on behalf of a business. The price comes from what one customer is worth to that business, not from the creator's follower count.
 
-The business states what it sells and what one signup is worth. A team of agents, run by a lead agent, scores how well each creator's audience fits. It turns that into a hard price ceiling per creator and negotiates under it. Then it hands the business a slate of deals to approve. Each approved deal is paid in USDC from an escrow contract on Hedera, which releases the money only once the post is delivered.
+The business states what it sells and what one signup is worth. A team of agents, run by a lead agent, scores how well each creator's audience fits. It turns that into a hard price ceiling per creator and negotiates under it. Then it hands the business a slate of deals. A deal the business approves is paid in USDC from an escrow contract on Hedera, which releases the money only once the post is delivered.
 
 ## Proof it runs
 
@@ -62,7 +61,7 @@ There is no mock token in this repository. The contract takes a real USDC addres
 | <img src="web/public/brands/hedera.svg" height="16"> **Hedera** | Escrow contract. Holds USDC from approval until delivery, pays the creator and the 15% fee in one transaction, and refunds both if the deadline passes | [`contracts/src/PromoDeal.sol`](contracts/src/PromoDeal.sol) | [Contract on HashScan](https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e) |
 | **Hedera Token Service** | USDC is an HTS token. The escrow associates itself through the HTS precompile at `0x167` before it can hold it | [`PromoDeal.sol#L210`](contracts/src/PromoDeal.sol#L210) | [associate tx](https://hashscan.io/testnet/transaction/0xda15f59657da1e2ef7ed6ce5b686181bf442fd5ac6d2bae5f9819fecc73bf915) |
 | **Circle USDC** | The only currency deals settle in | [`deployments/296.json`](deployments/296.json) | [Token `0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
-| <img src="web/public/brands/ens.svg" height="16"> **ENS** | Each creator's public rate card: a price band and payout address at `<hash7>.roster.scout.eth`, readable by any other buyer without asking Scout Bar | [`packages/shared/src/ens-records.ts`](packages/shared/src/ens-records.ts) | Record schema and namespace defined |
+| <img src="web/public/brands/ens.svg" height="16"> **ENS** | Each creator's public rate card. The record schema and namespace are defined: a price band and payout address at `<hash7>.roster.scout.eth`, so any other buyer can read a creator's rate without asking Scout Bar | [`packages/shared/src/ens-records.ts`](packages/shared/src/ens-records.ts) | Record schema and namespace defined |
 | <img src="web/public/brands/bloxchain.png" height="16"> **Bloxchain** | Review before settle: the business's governed Account becomes the approval step, so no deal commits without a human, and an over-ceiling deal is blocked before it reaches the queue | Approval flow, see [What's next](#whats-next) | Next |
 | **NVIDIA Nemotron** | Runs every agent that reasons in language: the lead agent's tool calls, fit scoring, negotiation messages and brief intake | [`web/lib/nvidia.ts`](web/lib/nvidia.ts) | Live run in the app's chat |
 
@@ -100,7 +99,7 @@ flowchart TB
     N <-->|up to 6 turns| SC[Simulated creator]
   end
 
-  C -->|agreed deals| A{{Business approves}}
+  C -.->|slate| A{{Business approves}}
 
   subgraph HED["Hedera testnet"]
     E[(PromoDeal escrow)]
@@ -110,7 +109,7 @@ flowchart TB
   E -->|on delivery| CR([Creator paid])
 ```
 
-The run streams to the chat as newline-delimited JSON, so every agent's step appears as it happens ([`web/app/api/agents/route.ts`](web/app/api/agents/route.ts)). Per-creator scoring and negotiations run in parallel.
+The agent run ends at the slate. Approval and escrow are the business's steps, shown on chain by the quote page's approve flow and the simulations above. The run streams to the chat as newline-delimited JSON, so every agent's step appears as it happens ([`web/app/api/agents/route.ts`](web/app/api/agents/route.ts)). Per-creator scoring and negotiations run in parallel.
 
 Three rules hold whatever any model says:
 

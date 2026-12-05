@@ -207,7 +207,7 @@ function close(run: Run, note: string): string {
     agent: "closer",
     kind: "done",
     text: agreed.length
-      ? `${agreed.length} deals ready for your approval, ${usd(total)} in total plus the 15% fee. Nothing is committed until you approve each one.`
+      ? `Slate ready: ${agreed.length} deals, ${usd(total)} in total plus the 15% fee. Nothing is committed; approving and escrowing each deal is the business's step.`
       : "No deal came in under its ceiling. Nothing to approve.",
     data: {
       deals: (run.deals ?? []).map((d) => ({ ...d, priceMinor: d.priceMinor?.toString() ?? null, ceilingMinor: d.ceilingMinor.toString() })),

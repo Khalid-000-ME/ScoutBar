@@ -8,11 +8,11 @@
 
 export const BRAND = {
   name: "Scout Bar",
-  tagline: "It prices promo deals by what a customer will cost. Hedera + ENS.",
+  tagline: "Brand promos priced in cost-per-signup.",
 
   /** The line the whole product is organised around. */
   thesis:
-    "It doesn't tell you how many followers they have. It tells you what a customer will cost.",
+    "The agent negotiates. You approve the payment in USDC.",
 
   /** Two or three plain sentences. No pitch voice. */
   what: [

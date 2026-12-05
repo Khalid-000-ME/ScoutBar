@@ -3525,3 +3525,5 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 .agents__e--done .agents__who, .agents__e--done .agents__text { color: var(--ink-900); }
 .agents__e--error .agents__text { color: var(--forfeit); }
 .agents__note { font-size: 12px; color: var(--text-faint); margin: 0; }
+
+.bar__note { margin-left: auto; font: 12px var(--font-mono, monospace); color: var(--text-faint); }

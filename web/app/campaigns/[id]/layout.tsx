@@ -18,6 +18,7 @@ export default async function CampaignLayout({
     <Shell>
       <div className="bar">
         <span className="bar__title">{c?.name ?? (id === "new" ? "New campaign" : id)}</span>
+        {c && <span className="bar__note">Worked example · figures are illustrative</span>}
       </div>
       {id !== "new" && <Tabs id={id} counts={{ quotes, posts }} />}
       <div className="pane__body" style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>
