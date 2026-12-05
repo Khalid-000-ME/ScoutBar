@@ -33,9 +33,9 @@ interface State {
 }
 
 const STEPS = [
-  { id: "quote", label: "Quote", who: "agent", after: "quoted", from: "none", what: "$42.00, under a $58.80 ceiling the agent computed before contacting anyone." },
+  { id: "quote", label: "Quote", who: "agent", after: "quoted", from: "none", what: "$1.00, under a $1.50 ceiling the agent computed before contacting anyone." },
   { id: "approve", label: "Approve", who: "business", after: "approved", from: "quoted", what: "Only the business may. The agent's own attempt reverts with NotBusiness." },
-  { id: "escrow", label: "Escrow", who: "treasury", after: "escrowed", from: "approved", what: "$48.30 of USDC leaves the treasury — the price plus the 15% fee — and the contract holds it." },
+  { id: "escrow", label: "Escrow", who: "treasury", after: "escrowed", from: "approved", what: "$1.15 of USDC leaves the treasury — the price plus the 15% fee — and the contract holds it." },
   { id: "deliver", label: "Mark delivered", who: "agent", after: "delivered", from: "escrowed", what: "The post's hash is written on chain. No money moves on this step." },
   { id: "settle", label: "Settle", who: "anyone", after: "settled", from: "delivered", what: "Permissionless. The creator is paid and the fee taken in one transaction." },
 ] as const;

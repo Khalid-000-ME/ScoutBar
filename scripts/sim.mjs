@@ -18,7 +18,7 @@
  */
 
 const BASE = process.env.SCOUT_URL ?? "http://localhost:3000";
-const CEILING = 58.8; // the ceiling the API quotes under, in dollars
+const CEILING = 1.5; // the ceiling the API quotes under, in dollars
 const ok = (s) => console.log(`  \x1b[32m✓\x1b[0m ${s}`);
 const bad = (s) => console.log(`  \x1b[31m✗\x1b[0m ${s}`);
 let failures = 0;
@@ -63,7 +63,7 @@ async function refuse(action, ctx, why) {
 
 const newRun = (tag) => `sim-${tag}-${Date.now().toString(36)}`;
 
-async function deal(price = Number(process.env.SIM_PRICE ?? 2), label) {
+async function deal(price = Number(process.env.SIM_PRICE ?? 1), label) {
   const run = newRun("deal");
   const ctx = { run, price, label: label ?? `Simulated deal · $${price.toFixed(2)}`, campaign: "tinybase-dec" };
   console.log(`\n${ctx.label}  (${run})`);
@@ -93,7 +93,7 @@ async function guards() {
   console.log(`\n${ctx.label}  (${run})`);
 
   await refuse("quote", { ...ctx, price: CEILING + 10 }, `price above the $${CEILING} ceiling`);
-  await must("quote", { ...ctx, price: 1 });
+  await must("quote", { ...ctx, price: 0.5 });
   await refuse("escrow", ctx, "nothing escrows before the business approves");
   await refuse("settle", ctx, "no payout before a post is delivered");
   await must("approve", ctx);
@@ -107,9 +107,9 @@ async function guards() {
 async function campaign() {
   console.log("\nCampaign · three creators");
   for (const [price, who] of [
-    [1, "@thebackendletter"],
-    [1.25, "@selfhost_ada"],
-    [1.5, "@ci_marco"],
+    [0.4, "@thebackendletter"],
+    [0.5, "@selfhost_ada"],
+    [0.6, "@ci_marco"],
   ]) {
     await deal(price, `Campaign deal · ${who} · $${price.toFixed(2)}`);
   }

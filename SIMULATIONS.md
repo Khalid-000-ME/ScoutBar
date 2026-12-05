@@ -29,10 +29,10 @@ and every step appears in the app on the **Runs** page as it happens.
 
    | Command        | Spends about |
    | -------------- | ------------ |
-   | `sim:deal`     | 2.30 USDC    |
-   | `sim:guards`   | 1.15 USDC    |
-   | `sim:campaign` | 4.31 USDC    |
-   | `sim:all`      | 7.76 USDC    |
+   | `sim:deal`     | 1.15 USDC    |
+   | `sim:guards`   | 0.58 USDC    |
+   | `sim:campaign` | 1.73 USDC    |
+   | `sim:all`      | 3.46 USDC    |
 
 ## 2. Start the app
 
@@ -57,7 +57,7 @@ npm run sim:all        # all of the above
 Change the price of `sim:deal` (in dollars) with `SIM_PRICE`:
 
 ```sh
-SIM_PRICE=3 npm run sim:deal
+SIM_PRICE=1.2 npm run sim:deal
 ```
 
 If the app is not on port 3000, point the script at it with `SCOUT_URL`:
@@ -80,7 +80,7 @@ only if each one is refused:
 
 | Attempt                               | Contract answer |
 | ------------------------------------- | --------------- |
-| Quote above the $58.80 ceiling        | `AboveCeiling`  |
+| Quote above the $1.50 ceiling        | `AboveCeiling`  |
 | Escrow before the business approves   | `WrongState`    |
 | Pay out before any post is delivered  | `WrongState`    |
 | Pay out after escrow but before a post | `WrongState`   |

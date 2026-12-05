@@ -113,15 +113,15 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     let hash: Hex;
 
     if (action === "quote") {
-      // $42.00 against a ceiling of $58.80: the worked example's own figures.
-      const price = BigInt(Math.round((body.price ?? 42) * 1e6));
+      // $1.00 against a ceiling of $1.50: sized to the demo wallet's testnet USDC.
+      const price = BigInt(Math.round((body.price ?? 1) * 1e6));
       const block = await pc.getBlock();
       const w = agentClient();
       hash = await w.writeContract({
         address: escrow,
         abi: ESCROW_ABI,
         functionName: "quote",
-        args: [BRIEF, handleFor(run), creator, price, 58_800_000n, 1500, block.timestamp + 604800n],
+        args: [BRIEF, handleFor(run), creator, price, 1_500_000n, 1500, block.timestamp + 604800n],
         account: w.account!,
         chain: hederaTestnet,
       });
