@@ -3430,3 +3430,12 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 /* ---- ascii field behind the hero */
 .ascii-hero { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .land__hero > *:not(.ascii-hero) { position: relative; z-index: 1; }
+
+/* ---- the mosaic, behind the hero and the empty chat */
+.land__hero { background: #fff url("/mosaic.jpg") center / cover no-repeat; }
+.chat--empty { background: #fff url("/mosaic.jpg") center / cover no-repeat; }
+.chat--empty .composer { background: #fff; }
+.chat--empty .seed { background: rgba(255, 255, 255, 0.9); }
+.chat--empty .composer__hint { color: #3d4650; }
+.chat--empty .chat__greet p { color: #2b323a; }
+.land__hero .land__tag { color: #2b323a; }

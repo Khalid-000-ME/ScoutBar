@@ -101,7 +101,7 @@ export function AsciiHero() {
           v = Math.max(0, Math.min(1, v));
           const k = Math.floor(v * (RAMP.length - 1));
           if (k === 0) continue;
-          const a = (0.05 + v * 0.16 + lift * 0.3) * fade;
+          const a = (0.02 + v * 0.05 + lift * 0.3) * fade;
           if (a < 0.015) continue;
           g.fillStyle = `rgba(10,10,10,${a.toFixed(3)})`;
           g.fillText(RAMP[k] as string, x, y);
