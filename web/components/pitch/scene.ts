@@ -71,7 +71,7 @@ const GATE = {
 } as const;
 
 /** 4,112 candidates, drawn as 1,600. The survivor counts are exact. */
-const N = 1600;
+const N = 1150;
 const SETTLED = 5;
 const OVER = 11; // held above their ceiling
 const REFUSED = 9;
@@ -142,39 +142,32 @@ function dotTexture(): THREE.Texture {
  * whose claim is that it computes a number rather than guesses one.
  */
 function gridTexture(): THREE.Texture {
-  const s = 512;
+  const s = 256;
   const c = document.createElement("canvas");
   c.width = c.height = s;
   const g = c.getContext("2d")!;
   g.clearRect(0, 0, s, s);
 
-  g.strokeStyle = "rgba(170, 186, 235, 0.55)";
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(0.5, 0);
-  g.lineTo(0.5, s);
-  g.moveTo(0, 0.5);
-  g.lineTo(s, 0.5);
-  g.stroke();
-
-  // Quarter ticks, so the cell has a scale inside it as well as an edge.
-  g.strokeStyle = "rgba(170, 186, 235, 0.2)";
-  g.lineWidth = 1;
-  for (let i = 1; i < 4; i++) {
-    const k = (s / 4) * i;
+  // A spot at the corner of a grid that is not drawn. The eye joins them up
+  // and gets the measure without a sheet of lines sitting under everything;
+  // a ruled floor competes with the objects standing on it, and this one has
+  // to hold forty bars of different heights without arguing with any of them.
+  const spot = (x: number, y: number, r: number, a: number) => {
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, `rgba(198, 210, 252, ${a})`);
+    grad.addColorStop(0.55, `rgba(198, 210, 252, ${a * 0.5})`);
+    grad.addColorStop(1, "rgba(198, 210, 252, 0)");
+    g.fillStyle = grad;
     g.beginPath();
-    g.moveTo(k, 0);
-    g.lineTo(k, s);
-    g.moveTo(0, k);
-    g.lineTo(s, k);
-    g.stroke();
-  }
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  };
 
-  // The spot at the intersection.
-  g.fillStyle = "rgba(200, 212, 255, 0.85)";
-  g.beginPath();
-  g.arc(0.5, 0.5, 6, 0, Math.PI * 2);
-  g.fill();
+  // The four corners of the cell, so the texture tiles into one even field.
+  for (const [x, y] of [[0, 0], [s, 0], [0, s], [s, s]] as [number, number][]) spot(x, y, 9, 1);
+  // A fainter spot at the centre, which halves the apparent spacing without
+  // doubling the tiling.
+  spot(s / 2, s / 2, 5, 0.28);
 
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -462,7 +455,7 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   });
   const stream = new THREE.InstancedMesh(candGeo, candMat, N);
   stream.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  stream.castShadow = true;
+  stream.castShadow = false;
   scene.add(stream);
 
   interface Cand {
@@ -495,8 +488,8 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     const ceiling = survives ? clamp(2.5 - size * 9.4 + (rnd(i, 3) - 0.5) * 0.45, 0.35, 2.6) : 0;
     cands.push({
       fate,
-      y: 0.7 + rnd(i, 1) * 4.4,
-      z: (rnd(i, 2) - 0.5) * 17,
+      y: 0.8 + rnd(i, 1) * 5.2,
+      z: (rnd(i, 2) - 0.5) * 21,
       size,
       lag: rnd(i, 5),
       row,
@@ -1011,30 +1004,44 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
   // rather than cutting to look at props.
   type Key = { t: number; p: [number, number, number]; look: [number, number, number] };
   const KEYS: Key[] = [
-    { t: 0, p: [GATE.brief.x - 7, 3.4, 9], look: [GATE.brief.x, 1.5, 0] },
-    { t: 9, p: [GATE.brief.x + 1, 2.6, 7], look: [GATE.brief.x + 2, 1.5, 0] },
-    { t: 14, p: [GATE.enter.x - 3, 4.2, 13], look: [GATE.enter.x + 4, 2.2, 0] },
-    { t: 24, p: [GATE.enter.x + 6, 3.4, 12], look: [GATE.pass.x, 2.2, 0] },
-    { t: 30, p: [GATE.pass.x - 9, 3.0, 8], look: [GATE.pass.x, 2.2, 0] },
-    { t: 38, p: [GATE.pass.x + 3, 3.2, 9.5], look: [GATE.pass.x + 1, 2.2, 0] },
-    // Square on to the row: the heights are the shot, and heights only read
-    // from a common baseline seen side on.
-    // The shortlist is a row across the pipeline, so the camera arcs round to
-    // look along it and then carries on. Forty heights compared from the
+    // Every key frames a named subject: the look target is that subject's
+    // own centre, and the distance is set from its size. The earlier pass
+    // aimed at the floor beneath things, which put the subject in a corner.
+
+    // The brief, square on.
+    { t: 0, p: [GATE.brief.x - 2.5, 3.1, 11.5], look: [GATE.brief.x, 2.1, 0] },
+    { t: 9, p: [GATE.brief.x + 1.5, 2.7, 7.6], look: [GATE.brief.x + 0.3, 2.2, 0] },
+
+    // The stream, from beside and slightly above it.
+    { t: 14, p: [GATE.enter.x - 13, 8.4, 28], look: [GATE.enter.x - 9, 2.8, 0] },
+    { t: 20, p: [GATE.enter.x - 7, 7.8, 27], look: [GATE.enter.x - 3, 2.8, 0] },
+    { t: 24, p: [GATE.pass.x - 15, 7.0, 25], look: [GATE.pass.x - 10, 2.7, 0] },
+
+    // The cheap pass: the gate centred, the cut falling through it.
+    { t: 30, p: [GATE.pass.x - 14, 4.8, 21], look: [GATE.pass.x - 1, 2.4, 0] },
+    { t: 38, p: [GATE.pass.x + 2, 4.4, 19], look: [GATE.pass.x, 2.3, 0] },
+
+    // The shortlist is a row across the pipeline, so the camera arcs round
+    // to look along it and then carries on. Forty heights seen from the
     // travelling angle would be forty bars hidden behind each other.
-    { t: 44, p: [GATE.assess.x - 8, 6.5, 28], look: [GATE.assess.x, 1.6, 0] },
-    { t: 51, p: [GATE.assess.x + 13, 4.6, 17], look: [GATE.assess.x, 1.3, 0] },
-    { t: 57, p: [GATE.assess.x + 17, 2.1, 3.5], look: [GATE.assess.x, 1.05, -1] },
-    { t: 63, p: [GATE.assess.x + 16, 1.9, -2.5], look: [GATE.assess.x, 1.05, -1] },
-    { t: 70, p: [GATE.assess.x + 15, 3.0, -9], look: [GATE.assess.x, 1.2, 0] },
-    { t: 78, p: [GATE.assess.x + 13, 3.4, -14], look: [GATE.assess.x + 1, 1.2, 0] },
-    { t: 88, p: [GATE.negotiate.x + 1, 4.0, -17], look: [GATE.assess.x + 4, 1.6, 0] },
-    { t: 92, p: [GATE.negotiate.x + 4, 3.6, 10], look: [GATE.negotiate.x, 1.6, 0] },
-    { t: 94, p: [GATE.escrow.x - 10, 3.6, 15], look: [GATE.escrow.x - 1, 1.9, 0] },
-    { t: 104, p: [GATE.escrow.x + 5, 3.2, 12.5], look: [GATE.escrow.x, 1.7, 0] },
-    { t: 110, p: [GATE.result.x - 4, 3.6, 14], look: [GATE.result.x + 1, 1.6, -1.5] },
-    { t: 120, p: [GATE.result.x + 9, 4.2, 12], look: [GATE.result.x + 2, 1.7, -1.5] },
+    { t: 44, p: [GATE.assess.x - 8, 6.2, 27], look: [GATE.assess.x, 1.8, 0] },
+    { t: 51, p: [GATE.assess.x + 13, 4.6, 17], look: [GATE.assess.x, 1.5, 0] },
+    { t: 57, p: [GATE.assess.x + 17, 2.4, 3.5], look: [GATE.assess.x, 1.3, -1] },
+    { t: 63, p: [GATE.assess.x + 16, 2.2, -2.5], look: [GATE.assess.x, 1.3, -1] },
+    { t: 70, p: [GATE.assess.x + 15, 3.2, -9], look: [GATE.assess.x, 1.4, 0] },
+    { t: 78, p: [GATE.assess.x + 13, 3.6, -14], look: [GATE.assess.x, 1.4, 0] },
+    { t: 88, p: [GATE.assess.x + 8, 4.4, -20], look: [GATE.assess.x, 1.6, 0] },
+
+    // Escrow: the panel, the throw and the vault in one frame, aimed at the
+    // point between them rather than at either.
+    { t: 94, p: [GATE.escrow.x - 10, 3.6, 14], look: [GATE.escrow.x - 2.2, 2.1, 1.0] },
+    { t: 104, p: [GATE.escrow.x + 4, 3.4, 12], look: [GATE.escrow.x - 1.5, 2.0, 1.0] },
+
+    // The close: the mark and the result panel, both in frame.
+    { t: 110, p: [GATE.result.x - 4, 3.8, 16], look: [GATE.result.x - 0.5, 2.0, 0] },
+    { t: 120, p: [GATE.result.x + 9, 4.4, 13], look: [GATE.result.x, 2.1, -0.5] },
   ];
+
 
   const camPos = new THREE.Vector3();
   const camLook = new THREE.Vector3();
@@ -1085,8 +1092,8 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
     let y = c.y + Math.sin(t * 0.6 + c.lag * 9) * 0.07;
     let alpha = band(t, t0, 200, 1.2);
     if (cut > 0) {
-      const g = ease(t, cut, cut + 3.5 + c.lag * 2);
-      y -= g * (4 + c.lag * 3);
+      const g = ease(t, cut + c.lag * 2.5, cut + 6.5 + c.lag * 4);
+      y -= g * (5 + c.lag * 4);
       alpha *= 1 - g;
     }
     return { x, y, z: c.z, alpha };
@@ -1139,15 +1146,14 @@ export function createFilm(canvas: HTMLCanvasElement): Film {
       const onRow = c.row >= 0 ? ease(t, GATE.assess.t, GATE.assess.t + 6) : 0;
       const free = c.size * 5.4;
       const lined = 0.42; // one card per 0.5 of spacing, with air between
-      const w = mix(free, lined, onRow);
-      dummy.scale.set(w, w, 1);
+      const w = mix(free, lined, onRow) * s.alpha;
+      dummy.scale.set(Math.max(w, 0.0001), Math.max(w, 0.0001), 1);
       dummy.updateMatrix();
       stream.setMatrixAt(i, dummy.matrix);
       if (s.alpha > 0.02) alive++;
       // Opacity is per-material rather than per-instance, so the fade of the
       // cut ones is carried by their fall and by the colour below.
-      const v = 0.06 + 0.94 * s.alpha;
-      tmp.setRGB(v, v, v);
+      tmp.setScalar(0.82 + 0.18 * s.alpha);
       if (c.fate === "over") tmp.lerp(new THREE.Color(WARN), ease(t, GATE.negotiate.t + 2, GATE.negotiate.t + 6) * 0.8);
       if (c.fate === "settled") tmp.lerp(new THREE.Color(PAPER), ease(t, GATE.negotiate.t, GATE.negotiate.t + 6));
       stream.setColorAt(i, tmp);
