@@ -1,6 +1,7 @@
 import { BRAND } from "@scout/shared";
 import { Mark } from "@/components/Beacon";
 import { proofs } from "@/lib/onchain";
+import { FlowDemo } from "@/components/FlowDemo";
 
 /**
  * The landing page, in the order the idea is understood:
@@ -39,7 +40,6 @@ export default function Home() {
 
       <section className="land__hero">
         <div className="land__glow" aria-hidden="true" />
-        <span className="land__badge">Live on Hedera testnet · settles in USDC</span>
         <h1>
           Brand promos priced in <em>cost-per-signup</em>.
         </h1>
@@ -48,6 +48,10 @@ export default function Home() {
           <a className="btn btn--lg" href="/campaigns/new">Start a campaign</a>
           <a className="btn btn--lg btn--ghost" href="/pitch">Watch the pitch</a>
         </div>
+      </section>
+
+      <section className="land__demo">
+        <FlowDemo />
       </section>
 
       <section className="land__sec">

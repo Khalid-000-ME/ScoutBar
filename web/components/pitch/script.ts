@@ -87,3 +87,53 @@ export function linesAt(t: number): Line[] {
 export function workedAt(t: number): boolean {
   return linesAt(t).some((l) => l.worked);
 }
+
+/**
+ * Title slides between the clips.
+ *
+ * Each act opens on a flat slide with its one claim, then cuts to the 3D
+ * clip that shows it. The slide says it; the clip proves it.
+ */
+export const SLIDE_SECONDS = 4;
+
+export const SLIDES: { title: string; sub: string }[] = [
+  { title: "$4,000 for three signups.", sub: "Brands buy reach. Reach is not customers." },
+  { title: "Start from what a customer is worth.", sub: "One sentence. Everything after it is arithmetic." },
+  { title: "The customers are with small creators.", sub: "Thousands of followers, not millions - and the right ones." },
+  { title: "4,112 scanned. 101 worth assessing.", sub: "Fit first. Follower count last." },
+  { title: "A price limit, fixed before contact.", sub: "Projected signups × what one is worth to you." },
+  { title: "Forty negotiations at once.", sub: "Never above the limit. The contract refuses anything higher." },
+  { title: "USDC in escrow, not in their wallet.", sub: "Released on a verified post. Refunded if there isn't one." },
+  { title: "15% on settlement. Nothing otherwise.", sub: "Every deal writes a price band to a public roster." },
+];
+
+export type Segment =
+  | { kind: "slide"; index: number; local: number; act: number }
+  | { kind: "clip"; t: number; act: number };
+
+/** The film as it plays: slide, clip, slide, clip ... */
+export const TIMELINE = ACTS.map((a, i) => {
+  const end = ACTS[i + 1]?.at ?? DURATION;
+  return { act: i, from: a.at, to: end };
+});
+
+export const TOTAL = DURATION + ACTS.length * SLIDE_SECONDS;
+
+export function segmentAt(T: number): Segment {
+  let cursor = 0;
+  for (const s of TIMELINE) {
+    if (T < cursor + SLIDE_SECONDS) return { kind: "slide", index: s.act, local: T - cursor, act: s.act };
+    cursor += SLIDE_SECONDS;
+    const len = s.to - s.from;
+    if (T < cursor + len) return { kind: "clip", t: s.from + (T - cursor), act: s.act };
+    cursor += len;
+  }
+  return { kind: "clip", t: DURATION, act: ACTS.length - 1 };
+}
+
+/** The master time at which an act's slide begins. */
+export function actStart(i: number): number {
+  let cursor = 0;
+  for (let k = 0; k < i; k++) cursor += SLIDE_SECONDS + (TIMELINE[k]!.to - TIMELINE[k]!.from);
+  return cursor;
+}

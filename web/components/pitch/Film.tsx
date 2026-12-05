@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFilm, type Film as Scene } from "./scene";
-import { ACTS, DURATION, linesAt, workedAt } from "./script";
+import { ACTS, actStart, linesAt, segmentAt, SLIDES, TOTAL as DURATION, workedAt } from "./script";
 
 /**
  * The player.
@@ -58,7 +58,9 @@ export function Film() {
         }
         setT(tRef.current);
       }
-      scene.render(tRef.current);
+      const seg = segmentAt(tRef.current);
+      // Under a slide, hold the clip's first frame so the cut lands on it.
+      scene.render(seg.kind === "clip" ? seg.t : (ACTS[seg.act]?.at ?? 0));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -93,19 +95,30 @@ export function Film() {
       } else if (e.key.toLowerCase() === "h") {
         setChrome((c) => !c);
       } else if (e.key === "ArrowRight") {
-        seek(tRef.current + (e.shiftKey ? 10 : 2));
+        if (e.shiftKey) {
+          const cur = segmentAt(tRef.current).act;
+          seek(actStart(Math.min(ACTS.length - 1, cur + 1)));
+        } else seek(tRef.current + 2);
       } else if (e.key === "ArrowLeft") {
-        seek(tRef.current - (e.shiftKey ? 10 : 2));
+        if (e.shiftKey) {
+          const cur = segmentAt(tRef.current).act;
+          seek(actStart(Math.max(0, cur - 1)));
+        } else seek(tRef.current - 2);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [seek, toggle]);
 
-  const lines = linesAt(t);
+  const seg = segmentAt(t);
+  const ft = seg.kind === "clip" ? seg.t : -1;
+  const lines = seg.kind === "clip" ? linesAt(ft) : [];
   const centre = lines.filter((l) => (l.place ?? "centre") === "centre");
   const bottom = lines.filter((l) => l.place === "bottom");
-  const act = [...ACTS].reverse().find((a) => t >= a.at);
+  const act = ACTS[seg.act];
+  const slide = seg.kind === "slide" ? SLIDES[seg.index] : undefined;
+  // Fade in over the first half second, out over the last.
+  const slideAlpha = seg.kind === "slide" ? Math.min(1, seg.local / 0.5, (4 - seg.local) / 0.5) : 0;
 
   return (
     <div className="film" onClick={toggle}>
@@ -136,14 +149,27 @@ export function Film() {
       </div>
 
       {/* The one thing that must be on screen whenever a figure is. */}
-      {workedAt(t) && (
+      {slide && t > 0.01 && (
+        <div className="slide" style={{ opacity: Math.max(0, slideAlpha) }}>
+          <span className="slide__n">{String(seg.act + 1).padStart(2, "0")} — {act?.name}</span>
+          <h2 className="slide__t">{slide.title}</h2>
+          <p className="slide__s">{slide.sub}</p>
+          <div className="slide__dots">
+            {ACTS.map((a, i) => (
+              <span key={a.name} className={i <= seg.act ? "is-on" : ""} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {ft >= 0 && workedAt(ft) && (
         <p className="film__note">Worked example — the demo campaign, same figures as /slate</p>
       )}
 
       {t < 1.2 && !playing && ready && (
         <div className="film__start">
           <p className="cap__big">Scout</p>
-          <p className="cap__sub">Press space. Two minutes.</p>
+          <p className="cap__sub">Press space.</p>
         </div>
       )}
 
@@ -175,7 +201,7 @@ export function Film() {
 
           <span className="film__time">
             {String(Math.floor(t / 60)).padStart(2, "0")}:{String(Math.floor(t % 60)).padStart(2, "0")}
-            <span style={{ opacity: 0.4 }}> / 02:00</span>
+            <span style={{ opacity: 0.4 }}> / {String(Math.floor(DURATION / 60)).padStart(2, "0")}:{String(Math.floor(DURATION % 60)).padStart(2, "0")}</span>
           </span>
 
           <span className="film__act">{act?.name}</span>
