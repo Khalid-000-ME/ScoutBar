@@ -165,7 +165,9 @@ export function priceBand(
   if (settledMinor.length < minSamples) return null;
   const sorted = [...settledMinor].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const step = 10_000_000n; // ten dollars, in USDC minor units (six decimals)
-  const lo = (sorted[0] / step) * step;
-  const hi = ((sorted[sorted.length - 1] + step - 1n) / step) * step;
+  const lowest = sorted[0] as bigint;
+  const highest = sorted[sorted.length - 1] as bigint;
+  const lo = (lowest / step) * step;
+  const hi = ((highest + step - 1n) / step) * step;
   return `${lo / 1_000_000n}-${hi / 1_000_000n}`;
 }

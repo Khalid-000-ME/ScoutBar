@@ -5,19 +5,27 @@ import { handle, type Store } from "./routes.js";
  * The HTTP wrapper.
  *
  * Deliberately thin: every decision lives in `handle`, which is a pure function
- * over a store, so the rules that matter - above all the inbound refusal - are
- * tested without standing a server up.
+ * over a store, so the rules that matter - above all that nothing is
+ * approved without the business naming it - are tested without standing a
+ * server up.
  */
 
 const PORT = Number(process.env.PORT ?? 8080);
 
 /** Replaced by the SQLite-backed store; kept honest by the same interface. */
 const emptyStore: Store = {
-  notes: async () => [],
-  note: async () => null,
-  inventory: async () => [],
+  brief: async () => null,
+  createBrief: async () => {
+    throw new Error("No store is configured; this server cannot accept briefs.");
+  },
+  assessments: async () => [],
+  slate: async () => [],
+  negotiations: async () => [],
+  decide: async () => ({ approved: [], rejected: [], unknown: [] }),
+  verify: async () => null,
+  roster: async () => null,
+  index: async () => [],
   ledger: async () => [],
-  recordInboundRequest: async () => {},
 };
 
 export function serve(store: Store = emptyStore, port = PORT) {

@@ -3,12 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "It pays people who are nobody. It gets paid by the ones who become somebody.",
+  "description": "It doesn't tell you how many followers they have. It tells you what a customer will cost.",
   "workspaces": [
     "packages/shared",
     "agent",
     "server",
-    "backtest",
     "web"
   ],
   "engines": {
@@ -20,8 +19,7 @@
     "test": "npm run test --workspaces --if-present",
     "dev:server": "npm run dev -w @scout/server",
     "dev:web": "npm run dev -w @scout/web",
-    "screen": "npm run screen -w @scout/agent",
-    "backtest": "npm run run -w @scout/backtest",
+    "campaign": "npm run campaign -w @scout/agent",
     "contracts:test": "forge test -vvv --root contracts",
     "contracts:deploy:testnet": "forge script script/Deploy.s.sol:Deploy --root contracts --rpc-url $HEDERA_TESTNET_RPC --broadcast"
   },
