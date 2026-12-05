@@ -2,6 +2,7 @@ import { BRAND } from "@scout/shared";
 import { Mark } from "@/components/Beacon";
 import { proofs } from "@/lib/onchain";
 import { FlowDemo } from "@/components/FlowDemo";
+import { AsciiHero } from "@/components/AsciiHero";
 
 /**
  * The landing page, in the order the idea is understood:
@@ -39,6 +40,7 @@ export default function Home() {
       </header>
 
       <section className="land__hero">
+        <AsciiHero />
         <h1>
           Brand promos priced in <em>cost-per-signup</em>.
         </h1>
