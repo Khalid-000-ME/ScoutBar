@@ -87,3 +87,30 @@ expires and refunds to the treasury, and `expire` is permissionless so the
 refund does not depend on anyone noticing. The contract has no path that sends
 money anywhere else, which is the only version of "your funds are safe" worth
 writing down.
+
+## The live demo page
+
+`/live` drives the deployed contracts from the browser. Five buttons, five
+real transactions, and the figures under them are read back from the chain
+after every step rather than tracked in the page.
+
+It needs `web/.env.local`, which is gitignored:
+
+```
+HEDERA_RPC=https://testnet.hashio.io/api
+PROMODEAL_ADDRESS=0x...
+USDC_ADDRESS=0x...
+CREATOR_PAYOUT=0x...
+BUSINESS_PK=0x...      # signs approve and escrow
+AGENT_PK=0x...         # signs quote and markDelivered
+```
+
+Both keys sit on the server and never reach the browser, and that is a
+property of the demo rather than of the design: in production the business
+approves from an account it controls and this server holds only the agent
+key, which by the contract's own rules cannot move money. The two wallet
+clients are kept separate in `web/lib/chain.ts` so that distinction stays in
+the code.
+
+Each run uses a fresh deal key, so the demo can be run twice in a row without
+colliding with itself. "Start a fresh deal" generates a new one.

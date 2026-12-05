@@ -1,0 +1,144 @@
+import { NextResponse } from "next/server";
+import { keccak256, toHex, type Hex } from "viem";
+import {
+  agentClient,
+  businessClient,
+  configured,
+  ERC20_ABI,
+  ESCROW_ABI,
+  hederaTestnet,
+  live,
+  publicClient,
+  STATES,
+} from "@/lib/chain";
+
+/**
+ * The demo's one live path: five steps, five real transactions.
+ *
+ * Each step is signed by the role the contract requires, which is why there
+ * are two wallet clients and not one. The agent signs `quote` and
+ * `markDelivered`; the business signs `approve` and `escrow`; `settle` is
+ * permissionless and is signed here by the agent precisely to show that it
+ * can be - a creator who has delivered does not need the business's help to
+ * get paid.
+ *
+ * Nothing here is clever. It is the same five calls the lifecycle script
+ * makes, behind a button, so that what the screen says and what the chain
+ * says cannot drift.
+ */
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const BRIEF = keccak256(toHex("tinybase-dec"));
+
+/** Each run gets its own handle, so a demo can be run twice in a row. */
+function handleFor(run: string): Hex {
+  return keccak256(toHex(`demo:${run}`));
+}
+
+async function readState(key: Hex) {
+  const pc = publicClient();
+  const { escrow, usdc, creator } = live();
+  const [deal, held, paid, agentAddr, businessAddr] = await Promise.all([
+    pc.readContract({ address: escrow, abi: ESCROW_ABI, functionName: "deals", args: [key] }),
+    pc.readContract({ address: usdc, abi: ERC20_ABI, functionName: "balanceOf", args: [escrow] }),
+    pc.readContract({ address: usdc, abi: ERC20_ABI, functionName: "balanceOf", args: [creator] }),
+    pc.readContract({ address: escrow, abi: ESCROW_ABI, functionName: "agent" }),
+    pc.readContract({ address: escrow, abi: ESCROW_ABI, functionName: "business" }),
+  ]);
+  return {
+    dealKey: key,
+    state: STATES[Number(deal[10])] ?? "unknown",
+    priceMinor: deal[3].toString(),
+    ceilingMinor: deal[4].toString(),
+    escrowHolds: held.toString(),
+    creatorHas: paid.toString(),
+    agent: agentAddr,
+    business: businessAddr,
+    escrowAddress: escrow,
+    creatorAddress: creator,
+  };
+}
+
+export async function POST(req: Request, ctx: { params: Promise<{ action: string }> }) {
+  const { action } = await ctx.params;
+  if (!configured()) {
+    return NextResponse.json({ error: "The server has no chain configuration. See web/.env.local." }, { status: 503 });
+  }
+
+  const body = (await req.json().catch(() => ({}))) as { run?: string; price?: number };
+  const run = typeof body.run === "string" && body.run ? body.run : "1";
+  const key = (await publicClient().readContract({
+    address: live().escrow,
+    abi: ESCROW_ABI,
+    functionName: "dealKey",
+    args: [BRIEF, handleFor(run)],
+  })) as Hex;
+
+  const { escrow, usdc, creator } = live();
+  const pc = publicClient();
+
+  try {
+    let hash: Hex;
+
+    if (action === "quote") {
+      // $42.00 against a ceiling of $58.80: the worked example's own figures.
+      const price = BigInt(Math.round((body.price ?? 42) * 1e6));
+      const block = await pc.getBlock();
+      const w = agentClient();
+      hash = await w.writeContract({
+        address: escrow,
+        abi: ESCROW_ABI,
+        functionName: "quote",
+        args: [BRIEF, handleFor(run), creator, price, 58_800_000n, 1500, block.timestamp + 604800n],
+        account: w.account!,
+        chain: hederaTestnet,
+      });
+    } else if (action === "approve") {
+      const w = businessClient();
+      hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "approve", args: [key], account: w.account!, chain: hederaTestnet });
+    } else if (action === "escrow") {
+      const w = businessClient();
+      // The allowance is the treasury's, so it is signed by the treasury key.
+      const total = await pc.readContract({ address: escrow, abi: ESCROW_ABI, functionName: "totalMinor", args: [key] });
+      const allowed = await pc.readContract({ address: usdc, abi: ERC20_ABI, functionName: "allowance", args: [w.account!.address, escrow] });
+      if (allowed < total) {
+        const a = await w.writeContract({ address: usdc, abi: ERC20_ABI, functionName: "approve", args: [escrow, 1_000_000_000n], account: w.account!, chain: hederaTestnet });
+        await pc.waitForTransactionReceipt({ hash: a });
+      }
+      hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "escrow", args: [key], account: w.account!, chain: hederaTestnet });
+    } else if (action === "deliver") {
+      const w = agentClient();
+      const post = keccak256(toHex(`https://x.com/selfhost_ada/status/${run}`));
+      hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "markDelivered", args: [key, post], account: w.account!, chain: hederaTestnet });
+    } else if (action === "settle") {
+      // Permissionless on purpose: anyone may push a delivered deal through.
+      const w = agentClient();
+      hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "settle", args: [key], account: w.account!, chain: hederaTestnet });
+    } else {
+      return NextResponse.json({ error: `unknown action ${action}` }, { status: 400 });
+    }
+
+    const receipt = await pc.waitForTransactionReceipt({ hash });
+    return NextResponse.json({ hash, status: receipt.status, state: await readState(key) });
+  } catch (e) {
+    // The revert reason is the interesting part, and it is what a viewer
+    // should see when they press a button the contract refuses.
+    const msg = e instanceof Error ? e.message : String(e);
+    const short = /reverted with the following reason:\s*\n?(.+)/.exec(msg)?.[1] ?? msg.split("\n")[0];
+    return NextResponse.json({ error: short?.trim() ?? "reverted" }, { status: 400 });
+  }
+}
+
+export async function GET(req: Request) {
+  if (!configured()) return NextResponse.json({ configured: false });
+  const run = new URL(req.url).searchParams.get("run") ?? "1";
+  const key = (await publicClient().readContract({
+    address: live().escrow,
+    abi: ESCROW_ABI,
+    functionName: "dealKey",
+    args: [BRIEF, handleFor(run)],
+  })) as Hex;
+  return NextResponse.json({ configured: true, ...(await readState(key)) });
+}

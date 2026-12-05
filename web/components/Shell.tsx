@@ -24,6 +24,7 @@ const MAIN = [
   { href: "/funds", label: "Funds" },
   { href: "/ledger", label: "Ledger" },
   { href: "/chain", label: "On chain" },
+  { href: "/live", label: "Live" },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {
