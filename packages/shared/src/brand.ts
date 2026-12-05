@@ -8,21 +8,25 @@
 
 export const BRAND = {
   name: "Scout",
-  tagline: "An agent that buys options on obscurity. Hedera + ENS.",
+  tagline: "It prices promo deals by what a customer will cost. Hedera + ENS.",
 
   /** The line the whole product is organised around. */
-  thesis: "It pays people who are nobody. It gets paid by the ones who become somebody.",
+  thesis:
+    "It doesn't tell you how many followers they have. It tells you what a customer will cost.",
 
   /** Two or three plain sentences. No pitch voice. */
   what: [
-    "Scout screens thousands of very small creators and works out which ones will still be doing this in a year.",
-    "Where it believes someone will keep going, it opens a Backer Note: a few dollars a month, paid for as long as they stay active, in exchange for a permanent credit delivered immediately and the right to match any future sponsorship offer.",
-    "It funds itself by reselling placements to advertisers today, so the long bet costs nothing to hold.",
+    "You tell Scout what you sell, who should see it, and what one customer is worth to you.",
+    "It finds small creators in that niche, judges how much of each audience is actually yours, works out the most it can pay before the deal stops making money, and then negotiates with forty of them at once.",
+    "It comes back with prices, projected conversions and a cost per conversion. You approve the ones you want; nothing is paid until the post exists.",
   ].join(" "),
 
   /** The contrast line. Used in the hero and the README opening. */
   contrast:
-    "Every tool that looks at creators ranks them by how big they already are. Scout only asks whether they will still be here next year.",
+    "Every other tool quotes you reach: 47,000 followers, $400, CPM $8.50. Scout quotes you $70, twenty-four signups, $2.92 each - and shows its working for the twenty-four.",
+
+  /** Published, both sides see it, no markup on the creator's fee. */
+  commissionBps: 1500,
 
   repo: "https://github.com/Khalid-000-ME/pail",
   docsPath: "/docs",
@@ -30,10 +34,12 @@ export const BRAND = {
 
 /** Why each sponsor technology is load-bearing rather than decorative. */
 export const SPONSOR_CLAIMS = {
-  hedera:
-    "A five-dollar monthly stream and a sixty-dollar placement sale are destroyed by a thirty-cent fee. This business is arithmetically impossible where settlement costs more than a cent.",
-  hcs: "The valuable field in this product is the date. Anyone can claim they spotted someone early; only an unforgeable consensus timestamp proves it.",
-  ens: "A right nobody can verify is a right nobody will buy. The subname is the asset: resolving it is reading the contract and checking the date.",
   bloxchain:
-    "The agent signs multi-year commitments with strangers and assigns rights to third parties. Those are exactly the two actions a human should see before they execute.",
+    "Review-before-settle is not a safety feature bolted on the side; it is the product. The agent runs forty negotiations and the business does twelve approvals. Committing to a deal is held for a human at any size, and negotiating above the ceiling is blocked outright - a rule the agent cannot talk itself out of.",
+  hedera:
+    "Deals are $20 to $200 and commissions $3 to $30. A thirty-cent settlement fee destroys those unit economics. This business is arithmetically impossible anywhere that charges more than a cent to move money.",
+  hcs:
+    "The valuable field is the timestamp on the projection. Anyone can claim a conversion rate after the campaign; only an unforgeable consensus timestamp proves the quote predated the outcome.",
+  ens:
+    "A creator's rate card and payout address belong to the creator, not to a platform's database. The subname is the record: resolving it is reading the terms and the price band.",
 } as const;

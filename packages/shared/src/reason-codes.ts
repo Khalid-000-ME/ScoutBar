@@ -1,96 +1,106 @@
 /**
- * Why the agent decided what it decided.
+ * The closed vocabulary the agent is allowed to decide in.
  *
- * Every decision - and there are far more declines than backings - is published
- * with one of these codes. The code is the part a machine reads and the part the
- * backtest is scored against; the free-text rationale beside it is the part a
- * person reads.
- *
- * Two of these matter more than the rest. `DECLINE_ALREADY_PRICED` and
- * `DECLINE_CEILING_LOW` are refusals of candidates who look *good* - someone
- * already growing fast, or someone who will certainly persist but will never get
- * bigger. An agent that only ever declines the obviously bad ones is a filter.
- * An agent that turns down the appealing ones is exercising judgment, and these
- * two codes are where that shows up in the log.
+ * Every assessment the agent publishes carries exactly one of these codes. A
+ * free-text rationale travels alongside it for a human to read, but the code is
+ * the part that is counted, aggregated and tested against. Keeping the set
+ * closed is what makes "it declined a 200,000-follower account because the
+ * audience was wrong" a checkable statement rather than a story.
  */
 
-export const BACK_CODES = [
-  /** Evidenced persistence, and room left to grow into. */
-  "BACK_SUSTAINED_RHYTHM",
-  /** Small now, structurally capable of much more. */
-  "BACK_UNDERPRICED_CEILING",
-  /** The posting serves a real thing they already do: a shop, a repo, a newsletter. */
-  "BACK_OFFPLATFORM_ANCHOR",
+/** Reasons to pursue a creator. Each implies a verdict of `pursue`. */
+export const PURSUE_CODES = [
+  /** The audience is genuinely the brief's audience, and enough of it. */
+  "PURSUE_STRONG_FIT",
+  /** Fit is ordinary but the rate card sits well below our ceiling. */
+  "PURSUE_UNDERPRICED",
+  /** A small audience that buys - the conversion estimate carries the deal. */
+  "PURSUE_HIGH_INTENT",
 ] as const;
 
+/** Reasons to decline. Each implies a verdict of `decline`. */
 export const DECLINE_CODES = [
-  /** Intense recent activity, no sustained history behind it. */
-  "DECLINE_BURST_ONLY",
-  /** The growth is attributable to one large account boosting them once. */
-  "DECLINE_BORROWED_AUDIENCE",
-  /** The engagement is the same few accounts every time. A ceiling, not a base. */
-  "DECLINE_CONCENTRATED",
-  /** Followers climbing while engagement stays flat. */
-  "DECLINE_BOUGHT_GROWTH",
-  /** Chases whatever is trending. No durable subject to build an audience on. */
-  "DECLINE_NO_SUBJECT",
-  /** Will persist, will not grow. Persistence alone is not the thesis. */
-  "DECLINE_CEILING_LOW",
-  /** Already growing fast. The slot is not cheap any more. */
-  "DECLINE_ALREADY_PRICED",
-  /** A minor, a reposter, an existing note, or anything else policy rules out. */
+  /** Real audience, wrong one. The commonest honest decline. */
+  "DECLINE_WRONG_AUDIENCE",
+  /** Right audience, but it watches rather than buys. */
+  "DECLINE_LOW_INTENT",
+  /** Engagement does not look like it comes from people. */
+  "DECLINE_INAUTHENTIC",
+  /** The niche is already carrying this product; another post adds nothing. */
+  "DECLINE_SATURATED",
+  /** Promotes anything for anyone, so a post from them means nothing. */
+  "DECLINE_SHILLS_EVERYTHING",
+  /** Even the opening price we could justify is under their floor. */
+  "DECLINE_OVER_CEILING",
+  /** Audience substantially overlaps a creator already on the slate. */
+  "DECLINE_OVERLAP",
+  /** Rule, not judgement: excluded by the brief, a minor, or opted out. */
   "DECLINE_INELIGIBLE",
-  /** They asked to be backed. Sourcing is outbound only, and this is why. */
-  "DECLINE_INBOUND",
 ] as const;
 
-export const REASON_CODES = [...BACK_CODES, ...DECLINE_CODES] as const;
-
-export type BackCode = (typeof BACK_CODES)[number];
+export type PursueCode = (typeof PURSUE_CODES)[number];
 export type DeclineCode = (typeof DECLINE_CODES)[number];
-export type ReasonCode = (typeof REASON_CODES)[number];
+export type ReasonCode = PursueCode | DeclineCode;
 
-export type Verdict = "back" | "decline";
+export const REASON_CODES: readonly ReasonCode[] = [...PURSUE_CODES, ...DECLINE_CODES];
 
-/** Which verdict a code is allowed to carry. */
-export function verdictFor(code: ReasonCode): Verdict {
-  return (BACK_CODES as readonly string[]).includes(code) ? "back" : "decline";
+export type Verdict = "pursue" | "decline";
+
+const PURSUE = new Set<string>(PURSUE_CODES);
+const DECLINE = new Set<string>(DECLINE_CODES);
+
+/** The verdict a code forces. There is no code that leaves the verdict open. */
+export function verdictFor(reason: ReasonCode): Verdict {
+  return PURSUE.has(reason) ? "pursue" : "decline";
 }
 
 /**
- * A decision that disagrees with its own reason code is a malformed decision,
- * not a judgment call to be rounded in either direction. The caller retries; it
- * never patches.
+ * Codes that are decided by rule and not by the model.
+ *
+ * These are checked in code before any candidate reaches a prompt, so no amount
+ * of evidence in a creator's favour can argue with them. A compromised prompt
+ * cannot talk Scout into approaching an excluded handle.
  */
-export function assertDecisionConsistent(verdict: Verdict, code: ReasonCode): void {
-  const expected = verdictFor(code);
-  if (expected !== verdict) {
-    throw new Error(`Verdict "${verdict}" cannot carry reason code ${code}, which means "${expected}".`);
+export const RULE_CODES: readonly DeclineCode[] = ["DECLINE_INELIGIBLE"];
+
+/** A decline the floor book remembers permanently; the handle is never approached again. */
+export function isPermanentDecline(reason: ReasonCode): boolean {
+  return reason === "DECLINE_INELIGIBLE";
+}
+
+export function isReasonCode(value: string): value is ReasonCode {
+  return PURSUE.has(value) || DECLINE.has(value);
+}
+
+/**
+ * Throws when a decision contradicts itself.
+ *
+ * The model returns the verdict and the code separately, which means it can
+ * return a mismatched pair. Rather than quietly trusting one field over the
+ * other, every decision goes through here and a contradiction is a parse
+ * failure that gets retried.
+ */
+export function assertDecisionConsistent(d: { verdict: string; reason: string }): void {
+  if (!isReasonCode(d.reason)) {
+    throw new Error(`unknown reason code: ${d.reason}`);
+  }
+  const expected = verdictFor(d.reason);
+  if (d.verdict !== expected) {
+    throw new Error(`verdict ${d.verdict} contradicts reason ${d.reason} (expected ${expected})`);
   }
 }
 
-/**
- * Codes that make a candidate permanently ineligible rather than merely passed
- * over. A declined candidate can be reconsidered in a later sweep - the whole
- * point of `DECLINE_ALREADY_PRICED` is that it was a timing judgment. These two
- * are not about timing.
- */
-const PERMANENT = new Set<ReasonCode>(["DECLINE_INELIGIBLE", "DECLINE_INBOUND"]);
-
-export const isPermanentDecline = (code: ReasonCode): boolean => PERMANENT.has(code);
-
-/** Plain-language labels, for the register and the backtest table. */
+/** Human-facing labels. The slate shows these; HCS carries the code. */
 export const REASON_LABEL: Record<ReasonCode, string> = {
-  BACK_SUSTAINED_RHYTHM: "Sustained rhythm",
-  BACK_UNDERPRICED_CEILING: "Underpriced ceiling",
-  BACK_OFFPLATFORM_ANCHOR: "Off-platform anchor",
-  DECLINE_BURST_ONLY: "Burst, not a habit",
-  DECLINE_BORROWED_AUDIENCE: "Borrowed audience",
-  DECLINE_CONCENTRATED: "Concentrated engagement",
-  DECLINE_BOUGHT_GROWTH: "Bought growth",
-  DECLINE_NO_SUBJECT: "No durable subject",
-  DECLINE_CEILING_LOW: "Low ceiling",
-  DECLINE_ALREADY_PRICED: "Already priced",
-  DECLINE_INELIGIBLE: "Ineligible",
-  DECLINE_INBOUND: "Asked to be backed",
+  PURSUE_STRONG_FIT: "Audience is the brief's audience",
+  PURSUE_UNDERPRICED: "Priced below what the deal can bear",
+  PURSUE_HIGH_INTENT: "Small, but it buys",
+  DECLINE_WRONG_AUDIENCE: "Wrong audience for this product",
+  DECLINE_LOW_INTENT: "Watches, doesn't buy",
+  DECLINE_INAUTHENTIC: "Engagement doesn't look human",
+  DECLINE_SATURATED: "Niche already saturated with this product",
+  DECLINE_SHILLS_EVERYTHING: "Promotes anything, so a post means nothing",
+  DECLINE_OVER_CEILING: "Their floor is above our ceiling",
+  DECLINE_OVERLAP: "Overlaps a creator already on the slate",
+  DECLINE_INELIGIBLE: "Ineligible by rule",
 };

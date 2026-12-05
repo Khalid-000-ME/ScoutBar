@@ -1,164 +1,276 @@
-import { strict as assert } from "node:assert";
+import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { z } from "zod";
 import {
-  AGENT_WRITABLE_KEYS,
-  CREATOR_WRITABLE_KEYS,
-  PUBLISHED_SCHEMAS,
-  REASON_CODES,
-  SCOUT_KEYS,
-  WRITE_ONCE_KEYS,
   assertDecisionConsistent,
-  caip10,
-  caip19Erc20,
+  assessmentSchema,
+  briefSchema,
+  campaignSubname,
   canWrite,
-  decisionSchema,
-  formatAmount,
-  fromMinor,
+  ceilingFor,
+  commissionMinor,
+  costPerConversionMinor,
+  DECLINE_CODES,
   isPermanentDecline,
-  noteSubname,
+  MIN_BAND_SAMPLES,
+  openAt,
+  priceBand,
+  PUBLISHED_SCHEMAS,
+  PURSUE_CODES,
+  REASON_CODES,
+  REASON_LABEL,
+  rosterSubname,
+  SCOUT_KEYS,
   toMinor,
-  truncate,
-  txUrl,
   verdictFor,
+  WRITE_ONCE_KEYS,
 } from "../src/index.js";
 
 const HASH = `0x${"ab".repeat(32)}` as const;
 
-describe("money", () => {
-  it("round-trips minor units without touching a float", () => {
-    assert.equal(toMinor("5.00"), 5_000_000n);
-    assert.equal(fromMinor(5_000_000n), "5.000000");
-    assert.equal(formatAmount(5_000_000n), "5.00 USDC");
-  });
-
-  it("refuses an amount that would silently lose value", () => {
-    assert.throws(() => toMinor("5.0000001"), /decimal places/);
-  });
-
-  it("formats a negative balance rather than losing the sign", () => {
-    assert.equal(fromMinor(-1_500_000n), "-1.500000");
-  });
-});
-
 describe("reason codes", () => {
-  it("maps every code to exactly one verdict", () => {
+  it("forces a verdict for every code, with no overlap", () => {
+    for (const code of PURSUE_CODES) assert.equal(verdictFor(code), "pursue");
+    for (const code of DECLINE_CODES) assert.equal(verdictFor(code), "decline");
+    const overlap = PURSUE_CODES.filter((c) => (DECLINE_CODES as readonly string[]).includes(c));
+    assert.deepEqual(overlap, []);
+  });
+
+  it("labels every code, so nothing reaches the slate as a raw constant", () => {
     for (const code of REASON_CODES) {
-      assert.ok(["back", "decline"].includes(verdictFor(code)), code);
+      assert.ok(REASON_LABEL[code], `no label for ${code}`);
     }
+    assert.equal(Object.keys(REASON_LABEL).length, REASON_CODES.length);
   });
 
-  it("rejects a decision whose verdict and code disagree", () => {
-    assert.throws(() => assertDecisionConsistent("back", "DECLINE_BURST_ONLY"), /cannot carry/);
-    assert.doesNotThrow(() => assertDecisionConsistent("back", "BACK_SUSTAINED_RHYTHM"));
+  it("rejects a decision whose verdict contradicts its reason", () => {
+    assert.throws(
+      () => assertDecisionConsistent({ verdict: "pursue", reason: "DECLINE_WRONG_AUDIENCE" }),
+      /contradicts/,
+    );
+    assert.throws(() => assertDecisionConsistent({ verdict: "pursue", reason: "NOPE" }), /unknown/);
+    assertDecisionConsistent({ verdict: "decline", reason: "DECLINE_WRONG_AUDIENCE" });
   });
 
-  it("treats a timing decline as reconsiderable and an eligibility one as final", () => {
-    // The whole point of ALREADY_PRICED is that it was a judgment about when,
-    // so a later sweep must be free to look again.
-    assert.equal(isPermanentDecline("DECLINE_ALREADY_PRICED"), false);
+  it("treats ineligibility, and only ineligibility, as permanent", () => {
     assert.equal(isPermanentDecline("DECLINE_INELIGIBLE"), true);
-    assert.equal(isPermanentDecline("DECLINE_INBOUND"), true);
+    assert.equal(isPermanentDecline("DECLINE_WRONG_AUDIENCE"), false);
+    assert.equal(isPermanentDecline("PURSUE_STRONG_FIT"), false);
   });
 });
 
-describe("the decision schema", () => {
-  const base = {
-    verdict: "back" as const,
-    reason: "BACK_SUSTAINED_RHYTHM" as const,
-    persistence: 71,
-    ceiling: 62,
-    rationale: "Eleven straight weeks on one subject, replies answered individually.",
-    offer_stream_minor: "5000000",
+describe("the assessment schema", () => {
+  const good = {
+    verdict: "pursue" as const,
+    reason: "PURSUE_STRONG_FIT" as const,
+    fit_score: 70,
+    conv_rate_est: { low: 0.08, mid: 0.11, high: 0.15 },
     confidence: "medium" as const,
+    rationale: "Audience is self-hosting hobbyists, which is exactly the brief.",
   };
 
-  it("accepts a well-formed backing", () => {
-    assert.doesNotThrow(() => decisionSchema.parse(base));
+  it("accepts a well-formed assessment", () => {
+    assert.equal(assessmentSchema.parse(good).fit_score, 70);
   });
 
-  it("refuses a backing that carries a decline code", () => {
-    assert.throws(() => decisionSchema.parse({ ...base, reason: "DECLINE_BURST_ONLY" }));
+  it("refuses a pursue carrying a decline code", () => {
+    const r = assessmentSchema.safeParse({ ...good, reason: "DECLINE_LOW_INTENT" });
+    assert.equal(r.success, false);
   });
 
-  it("refuses a decline that carries an offer", () => {
-    // A thin case is a decline, not a smaller number. If the model could shade
-    // a weak backing into a reduced stream, the rubric's "declining is the
-    // default" instruction would be unenforceable.
-    assert.throws(() =>
-      decisionSchema.parse({
-        ...base,
-        verdict: "decline",
-        reason: "DECLINE_CEILING_LOW",
-        offer_stream_minor: "1000000",
-      }),
-    );
+  it("refuses a conversion estimate that is not ordered", () => {
+    const r = assessmentSchema.safeParse({
+      ...good,
+      conv_rate_est: { low: 0.2, mid: 0.11, high: 0.15 },
+    });
+    assert.equal(r.success, false);
   });
 
-  it("refuses a backing with no stream", () => {
-    assert.throws(() => decisionSchema.parse({ ...base, offer_stream_minor: "0" }));
+  it("refuses high confidence behind a wide range", () => {
+    const r = assessmentSchema.safeParse({
+      ...good,
+      confidence: "high",
+      conv_rate_est: { low: 0.02, mid: 0.2, high: 0.4 },
+    });
+    assert.equal(r.success, false);
   });
 
-  it("refuses a rationale long enough to be a transcript", () => {
-    assert.throws(() => decisionSchema.parse({ ...base, rationale: "x".repeat(401) }));
+  it("refuses a pursue resting on a zero fit score", () => {
+    const r = assessmentSchema.safeParse({ ...good, fit_score: 0 });
+    assert.equal(r.success, false);
+  });
+
+  it("requires a rationale, because a decline with no reason is just a shrug", () => {
+    assert.equal(assessmentSchema.safeParse({ ...good, rationale: "" }).success, false);
   });
 });
 
-describe("what may be published", () => {
-  /**
-   * The guarantee this file exists to defend: nothing written to a consensus
-   * topic carries a plaintext handle, and nothing ties an audience size to a
-   * judgment about somebody's future. Both records are permanent and public.
-   *
-   * Asserted against the schemas rather than against a sample, because a sample
-   * only proves the one record you remembered to write.
-   */
-  const FORBIDDEN = ["handle", "username", "name", "followers", "url", "profile", "email"];
+describe("the brief schema", () => {
+  const good = {
+    business: "Tinybase",
+    businessAddress: `0x${"11".repeat(20)}`,
+    product: "A hosted Postgres branch per pull request.",
+    audience: "Backend engineers on small teams who already use Postgres.",
+    conversionDef: "a free-trial signup",
+    valuePerConversionMinor: "8000000",
+    targetMarginBps: 6_000,
+    budgetMinor: "1600000000",
+    deadline: "2026-12-20",
+    excludeHandles: [],
+  };
 
-  /** The hashed form is the one field that is allowed to be about a candidate. */
-  const ALLOWED = new Set(["handlehash"]);
+  it("accepts a well-formed brief", () => {
+    assert.equal(briefSchema.parse(good).targetMarginBps, 6_000);
+  });
 
-  it("has no field on any published schema that could carry an identity", () => {
-    for (const [topic, schema] of Object.entries(PUBLISHED_SCHEMAS)) {
-      const variants = "options" in schema ? (schema.options as { shape: object }[]) : [schema as unknown as { shape: object }];
-      for (const variant of variants) {
-        for (const key of Object.keys(variant.shape)) {
-          const lowered = key.toLowerCase();
-          if (ALLOWED.has(lowered)) continue;
-          for (const bad of FORBIDDEN) {
-            assert.ok(
-              !(lowered === bad || lowered.startsWith(bad)),
-              `${topic} topic publishes "${key}", which can carry an identity`,
-            );
-          }
-        }
-      }
+  it("refuses a hundred-percent margin, which has no ceiling under it", () => {
+    assert.equal(briefSchema.safeParse({ ...good, targetMarginBps: 10_000 }).success, false);
+  });
+
+  it("refuses a value per conversion that is not integer minor units", () => {
+    assert.equal(
+      briefSchema.safeParse({ ...good, valuePerConversionMinor: "8.00" }).success,
+      false,
+    );
+  });
+});
+
+describe("the walk-away price engine", () => {
+  // The worked example from the PRD: 6,000 followers, 5% reach, fit 0.7,
+  // conv 8-15% mid 11%, $8 a conversion, 60% target margin.
+  const worked = ceilingFor({
+    followers: 6_000,
+    observedReachRate: 0.05,
+    fitScore: 70,
+    convRateEst: { low: 0.08, mid: 0.11, high: 0.15 },
+    valuePerConversionMinor: toMinor("8"),
+    targetMarginBps: 6_000,
+  });
+
+  it("reproduces the worked example end to end", () => {
+    assert.equal(worked.reachable, 300);
+    assert.equal(Math.round(worked.relevantAudience), 210);
+    assert.equal(worked.conversions.mid, 23);
+    assert.equal(worked.maxValueMinor, 184_000_000n); // $184.00
+    assert.equal(worked.ceilingMinor, 73_600_000n); // $73.60
+  });
+
+  it("gives a conversion range, not a point", () => {
+    assert.equal(worked.conversions.low, 16);
+    assert.equal(worked.conversions.high, 31);
+    assert.ok(worked.conversions.low < worked.conversions.mid);
+    assert.ok(worked.conversions.mid < worked.conversions.high);
+  });
+
+  it("floors conversions rather than rounding, so the error is on our side", () => {
+    const c = ceilingFor({
+      followers: 1_000,
+      observedReachRate: 0.1,
+      fitScore: 100,
+      convRateEst: { low: 0.0199, mid: 0.0199, high: 0.0199 },
+      valuePerConversionMinor: 10_000n,
+      targetMarginBps: 5_000,
+    });
+    // 1000 * 0.1 * 1.0 * 0.0199 = 1.99 conversions, which is one, not two.
+    assert.equal(c.conversions.mid, 1);
+  });
+
+  it("scales the ceiling with the margin the business asked to keep", () => {
+    const base = {
+      followers: 10_000,
+      observedReachRate: 0.05,
+      fitScore: 50,
+      convRateEst: { low: 0.1, mid: 0.1, high: 0.1 },
+      valuePerConversionMinor: 1_000n,
+    };
+    const tight = ceilingFor({ ...base, targetMarginBps: 2_000 });
+    const fat = ceilingFor({ ...base, targetMarginBps: 8_000 });
+    assert.equal(tight.maxValueMinor, fat.maxValueMinor);
+    assert.ok(tight.ceilingMinor > fat.ceilingMinor);
+    assert.equal(tight.ceilingMinor, 20_000n);
+    assert.equal(fat.ceilingMinor, 5_000n);
+  });
+
+  it("refuses inputs that would silently produce a nonsense price", () => {
+    const base = {
+      followers: 1_000,
+      observedReachRate: 0.05,
+      fitScore: 50,
+      convRateEst: { low: 0.1, mid: 0.1, high: 0.1 },
+      valuePerConversionMinor: 1_000n,
+      targetMarginBps: 5_000,
+    };
+    assert.throws(() => ceilingFor({ ...base, followers: -1 }), /non-negative/);
+    assert.throws(() => ceilingFor({ ...base, fitScore: 120 }), /fitScore/);
+    assert.throws(() => ceilingFor({ ...base, observedReachRate: Number.NaN }), /reach/i);
+    assert.throws(() => ceilingFor({ ...base, targetMarginBps: 10_000 }), /targetMarginBps/);
+    assert.throws(
+      () => ceilingFor({ ...base, convRateEst: { low: 0.5, mid: 0.1, high: 0.9 } }),
+      /low <= mid/,
+    );
+  });
+});
+
+describe("the opening offer", () => {
+  it("never opens above the ceiling, even against a fat rate card", () => {
+    assert.equal(openAt(500_000_000n, 73_600_000n), 44_160_000n);
+  });
+
+  it("opens below a rate card that already sits under the ceiling", () => {
+    assert.equal(openAt(30_000_000n, 73_600_000n), 18_000_000n);
+  });
+
+  it("works with no published rate card at all", () => {
+    assert.equal(openAt(null, 10_000_000n), 6_000_000n);
+  });
+
+  it("is monotonic in the ceiling and never exceeds it", () => {
+    for (const ceiling of [1n, 100n, 73_600_000n, 1_000_000_000n]) {
+      assert.ok(openAt(null, ceiling) <= ceiling);
+      assert.ok(openAt(999_999_999n, ceiling) <= ceiling);
     }
   });
 
-  it("covers every topic the agent writes to", () => {
-    // A new topic added without being listed here is exactly how the guarantee
-    // above quietly stops holding.
-    assert.equal(Object.keys(PUBLISHED_SCHEMAS).length, 4);
-  });
-
-  it("strips a handle that is passed in anyway", () => {
-    const parsed = PUBLISHED_SCHEMAS.attest.parse({
-      v: 1,
-      kind: "attest",
-      handleHash: HASH,
-      period: 3,
-      activeWeeks: 9,
-      postsInWindow: 14,
-      active: true,
-      ts: "2026-12-05T00:00:00.000Z",
-      handle: "someone_real",
-    } as never);
-    assert.equal("handle" in parsed, false);
+  it("refuses an open factor that would open at or above the ceiling by accident", () => {
+    assert.throws(() => openAt(null, 100n, 0), /openFactorBps/);
+    assert.throws(() => openAt(null, 100n, 10_001), /openFactorBps/);
   });
 });
 
-describe("ENS", () => {
-  it("lets nobody write the date, the price or the cap", () => {
+describe("cost per conversion and commission", () => {
+  it("is the headline number, in minor units", () => {
+    assert.equal(costPerConversionMinor(68_000_000n, 23), 2_956_521n); // $2.95
+  });
+
+  it("says nothing rather than printing a symbol when the projection is zero", () => {
+    assert.equal(costPerConversionMinor(68_000_000n, 0), null);
+    assert.equal(costPerConversionMinor(68_000_000n, -3), null);
+  });
+
+  it("takes fifteen percent of the deal and not a cent of the creator's fee", () => {
+    assert.equal(commissionMinor(70_000_000n, 1_500), 10_500_000n);
+    assert.equal(commissionMinor(0n, 1_500), 0n);
+    assert.throws(() => commissionMinor(70_000_000n, 10_001), /feeBps/);
+  });
+});
+
+describe("ENS names and records", () => {
+  it("labels a roster name with the hash and never the handle", () => {
+    const name = rosterSubname(HASH);
+    assert.equal(name, `${"ab".repeat(7)}.roster.scout.eth`);
+    assert.ok(!name.includes("@"));
+  });
+
+  it("refuses a hash too short to label", () => {
+    assert.throws(() => rosterSubname("0xabcd"), /too short/);
+  });
+
+  it("refuses a brief id that is not a usable ENS label", () => {
+    assert.equal(campaignSubname("tinybase-dec"), "tinybase-dec.campaigns.scout.eth");
+    assert.throws(() => campaignSubname("Tinybase Dec"), /usable ENS label/);
+  });
+
+  it("lets nobody rewrite a write-once key, the agent included", () => {
     for (const key of WRITE_ONCE_KEYS) {
       for (const writer of ["creator", "agent", "owner"] as const) {
         assert.equal(canWrite(writer, key), false, `${writer} could write ${key}`);
@@ -166,47 +278,70 @@ describe("ENS", () => {
     }
   });
 
-  it("gives the creator their own contact and payout, and nothing else", () => {
+  it("gives the creator their contact and payout, and nothing else", () => {
     assert.equal(canWrite("creator", SCOUT_KEYS.contact), true);
     assert.equal(canWrite("creator", SCOUT_KEYS.payout), true);
-    assert.equal(canWrite("creator", SCOUT_KEYS.buyoutMinor), false);
-  });
-
-  it("gives the agent the two records that move with the right", () => {
-    assert.deepEqual([...AGENT_WRITABLE_KEYS], [SCOUT_KEYS.refusal, SCOUT_KEYS.buyoutMinor]);
-    assert.equal(canWrite("agent", SCOUT_KEYS.contact), false);
-  });
-
-  it("keeps the creator's and the agent's keys disjoint", () => {
-    const overlap = CREATOR_WRITABLE_KEYS.filter((k) => (AGENT_WRITABLE_KEYS as readonly string[]).includes(k));
-    assert.deepEqual(overlap, []);
-  });
-
-  it("labels a note by hash, never by handle", () => {
-    assert.equal(noteSubname(HASH), "abababababababa.notes.scout.eth".replace("abababababababa", "ab".repeat(7)));
-  });
-
-  it("refuses to label a hash too short to be one", () => {
-    assert.throws(() => noteSubname("0xdead"), /too short/);
+    assert.equal(canWrite("creator", SCOUT_KEYS.priceBand), false);
+    assert.equal(canWrite("agent", SCOUT_KEYS.priceBand), true);
+    assert.equal(canWrite("agent", SCOUT_KEYS.payout), false);
   });
 });
 
-describe("links", () => {
-  it("builds a HashScan transaction link for the right network", () => {
-    assert.match(txUrl(296, "0.0.1234@1700000000.0"), /hashscan\.io\/testnet\/transaction/);
+describe("the price band on a roster name", () => {
+  it("publishes a band, never the exact settled figure", () => {
+    const band = priceBand([68_000_000n, 72_000_000n, 55_000_000n]);
+    assert.equal(band, "50-80");
+    assert.ok(!band!.includes("68"));
   });
 
-  it("refuses to link a chain it does not know", () => {
-    assert.throws(() => txUrl(99999, "0xabc"), /Unknown chain/);
+  it("publishes nothing at all from too few deals", () => {
+    assert.equal(priceBand([68_000_000n]), null);
+    assert.equal(priceBand([68_000_000n, 72_000_000n]), null);
+    assert.equal(MIN_BAND_SAMPLES, 3);
   });
+});
 
-  it("writes CAIP identifiers lowercased", () => {
-    assert.equal(caip10(296, "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"), `eip155:296:0x${"a".repeat(40)}`);
-    assert.match(caip19Erc20(296, `0x${"B".repeat(40)}`), /erc20:0x[b]{40}$/);
-  });
+/**
+ * The privacy corpus.
+ *
+ * Enforced structurally rather than by convention, because "remember not to put
+ * the handle in the HCS message" is a rule that survives exactly as long as the
+ * person who wrote it. Walking the schemas means a new field called `username`
+ * fails the build on the commit that introduces it.
+ */
+describe("nothing published can identify a creator", () => {
+  const FORBIDDEN = ["handle", "username", "name", "followers", "url", "profile", "email", "transcript"];
+  const ALLOWED = new Set(["handlehash", "transcripthash", "business", "conversiondef"]);
 
-  it("truncates for display without mangling something already short", () => {
-    assert.equal(truncate("0x1234"), "0x1234");
-    assert.match(truncate(`0x${"a".repeat(40)}`), /^0x1234|…/);
+  function keysOf(schema: z.ZodTypeAny): string[] {
+    const def: any = (schema as any)._def ?? {};
+    if (def.type === "object" || def.typeName === "ZodObject") {
+      return Object.keys((schema as any).shape ?? {});
+    }
+    const options: z.ZodTypeAny[] | undefined = def.options;
+    if (options) return options.flatMap(keysOf);
+    const inner = def.innerType ?? def.schema;
+    return inner ? keysOf(inner) : [];
+  }
+
+  for (const [topic, schema] of Object.entries(PUBLISHED_SCHEMAS)) {
+    it(`carries no identifying field on the ${topic} topic`, () => {
+      const keys = keysOf(schema as z.ZodTypeAny);
+      assert.ok(keys.length > 0, `walked ${topic} and found no keys, so this test proved nothing`);
+      for (const key of keys) {
+        const lowered = key.toLowerCase();
+        if (ALLOWED.has(lowered)) continue;
+        for (const bad of FORBIDDEN) {
+          assert.ok(
+            !lowered.includes(bad),
+            `${topic}.${key} looks like it carries ${bad} into a permanent public record`,
+          );
+        }
+      }
+    });
+  }
+
+  it("covers every topic the agent writes to", () => {
+    assert.equal(Object.keys(PUBLISHED_SCHEMAS).length, 4);
   });
 });

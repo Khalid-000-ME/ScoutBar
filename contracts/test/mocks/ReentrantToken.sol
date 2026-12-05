@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-interface IPailEscrowReentry {
-    function expire(uint256 id) external;
+interface IPromoDealReentry {
+    function settle(bytes32 key) external;
 }
 
 /// @notice A token that calls back into the escrow during a transfer.
 /// @dev Models a hostile HTS facade or a token with a transfer hook. The probe
-/// targets `expire`, which is the only permissionless state-changing path, so a
-/// successful reentry would be able to double-pay a deposit.
+/// targets `settle`, which is permissionless and pays out twice if it can be
+/// reentered between the creator's transfer and the commission's.
 contract ReentrantToken {
     uint8 public constant decimals = 6;
 
@@ -16,12 +16,12 @@ contract ReentrantToken {
     mapping(address => mapping(address => uint256)) public allowance;
 
     address public escrow;
-    uint256 public targetId;
+    bytes32 public targetKey;
     bool public armed;
 
-    function configure(address escrow_, uint256 targetId_) external {
+    function configure(address escrow_, bytes32 targetKey_) external {
         escrow = escrow_;
-        targetId = targetId_;
+        targetKey = targetKey_;
     }
 
     function arm(bool value) external {
@@ -52,7 +52,7 @@ contract ReentrantToken {
         if (armed) {
             armed = false;
             // Should revert with Reentrancy() and take the whole outer call with it.
-            IPailEscrowReentry(escrow).expire(targetId);
+            IPromoDealReentry(escrow).settle(targetKey);
         }
         return true;
     }
