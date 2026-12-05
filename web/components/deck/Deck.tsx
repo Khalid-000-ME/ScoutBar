@@ -2,24 +2,60 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Mark } from "@/components/Beacon";
-import { ACTS, SLIDES, type Slide } from "@/components/pitch/script";
 import { DIAGRAMS } from "./Diagrams";
 
 /**
- * The pitch deck: the opening banner, the eight data slides, a close.
+ * The pitch deck: the opening banner, six slides, a close.
+ *
+ * No example figures. Each slide shows a mechanism, and the only numbers are
+ * ones a judge can check in the code or on chain.
  *
  * → / space / click to advance, ← to go back, F for full screen,
  * H to hide the controls. The slide number is kept in the URL hash so a
  * reload lands on the same slide.
  */
 
-type Page = { kind: "title" } | { kind: "data"; slide: Slide; n: number; name: string } | { kind: "close" };
+interface Slide {
+  title: string;
+  Diagram: () => React.ReactElement;
+  note?: string;
+}
 
-const PAGES: Page[] = [
-  { kind: "title" },
-  ...SLIDES.map((slide, i) => ({ kind: "data" as const, slide, n: i + 1, name: ACTS[i]?.name ?? "" })),
-  { kind: "close" },
+const SLIDES: Slide[] = [
+  {
+    title: "Brands pay for followers, not customers",
+    Diagram: DIAGRAMS.Problem,
+    note: "A sponsored post is priced on audience size and paid up front. Nobody prices what it actually brings back.",
+  },
+  {
+    title: "Start from what a customer is worth",
+    Diagram: DIAGRAMS.Ceiling,
+    note: "The business states one number. Every creator then gets a ceiling the agent can never be talked above.",
+  },
+  {
+    title: "A team of agents, run by a lead",
+    Diagram: DIAGRAMS.Agents,
+    note: "Models judge fit and write messages. Every price comes from rules in code.",
+  },
+  {
+    title: "USDC escrow on Hedera, released on delivery",
+    Diagram: DIAGRAMS.Escrow,
+    note: "The creator is paid only after the post is delivered. Settlement is permissionless.",
+  },
+  {
+    title: "The contract enforces the rules",
+    Diagram: DIAGRAMS.Guards,
+    note: "Each refusal was run against the deployed contract on Hedera testnet.",
+  },
+  {
+    title: "Paid only when a post runs",
+    Diagram: DIAGRAMS.Model,
+  },
 ];
+
+type Page = { kind: "title" } | { kind: "data"; slide: Slide } | { kind: "close" };
+
+const PAGES: Page[] = [{ kind: "title" }, ...SLIDES.map((slide) => ({ kind: "data" as const, slide })), { kind: "close" }];
 
 export function Deck() {
   const [i, setI] = useState(0);
@@ -68,13 +104,21 @@ export function Deck() {
         </div>
       )}
 
-      {page.kind === "data" && <DataSlide key={page.n} page={page} />}
+      {page.kind === "data" && (
+        <div className="slide" key={i}>
+          <div className="slide__body">
+            <h2 className="slide__t">{page.slide.title}</h2>
+            <page.slide.Diagram />
+            {page.slide.note && <p className="slide__s">{page.slide.note}</p>}
+          </div>
+        </div>
+      )}
 
       {page.kind === "close" && (
         <div className="slide slide--end" key="close">
           <Mark size={64} />
           <p className="slide__tagline" style={{ marginTop: 18 }}>Pay for customers, not followers.</p>
-          <p className="slide__s">Live on Hedera testnet. Every deal settles in USDC, from escrow, on a verified post.</p>
+          <p className="slide__s">Live on Hedera testnet. Every deal settles in USDC, from escrow, on a delivered post.</p>
           <p className="deck__wm wordmark">Scout Bar</p>
         </div>
       )}
@@ -93,78 +137,6 @@ export function Deck() {
           <span className="deck__keys mono">← → · F full screen · H hide</span>
         </div>
       )}
-    </div>
-  );
-}
-
-function DataSlide({ page }: { page: { slide: Slide; n: number; name: string } }) {
-  const { slide } = page;
-  const Diagram = DIAGRAMS[page.n - 1];
-  if (Diagram) {
-    return (
-      <div className="slide">
-        <div className="slide__body">
-          <h2 className="slide__t">{slide.title}</h2>
-          <Diagram />
-          {slide.note && <p className="slide__s">{slide.note}</p>}
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="slide">
-      <div className="slide__body">
-        <h2 className="slide__t">{slide.title}</h2>
-
-        {slide.stats && (
-          <div className="sl-stats">
-            {slide.stats.map(([v, l, tone]) => (
-              <div key={l} className={tone ? `is-${tone}` : ""}>
-                <b>{v}</b>
-                <span>{l}</span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {slide.flow && (
-          <div className="sl-flow">
-            {slide.flow.map(([v, l], k) => (
-              <div key={l} className="sl-flow__i">
-                {k > 0 && <span className="sl-flow__arrow">→</span>}
-                <div className="sl-flow__card">
-                  <b>{v}</b>
-                  <span>{l}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {slide.table && (
-          <table className="sl-table">
-            <thead>
-              <tr>
-                {slide.table.head.map((h) => (
-                  <th key={h}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {slide.table.rows.map((r) => (
-                <tr key={r.cells[0]} className={r.tone ? `is-${r.tone}` : ""}>
-                  {r.cells.map((c, k) => (
-                    <td key={k}>{c}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        {slide.formula && <p className="sl-formula">{slide.formula}</p>}
-        {slide.note && <p className="slide__s">{slide.note}</p>}
-      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-# Demo script (about 4 minutes)
+# Demo script (about 5 minutes)
 
 Spoken lines are in quotes. Actions are in brackets. Say each line, then do the action.
 
@@ -15,21 +15,23 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 [Title slide] "This is Scout Bar. Brand promos priced in cost-per-signup. The agent negotiates, and you approve the payment in USDC."
 
-[Waste slide] "Here is the problem. A brand pays four thousand dollars for one sponsored post. The creator has 214,000 followers, and only 856 people saw it. Three signed up. That is $1,333 a signup, and the money was gone the moment it was sent."
+[Slide 2, followers to customers] "Here is the problem. A sponsored post is priced on followers and paid up front. Only a fraction of those followers see it, and fewer become customers. The brand pays for the wide end and hopes for the narrow end."
 
-[Brief slide] "So we start with a different question: what is one customer worth to you? You keep 60% of that value. The other 40% is the most the agent will ever pay."
+[Slide 3, the ceiling] "So we start from a different number: what is one customer worth to you? From that, each creator gets a price ceiling: projected customers, times what a customer is worth, times the share you are willing to spend. It is plain arithmetic in code, fixed before the first message."
 
-## 2. The product (about 60 seconds)
+## 2. The agents, live (about 2 minutes)
 
-[Compare slide] "A small creator with a focused audience is worth about four times a big account. The agent finds them, scores their fit, and sets a price ceiling before it sends a single message."
+[Slide 4, the agent team] "Scout Bar is a team of agents run by a lead. The lead calls each specialist as a tool. The Scout reads creators and scores fit. The Pricer sets each ceiling with rules, not a model. The Negotiator writes the messages, but every number in them comes from fixed concession rules, six turns at most. The Closer keeps the campaign inside its budget and hands deals to you."
 
-[Open `/campaigns/new`] "This is how a business starts. You describe what you sell and what a customer is worth, in plain words."
+[Open `/campaigns/new`. Type: `We sell a Postgres backup tool, a trial signup is worth twelve bucks, budget 90`] "A business describes what it sells in plain words. A model reads it and fills in the brief. Even 'twelve bucks' works."
 
-[Type: `We sell a Postgres backup tool, a trial signup is worth twelve bucks, budget 90`] "A model reads that and fills in the brief. Even 'twelve bucks' works. The arithmetic that sets the ceiling is plain code, so the model can never talk its way into a higher price."
+[Point at the brief card] "The most it will pay per signup is already fixed."
 
-[Point at the brief card] "Here is the brief. The most we will pay per signup is already fixed."
+[Press Run the agents. The run takes about a minute and a half. Talk over it.] "Watch the lead hand work to each agent. The Scout scores every creator in the sample pool in parallel. The Pricer puts a ceiling on each one. Now the negotiations run at the same time. On the other side is a simulated creator agent, so you can see a full negotiation end to end. When a creator asks for more than their ceiling, the negotiator walks away. It cannot be talked above it."
 
-## 3. The proof, live on chain (about 90 seconds)
+[When the black Closer line appears] "Here are the deals that came in under their ceilings and inside the budget. Nothing is committed. The business approves each one."
+
+## 3. The proof, live on chain (about 60 seconds)
 
 [Open `/runs` on screen, with a terminal beside it] "Now I will run a real deal. This is Hedera testnet, real USDC and a real contract. Nothing is mocked. Watch this page while I run one command."
 
@@ -48,6 +50,8 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 [In the terminal, run `npm run sim:guards`. It costs 0.58 USDC.] "Now the failures. A quote above the ceiling is refused. Escrow before approval is refused. A payout before the post is delivered is refused. A deal cannot be paid twice. The rules are enforced by the contract, not by trusting us."
 
 ## 5. Close (deck, last slide)
+
+[Slides 5 to 7: escrow, the refusals, the fee. One line each if you have time.] "The escrow releases only on delivery. The contract refuses everything out of order. And Scout Bar earns its 15% only when a post runs."
 
 [Last slide] "Pay for customers, not followers. The ceiling is set before the first message, you approve every deal, and the money moves only when the post is verified. That is Scout Bar."
 
