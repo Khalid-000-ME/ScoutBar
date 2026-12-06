@@ -1,5 +1,5 @@
 import { Shell } from "@/components/Shell";
-import { deployments, explorerAddress, explorerTx, localRuns, proofs } from "@/lib/onchain";
+import { deployments, explorerAddress, explorerTx, integrations, localRuns, proofs } from "@/lib/onchain";
 
 /**
  * On chain.
@@ -16,6 +16,7 @@ export default function Chain() {
   const live = deployments();
   const local = localRuns();
   const ran = proofs();
+  const more = integrations();
 
   return (
     <Shell>
@@ -180,6 +181,48 @@ export default function Chain() {
               </div>
             </div>
           )}
+
+          <div className="card">
+            <div className="card__h">
+              <span>Live integrations</span>
+              <span>every link is a real transaction or record</span>
+            </div>
+            <div className="pairs">
+              {more.agentDeal && (
+                <div className="pair">
+                  <span>Agent-priced deal, settled after the post was checked</span>
+                  <a className="mono link-underline" href={`https://hashscan.io/testnet/transaction/${more.agentDeal.steps.settle}`} target="_blank" rel="noreferrer">
+                    settle on HashScan
+                  </a>
+                </div>
+              )}
+              {more.hcs &&
+                Object.entries(more.hcs.topics).map(([k, v]) => (
+                  <div className="pair" key={k}>
+                    <span>Hedera Consensus Service · {k}</span>
+                    <a className="mono link-underline" href={`https://hashscan.io/testnet/topic/${v.topicId}`} target="_blank" rel="noreferrer">
+                      {v.topicId}
+                    </a>
+                  </div>
+                ))}
+              {more.ens && (
+                <div className="pair">
+                  <span>ENS (Sepolia) · {more.ens.name}</span>
+                  <a className="mono link-underline" href={`https://sepolia.etherscan.io/address/${more.ens.resolver}`} target="_blank" rel="noreferrer">
+                    resolver {more.ens.resolver.slice(0, 10)}…
+                  </a>
+                </div>
+              )}
+              {more.blox && (
+                <div className="pair">
+                  <span>Bloxchain governed Account (Sepolia)</span>
+                  <a className="mono link-underline" href={`https://sepolia.etherscan.io/address/${more.blox.account}`} target="_blank" rel="noreferrer">
+                    {more.blox.account.slice(0, 10)}…
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
 
         </div>
       </div>

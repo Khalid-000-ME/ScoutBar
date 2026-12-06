@@ -14,12 +14,14 @@
     "@bloxchain/contracts": "^2.0.0",
     "@bloxchain/sdk": "^2.0.2",
     "@hashgraph/sdk": "^2.81.0",
+    "@particle-network/connectkit": "^2.1.3",
     "@scout/shared": "*",
     "@types/three": "^0.187.0",
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "three": "^0.187.0",
+    "use-sync-external-store": "^1.7.0",
     "viem": "^2.21.0"
   },
   "devDependencies": {

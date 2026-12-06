@@ -37,7 +37,8 @@ function all(): Deployed[] {
   try {
     return readdirSync(dir)
       // `.proof.json` files describe a deal, not a deployment.
-      .filter((f) => f.endsWith(".json") && !f.endsWith(".proof.json"))
+      // Only `<chainId>.json` is a deployment; integration records sit beside it under other names.
+      .filter((f) => /^\d+\.json$/.test(f))
       .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Deployed);
   } catch {
     return [];
@@ -114,4 +115,22 @@ export function explorerAddress(d: Deployed, address: string): string | null {
 export function explorerTx(d: Deployed, hash: string): string | null {
   if (!d.explorer) return null;
   return d.explorer.includes("hashscan.io") ? `${d.explorer}/transaction/${hash}` : `${d.explorer}/tx/${hash}`;
+}
+
+/** The integrations beyond the escrow, each read from the record its setup script wrote. */
+export function integrations() {
+  const dir = join(process.cwd(), "..", "deployments");
+  const read = (f: string) => {
+    try {
+      return JSON.parse(readFileSync(join(dir, f), "utf8"));
+    } catch {
+      return null;
+    }
+  };
+  return {
+    hcs: read("296.hcs.json") as { topics: Record<string, { topicId: string }> } | null,
+    ens: read("sepolia.ens.json") as { name: string; resolver: string; txs: Record<string, string> } | null,
+    blox: read("sepolia.bloxchain.json") as { account: string; proof?: { businessSignedApproval?: { tx: string } } } | null,
+    agentDeal: read("296.agent-deal.json") as { creator: string; post: string; steps: Record<string, string> } | null,
+  };
 }

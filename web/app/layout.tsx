@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { BRAND } from "@scout/shared";
 import "./globals.css";
+import { ParticleProvider } from "@/components/Particle";
 
 /**
  * Three faces, each with a job.
@@ -90,7 +91,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${hero.variable} ${body.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <ParticleProvider>{children}</ParticleProvider>
+      </body>
     </html>
   );
 }
