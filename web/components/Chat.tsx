@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/lib/demo";
 import { Beacon } from "@/components/Beacon";
 import { ceilingPer, EMPTY_BRIEF, type Brief } from "@/lib/brief";
@@ -55,7 +55,7 @@ function FileChip({ file, onDrop }: { file: Attachment; onDrop?: () => void }) {
 
 import type { AgentEvent } from "@/lib/agents/types";
 import { AgentRun } from "@/components/AgentRun";
-import { getChat, newChatId, saveChat } from "@/lib/chats";
+import { getChat, newChatId, saveChat, type ChatRun } from "@/lib/chats";
 
 /** In a running campaign, point at the tab that answers the question. */
 function route(text: string): string {
@@ -88,9 +88,11 @@ export function Chat({
   const [thinking, setThinking] = useState<string | false>(false);
   const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF);
   const [ready, setReady] = useState(false);
-  const [log, setLog] = useState<AgentEvent[] | null>(null);
+  // Each run of the agents is its own card in the conversation, placed after
+  // the message it followed. A chat can hold as many runs as it needs.
+  const [runs, setRuns] = useState<ChatRun[]>([]);
   const [running, setRunning] = useState(false);
-  const [runAt, setRunAt] = useState<number | null>(null);
+  const lastLog = runs.length ? runs[runs.length - 1]!.log : null;
   const [chatId, setChatId] = useState<string | null>(null);
 
   // A saved chat named in the URL is loaded back, run and all.
@@ -103,8 +105,7 @@ export function Chat({
     setMessages(saved.messages);
     setBrief(saved.brief);
     setReady(saved.ready);
-    setLog(saved.log);
-    setRunAt(saved.runAt);
+    setRuns(saved.runs ?? (saved.log ? [{ id: "r1", at: saved.runAt ?? saved.messages.length, log: saved.log }] : []));
   }, [intake]);
 
   // Every change is saved, so the sidebar can list this chat.
@@ -118,10 +119,11 @@ export function Chat({
       messages,
       brief,
       ready,
-      log: running ? log : log,
-      runAt,
+      log: lastLog,
+      runAt: runs.length ? runs[runs.length - 1]!.at : null,
+      runs,
     });
-  }, [intake, chatId, messages, brief, ready, log, runAt, running]);
+  }, [intake, chatId, messages, brief, ready, runs, lastLog]);
   const logRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -133,7 +135,7 @@ export function Chat({
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [messages, thinking, log]);
+  }, [messages, thinking, runs]);
 
   // The field grows with the text and stops at the CSS max, so a long brief is
   // visible as it is typed without the composer eating the conversation.
@@ -190,14 +192,19 @@ export function Chat({
         }, 700);
         return;
       }
-      if (log !== null) {
+      if (lastLog !== null) {
         void fetch("/api/agents/ask", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ question: text, brief, log }),
+          body: JSON.stringify({ question: text, brief, log: lastLog }),
         })
-          .then((r) => r.json() as Promise<{ reply: string }>)
-          .then((res) => say(res.reply))
+          .then((r) => r.json() as Promise<{ reply: string; brief?: Brief; rerun?: boolean }>)
+          .then((res) => {
+            say(res.reply);
+            const next = res.brief ?? brief;
+            if (res.brief) setBrief(res.brief);
+            if (res.rerun) setTimeout(() => void runRef.current(next), 400);
+          })
           .catch(() => say("That did not reach me - try again."))
           .finally(() => setThinking(false));
         return;
@@ -216,20 +223,23 @@ export function Chat({
         .catch(() => say("That did not reach me - try again."))
         .finally(() => setThinking(false));
     },
-    [draft, files, intake, brief, chatId, log],
+    [draft, files, intake, brief, chatId, lastLog],
   );
 
   /** Hand the brief to the agents and stream their log in as it happens. */
-  const search = useCallback(async () => {
+  const search = useCallback(async (b: Brief = brief) => {
+    if (running) return;
     setReady(false);
-    setLog([]);
-    setRunAt(messages.length);
+    const id = `r${runs.length + 1}`;
+    const push = (events: AgentEvent[]) =>
+      setRuns((cur) => cur.map((r) => (r.id === id ? { ...r, log: [...r.log, ...events] } : r)));
+    setRuns((cur) => [...cur, { id, at: messages.length, log: [], brief: b }]);
     setRunning(true);
     try {
       const res = await fetch("/api/agents", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ brief, chatId }),
+        body: JSON.stringify({ brief: b, chatId: chatId ? `${chatId}-${id}` : undefined }),
       });
       const reader = res.body!.getReader();
       const dec = new TextDecoder();
@@ -241,14 +251,29 @@ export function Chat({
         const lines = buf.split("\n");
         buf = lines.pop() ?? "";
         const events = lines.filter(Boolean).map((l) => JSON.parse(l) as AgentEvent);
-        if (events.length) setLog((cur) => [...(cur ?? []), ...events]);
+        if (events.length) push(events);
       }
     } catch {
-      setLog((cur) => [...(cur ?? []), { agent: "lead", kind: "error", text: "The run was interrupted. Try again." }]);
+      push([{ agent: "lead", kind: "error", text: "The run was interrupted. Ask me to try again." }]);
     } finally {
       setRunning(false);
     }
-  }, [brief, messages.length, chatId]);
+  }, [brief, messages.length, chatId, runs.length, running]);
+  const runRef = useRef(search);
+  runRef.current = search;
+
+  const renderRun = (r: ChatRun, i: number) => (
+    <div className="msg msg--scout" key={r.id}>
+      <div className="msg__who">agents · run {runs.indexOf(r) + 1}</div>
+      <AgentRun
+        log={r.log}
+        running={running && r.id === runs[runs.length - 1]?.id}
+        chatId={chatId ? `${chatId}-${r.id}` : null}
+        product={(r.brief ?? brief).product}
+      />
+      {void i}
+    </div>
+  );
 
   const renderMsg = (m: ChatMessage) => (
             <div key={m.id} className={`msg${m.role === "scout" ? " msg--scout" : ""}`}>
@@ -288,7 +313,7 @@ export function Chat({
             className="composer__field"
             rows={1}
             value={draft}
-            placeholder={log !== null ? "Ask the agents about this run" : placeholder}
+            placeholder={lastLog !== null ? "Ask, or change the brief: \"raise the budget to 50\", \"try $5 a signup\"" : placeholder}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -381,9 +406,15 @@ export function Chat({
     <div className="chat">
       <div className="chat__log" ref={logRef}>
         <div className="chat__inner">
-          {messages.slice(0, runAt ?? messages.length).map(renderMsg)}
+          {messages.map((m, i) => (
+            <Fragment key={m.id}>
+              {runs.filter((r) => r.at === i).map(renderRun)}
+              {renderMsg(m)}
+            </Fragment>
+          ))}
+          {runs.filter((r) => r.at >= messages.length).map(renderRun)}
 
-          {ready && log === null && (
+          {ready && !running && (
             <div className="msg msg--scout">
               <div className="brief-card">
                 <div className="brief-card__row"><span>Product</span><span>{brief.product}</span></div>
@@ -395,15 +426,6 @@ export function Chat({
               </div>
             </div>
           )}
-
-          {log !== null && (
-            <div className="msg msg--scout">
-              <div className="msg__who">agents</div>
-              <AgentRun log={log} running={running} chatId={chatId} product={brief.product} />
-            </div>
-          )}
-
-          {runAt !== null && messages.slice(runAt).map(renderMsg)}
 
           {thinking && (
             <div className="msg msg--scout">

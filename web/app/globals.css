@@ -3655,3 +3655,15 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 .lx-guard__links { display: flex; gap: 16px; flex-wrap: wrap; }
 .lx-guard__go { text-decoration: none; }
 .lx-guard__go:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.slate__wide { grid-column: 1 / -1; }
+.slate__paid { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--ink-850); animation: strip-rise 0.35s ease both; }
+.slate__mode { font: 600 11.5px var(--font-mono, monospace); letter-spacing: 0.04em; text-transform: uppercase; }
+.slate__mode--verified { color: var(--refund); }
+.slate__mode--simulated { color: var(--text-dim); }
+.slate__paid blockquote { margin: 0; padding-left: 12px; border-left: 2px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--text); }
+.slate__flow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.slate__arrow { color: var(--refund); font-weight: 600; animation: flow-pulse 1.4s ease-in-out 2; }
+@keyframes flow-pulse { 50% { letter-spacing: 0.12em; } }
+.slate__bal { font-size: 12.5px; color: var(--text-dim); }
+.slate__bal b { color: var(--refund); font-weight: 600; }

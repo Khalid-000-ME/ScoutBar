@@ -18,6 +18,17 @@ export interface SlateRow {
   signups: number;
 }
 
+interface Delivery {
+  mode: "verified" | "simulated";
+  postUrl?: string;
+  postText: string;
+  deliverTx: string;
+  settleTx: string;
+  creator?: string;
+  creatorBefore?: string;
+  creatorAfter?: string;
+}
+
 type Phase = "idle" | "quote" | "approve" | "escrow" | "escrowed" | "verify" | "deliver" | "settle" | "settled";
 
 const usd = (minor: string | number) => `$${(Number(minor) / 1e6).toFixed(2)}`;
@@ -30,18 +41,19 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
   const [phase, setPhase] = useState<Phase>("idle");
   const [hashes, setHashes] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
-  const [url, setUrl] = useState("");
-  const [check, setCheck] = useState<string | null>(null);
   const governed = useRef<string | null>(null);
   const meta = useRef<string | null>(null);
+  const justEscrowed = useRef(false);
+  const [delivery, setDelivery] = useState<Delivery | null>(null);
 
   // A deal taken on chain stays taken across reloads.
   useEffect(() => {
     const saved = localStorage.getItem(key);
     if (saved) {
-      const s = JSON.parse(saved) as { phase: Phase; hashes: Record<string, string> };
+      const s = JSON.parse(saved) as { phase: Phase; hashes: Record<string, string>; delivery?: Delivery };
       setPhase(s.phase);
       setHashes(s.hashes);
+      if (s.delivery) setDelivery(s.delivery);
     }
   }, [key]);
   const persist = (p: Phase, h: Record<string, string>) => localStorage.setItem(key, JSON.stringify({ phase: p, hashes: h }));
@@ -83,6 +95,7 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
       }
       h.escrowedAt = String(Date.now());
       setHashes({ ...h });
+      justEscrowed.current = true;
       setPhase("escrowed");
       persist("escrowed", h);
       onSpent();
@@ -93,36 +106,46 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [row, brief]);
 
+  /** The delivery agent: finds or (for a simulated creator) produces the post, records it, releases the escrow. */
   const deliver = useCallback(async () => {
     setErr(null);
-    setCheck(null);
+    setPhase("verify");
     try {
-      setPhase("verify");
-      const v = await fetch("/api/verify", {
+      const res = await fetch("/api/delivery", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url, handle: row.handle, product, escrowedAt: Number(hashes.escrowedAt) || undefined }),
-      }).then((r) => r.json() as Promise<{ ok: boolean; reason: string; contentHash?: string }>);
-      setCheck(v.reason);
-      if (!v.ok || !v.contentHash) {
-        setPhase("escrowed");
-        return;
-      }
-      const h = { ...hashes };
-      setPhase("deliver");
-      h.deliver = await call("deliver", { postUrl: url, postHash: v.contentHash });
-      setHashes({ ...h });
-      setPhase("settle");
-      h.settle = await call("settle");
-      setHashes({ ...h });
+        body: JSON.stringify({
+          run,
+          brief,
+          handle: row.handle,
+          product,
+          escrowedAt: Number(hashes.escrowedAt) || undefined,
+          label: `Agent deal · ${row.handle} · ${usd(row.priceMinor)}`,
+        }),
+      });
+      const d = (await res.json()) as Delivery & { error?: string };
+      if (!res.ok || d.error) throw new Error(d.error ?? "delivery failed");
+      const h = { ...hashes, deliver: d.deliverTx, settle: d.settleTx };
+      setHashes(h);
+      setDelivery(d);
       setPhase("settled");
-      persist("settled", h);
+      localStorage.setItem(key, JSON.stringify({ phase: "settled", hashes: h, delivery: d }));
+      onSpent();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       setPhase("escrowed");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [url, hashes, row, brief]);
+  }, [hashes, row, brief, product]);
+
+  // Right after escrow, the delivery agent takes over.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (phase === "escrowed" && justEscrowed.current && !autoRan.current) {
+      autoRan.current = true;
+      void deliver();
+    }
+  }, [phase, deliver]);
 
   const busy = ["quote", "approve", "escrow", "verify", "deliver", "settle"].includes(phase);
 
@@ -163,14 +186,44 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
 
       {phase === "escrowed" && (
         <div className="slate__deliver">
-          <input className="field" placeholder="Paste the creator's post URL (Bluesky)" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <button type="button" className="btn btn--sm btn--ghost" disabled={!url} onClick={() => void deliver()}>
-            Verify &amp; release
+          <span className="slate__note">USDC is held in escrow until the post is delivered.</span>
+          <button type="button" className="btn btn--sm btn--ghost" onClick={() => void deliver()}>
+            Run the delivery agent
           </button>
         </div>
       )}
-      {phase === "settled" && <span className="slate__ok">Settled: creator paid {usd(row.priceMinor)}, fee taken, on chain.</span>}
-      {check && phase !== "settled" && <span className="slate__note">{check}</span>}
+      {phase === "verify" && (
+        <span className="slate__busy slate__wide">
+          <span className="spin" /> delivery agent: looking for the post, then releasing the escrow
+        </span>
+      )}
+      {phase === "settled" && delivery && (
+        <div className="slate__paid">
+          <span className={`slate__mode slate__mode--${delivery.mode}`}>
+            {delivery.mode === "verified" ? "Verified delivery" : "Simulated delivery: the creator was not contacted, so the creator agent wrote the post"}
+          </span>
+          <blockquote>
+            {delivery.postText}
+            {delivery.postUrl && (
+              <a className="link-underline" href={delivery.postUrl} target="_blank" rel="noreferrer"> view post</a>
+            )}
+          </blockquote>
+          <div className="slate__flow mono">
+            <span>escrow</span>
+            <span className="slate__arrow">→ {usd(row.priceMinor)} →</span>
+            <span>
+              creator account{" "}
+              <a className="link-underline" href={`https://hashscan.io/testnet/account/${delivery.creator}`} target="_blank" rel="noreferrer">
+                {delivery.creator?.slice(0, 6)}…{delivery.creator?.slice(-4)}
+              </a>
+            </span>
+          </div>
+          <span className="slate__bal mono">
+            creator balance {usd(delivery.creatorBefore ?? "0")} → <b>{usd(delivery.creatorAfter ?? "0")}</b> USDC · 15% fee taken in the same transaction
+          </span>
+        </div>
+      )}
+      {phase === "settled" && !delivery && <span className="slate__ok">Settled: creator paid {usd(row.priceMinor)}, fee taken, on chain.</span>}
       {err && <span className="slate__err">{err}</span>}
     </li>
   );

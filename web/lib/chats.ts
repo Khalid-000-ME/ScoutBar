@@ -11,6 +11,14 @@ import type { ChatMessage } from "@/lib/demo";
  * it and a reload lands back on the same conversation and agent run.
  */
 
+/** One run of the agents inside a chat, placed after message `at`. */
+export interface ChatRun {
+  id: string;
+  at: number;
+  log: AgentEvent[];
+  brief?: Brief;
+}
+
 export interface SavedChat {
   id: string;
   title: string;
@@ -21,6 +29,7 @@ export interface SavedChat {
   log: AgentEvent[] | null;
   /** Where the agent run sits in the conversation: after this many messages. */
   runAt: number | null;
+  runs?: ChatRun[];
 }
 
 const KEY = "scoutbar.chats";
