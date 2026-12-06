@@ -14,7 +14,10 @@ export async function POST(req: Request) {
   const { brief = EMPTY_BRIEF, text = "" } = (await req.json()) as { brief?: Brief; text?: string };
   let next = absorb(brief, text);
 
-  if (hasNvidia() && nextQuestion(next) !== null) {
+  // The model only fills in when the patterns found nothing in this message;
+  // otherwise one answer ("$2") gets read twice, as the value and the budget.
+  const understood = JSON.stringify(next) !== JSON.stringify(brief);
+  if (hasNvidia() && !understood && nextQuestion(next) !== null) {
     try {
       next = { ...next, ...(await askModel(next, text)) };
     } catch {
