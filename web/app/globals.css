@@ -3694,3 +3694,9 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 .live__phase--escrowed { color: var(--text); border-color: var(--text); }
 .live__phase--settled { color: var(--refund); border-color: var(--refund); }
 .dash__chain { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Dashboards use the full width of the pane. */
+.dash { max-width: none; }
+.live { max-width: none; }
+.pane__pad.live { max-width: none; }
+.live .dash { padding: 0; }
