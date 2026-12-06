@@ -42,7 +42,7 @@ const GUARDS = [
     chain: "Bloxchain · Sepolia",
     logo: "/brands/bloxchain.png",
     h: 34,
-    href: "https://sepolia.etherscan.io/address/0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3",
+    links: [["governed Account", "https://sepolia.etherscan.io/address/0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3"]],
   },
   {
     name: "Escrow in USDC",
@@ -50,7 +50,7 @@ const GUARDS = [
     chain: "Hedera testnet",
     logo: "/brands/hedera.svg",
     h: 24,
-    href: "https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e",
+    links: [["escrow contract", "https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e"]],
   },
   {
     name: "A public record",
@@ -58,7 +58,10 @@ const GUARDS = [
     chain: "HCS · ENS",
     logo: "/brands/ens.svg",
     h: 24,
-    href: "https://hashscan.io/testnet/topic/0.0.11753928",
+    links: [
+      ["projections topic", "https://hashscan.io/testnet/topic/0.0.11753928"],
+      ["scoutbar.eth", "https://sepolia.app.ens.domains/scoutbar.eth"],
+    ],
   },
 ];
 
@@ -176,15 +179,21 @@ export default function Home() {
         <Head eye="Guardrails" title="Enforced on chain, not promised." sub="Three independent records, each one a link away." />
         <div className="lx-guard">
           {GUARDS.map((g) => (
-            <a className="lx-guard__card" key={g.name} href={g.href} target="_blank" rel="noreferrer">
+            <div className="lx-guard__card" key={g.name}>
               <div className="lx-guard__top">
                 <img src={g.logo} alt="" height={g.h} />
                 <span className="mono">{g.chain}</span>
               </div>
               <b>{g.name}</b>
               <p>{g.what}</p>
-              <span className="lx-guard__go mono">verify ↗</span>
-            </a>
+              <span className="lx-guard__links">
+                {g.links.map(([label, href]) => (
+                  <a key={href} className="lx-guard__go mono" href={href} target="_blank" rel="noreferrer">
+                    {label} ↗
+                  </a>
+                ))}
+              </span>
+            </div>
           ))}
         </div>
       </section>

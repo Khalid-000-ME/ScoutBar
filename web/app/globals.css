@@ -3651,3 +3651,7 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 
 .lx-team__card--lead p { color: rgba(255,255,255,0.78) !important; }
 .lx-team__card--lead .lx-tag { color: rgba(255,255,255,0.85); }
+
+.lx-guard__links { display: flex; gap: 16px; flex-wrap: wrap; }
+.lx-guard__go { text-decoration: none; }
+.lx-guard__go:hover { text-decoration: underline; text-underline-offset: 3px; }
