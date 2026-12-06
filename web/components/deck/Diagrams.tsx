@@ -115,7 +115,7 @@ function Agents() {
       <path d="M630 248 V290" fill="none" stroke={C.faint} strokeWidth={1.5} strokeDasharray="5 4" markerEnd="url(#arrS)" markerStart="url(#arrS)" />
       <Box x={520} y={296} w={220} h={70} title="Creator" sub="up to 6 turns each" dashed />
       <path d="M890 248 V290" fill="none" stroke={C.ink} strokeWidth={1.5} markerEnd="url(#arr)" />
-      <Box x={780} y={296} w={220} h={70} title="Business approves" sub="then escrow" />
+      <Box x={780} y={296} w={220} h={70} title="Business approves" sub="Bloxchain, then escrow" />
     </Svg>
   );
 }

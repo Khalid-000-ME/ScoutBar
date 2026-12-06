@@ -51,6 +51,7 @@ export default function Home() {
           <span>Built on</span>
           <img src="/brands/hedera.svg" alt="Hedera" height={26} />
           <img src="/brands/ens.svg" alt="ENS" height={26} />
+          <img src="/brands/bloxchain.png" alt="Bloxchain" height={44} style={{ margin: "-9px 0" }} />
         </div>
       </section>
 

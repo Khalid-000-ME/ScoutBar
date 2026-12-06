@@ -9,7 +9,8 @@
 **The agent negotiates. You approve the payment in USDC.**
 
 <img src="docs/readme/hedera.svg" height="40" alt="Hedera">&nbsp;&nbsp;&nbsp;
-<img src="docs/readme/ens.svg" height="40" alt="ENS">
+<img src="docs/readme/ens.svg" height="40" alt="ENS">&nbsp;&nbsp;&nbsp;
+<img src="docs/readme/bloxchain.svg" height="40" alt="Bloxchain">
 
 </div>
 
@@ -52,6 +53,18 @@ There is no mock token in this repository. The contract takes a real USDC addres
 | agent | `approve(bytes32)` | `NotBusiness` |
 | business | `quote(...)` | `NotAgent` |
 
+**A deal priced by the agents, end to end** ([`deployments/296.agent-deal.json`](deployments/296.agent-deal.json)). The Scout found a real Bluesky account, the Pricer set its ceiling, and the deal was quoted, approved and escrowed at that price. It was released only after the delivery check fetched the creator's actual post and confirmed the author and the subject:
+
+| Step | Transaction |
+|---|---|
+| quote $0.30 under a $0.50 ceiling | [`0xf3cbb7de…902532`](https://hashscan.io/testnet/transaction/0xf3cbb7de8d3e522f187eceaeb8e91180fa4120b73be9940e29151e06ae902532) |
+| approve | [`0x7132ed4f…06010d`](https://hashscan.io/testnet/transaction/0x7132ed4f17364fb4fae2537c9c44b91e94587879f8b450b3ac3d14823306010d) |
+| escrow | [`0x0e2ebc80…843074`](https://hashscan.io/testnet/transaction/0x0e2ebc8001d604df10d97b966b953a9e3d4b1667606727b05b390f0513843074) |
+| deliver (hash of the fetched post) | [`0x4c341579…99f1f9`](https://hashscan.io/testnet/transaction/0x4c341579c37ff73dc61861d66dcbb029b7ba31c3f91ee767828683403599f1f9) |
+| settle | [`0xc4ba3613…dffae0`](https://hashscan.io/testnet/transaction/0xc4ba3613a1517dcee00bcaa91388f90768829f9bfad66c85712251f511dffae0) |
+
+A quote at $0.60 against the same $0.50 ceiling was refused with `AboveCeiling`.
+
 **Run it again yourself.** `npm run sim:guards` drives a fresh deal through the deployed contract and checks five refusals along the way: `AboveCeiling` for a price over the ceiling, then `WrongState` for escrow before approval, payout before anything is escrowed, payout before the post is delivered, and paying the same deal twice. Every step appears live on the app's **Runs** page with a HashScan link. See [SIMULATIONS.md](SIMULATIONS.md).
 
 ## Sponsor technology
@@ -61,17 +74,19 @@ There is no mock token in this repository. The contract takes a real USDC addres
 | <img src="docs/readme/hedera.svg" height="20"> **Hedera** | Escrow contract. Holds USDC from approval until delivery, pays the creator and the 15% fee in one transaction, and refunds both if the deadline passes | [`contracts/src/PromoDeal.sol`](contracts/src/PromoDeal.sol) | [Contract on HashScan](https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e) |
 | **Hedera Token Service** | USDC is an HTS token. The escrow associates itself through the HTS precompile at `0x167` before it can hold it | [`PromoDeal.sol#L210`](contracts/src/PromoDeal.sol#L210) | [associate tx](https://hashscan.io/testnet/transaction/0xda15f59657da1e2ef7ed6ce5b686181bf442fd5ac6d2bae5f9819fecc73bf915) |
 | **Circle USDC** | The only currency deals settle in | [`deployments/296.json`](deployments/296.json) | [Token `0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
-| <img src="docs/readme/ens.svg" height="20"> **ENS** | Each creator's public rate card. The record schema and namespace are defined: a price band and payout address at `<hash7>.roster.scout.eth`, so any other buyer can read a creator's rate without asking Scout Bar | [`packages/shared/src/ens-records.ts`](packages/shared/src/ens-records.ts) | Record schema and namespace defined |
-| <img src="docs/readme/bloxchain.svg" height="20"> **Bloxchain** | Review before settle: the business's governed Account becomes the approval step, so no deal commits without a human, and an over-ceiling deal is blocked before it reaches the queue | Approval flow, see [What's next](#whats-next) | Next |
+| **Hedera Consensus Service** | Every creator projection is timestamped on a public topic before any deal exists, so the forecast provably predates the outcome. Every on-chain step of an agent deal, and every fee, follows on its own topic. Three topics with no admin key; only the agent's key may submit; handles are hashed | [`web/lib/hcs.ts`](web/lib/hcs.ts), [`scripts/hcs-topics.mjs`](scripts/hcs-topics.mjs) | Topics [`0.0.11753928`](https://hashscan.io/testnet/topic/0.0.11753928), [`0.0.11753929`](https://hashscan.io/testnet/topic/0.0.11753929), [`0.0.11753930`](https://hashscan.io/testnet/topic/0.0.11753930) |
+| <img src="docs/readme/ens.svg" height="20"> **ENS** | `scoutbar.eth` on Sepolia, on Scout Bar's own resolver, publishes where everything can be checked: the escrow's address and the consensus topics. `roster.scoutbar.eth` holds the rate-card schema, and each creator's price band is written to `<hash7>.roster.scoutbar.eth` once three of their deals have settled | [`web/lib/ens.ts`](web/lib/ens.ts), [`scripts/ens-register.mjs`](scripts/ens-register.mjs), [`scripts/ens-records.mjs`](scripts/ens-records.mjs) | [`deployments/sepolia.ens.json`](deployments/sepolia.ens.json), [resolver](https://sepolia.etherscan.io/address/0xDD1Da43372eC25bC1F1df6223a77caf2F76cFf0b) |
+| <img src="docs/readme/bloxchain.svg" height="20"> **Bloxchain** | Review before settle. Every deal approval is a one-signature governed request on the business's Account: the business signs, the agent broadcasts, and the Hedera `approve` is sent only once the request reads `COMPLETED`. A request the agent signs itself is refused with `SignerNotAuthorized` | [`web/lib/bloxchain.ts`](web/lib/bloxchain.ts), [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs), [FEEDBACK.md](FEEDBACK.md) | [Account](https://sepolia.etherscan.io/address/0x078457635500f58C7978a4CBF24C6df2b2d4f269), [approval `COMPLETED`](https://sepolia.etherscan.io/tx/0x0d14e89098913d7ac1d19761cdb351454d1394576274c1472ebdc0464e1dd8c7) |
+| **Bluesky** | Live creator discovery: the Scout searches Bluesky's public index by topic and reads each account's recent posts. Delivery is checked against the creator's real post before any money is released | [`web/lib/agents/discover.ts`](web/lib/agents/discover.ts), [`web/app/api/verify/route.ts`](web/app/api/verify/route.ts) | [The checked post](https://bsky.app/profile/posetteconf.com/post/3n27ow4okc22h) |
 | **NVIDIA Nemotron** | Runs every agent that reasons in language: the lead agent's tool calls, fit scoring, negotiation messages and brief intake | [`web/lib/nvidia.ts`](web/lib/nvidia.ts) | Live run in the app's chat |
 
 ---
 
 ## Architecture
 
-<img src="docs/architecture.svg" alt="Scout Bar architecture: the business's brief goes to a lead agent, which calls Scout, Pricer, Negotiator and Closer agents in turn. The negotiator talks to a simulated creator. Agreed deals go to the business for approval (Bloxchain governed Account, next), then into the PromoDeal escrow on Hedera testnet, which pays the creator and the 15% fee in USDC. ENS roster records hold each creator's price band." width="100%">
+<img src="docs/architecture.svg" alt="Scout Bar architecture: the business's brief goes to a lead agent, which calls Scout, Pricer, Negotiator and Closer agents in turn. The Scout discovers creators on Bluesky; the negotiator talks to a simulated creator. Projections and deal steps are published to Hedera Consensus Service. Agreed deals go to the business, which approves through its Bloxchain governed Account on Sepolia, then into the PromoDeal escrow on Hedera testnet, which pays the creator and the 15% fee in USDC. scoutbar.eth on ENS publishes the records and each creator's price band." width="100%">
 
-Solid boxes are live. Dashed boxes are either next (Bloxchain approval, ENS roster writes) or the simulated creator that plays the other side of a negotiation.
+Every box is live. The one dashed box is the simulated creator that plays the other side of a negotiation.
 
 ## The agents
 
@@ -80,8 +95,8 @@ Scout Bar is a multi-agent system. A **lead agent** orchestrates four specialist
 | Agent | Kind | Job |
 |---|---|---|
 | **Lead** | model (Nemotron, tool calling) | Plans the run and calls the specialists in order |
-| **Scout** | model | Reads each creator's recent posts and returns a fit score (0–100) and a conversion range. It never sees or returns a price |
-| **Pricer** | rules | Turns fit, reach and conversion into a hard price ceiling with `ceilingFor` from `@scout/shared` |
+| **Scout** | model + live discovery | Searches Bluesky for creators by topic, reads each one's recent posts, and returns a fit score (0–100) and a conversion range. It never sees or returns a price. If Bluesky returns too few matches, it falls back to a labelled sample pool |
+| **Pricer** | rules | Turns fit, reach and conversion into a hard price ceiling with `ceilingFor` from `@scout/shared`, and timestamps each projection on Hedera Consensus Service. Bluesky publishes no view counts, so reach is estimated from public interactions, assuming one in ten viewers interacts, and the run says so |
 | **Negotiator** | rules + model | Fixed concession rules decide every number, up to six turns. The model only writes the words of each message |
 | **Simulated creator** | model | Plays the creator's side, with a private minimum that is enforced in code, so a negotiation runs end to end in the demo |
 | **Closer** | rules | Ranks agreed deals by cost per projected customer, drops any that would exceed the budget, and hands the rest to the business. Moves no money |
@@ -185,7 +200,9 @@ Scout Bar earns a **15% fee on settlement only**, paid by the contract in the sa
 | Shared core, agent and server | `npm test` | 119 tests, all passing: the price engine, the concession rules against refusing and over-ceiling counterparties, eligibility, the floor book, the server's approval rules, and a test that no published record carries a plaintext handle |
 | The escrow contract | `npm run contracts:test` | 42 Foundry tests: the ceiling holds, nothing moves without the business, no creator is paid before delivery, neither side can be blocked from finishing |
 | The deployed contract | `npm run sim:guards` | A fresh deal on Hedera testnet with five refusals checked |
-| The agents | `npm run dev`, then open `/campaigns/new` | Describe a product and what a signup is worth, then press **Run the agents** |
+| The agents | `npm run dev`, then open `/campaigns/new` | Describe a product and what a signup is worth, then press **Run the agents**. Each deal on the slate can be approved through Bloxchain and escrowed on Hedera from the chat |
+| Consensus records | [HashScan topic `0.0.11753928`](https://hashscan.io/testnet/topic/0.0.11753928) | Projections published by real runs, handles hashed |
+| ENS records | `getEnsText({ name: "scoutbar.eth", key: "scout:escrow" })` on Sepolia | `eip155:296:0xf9f8…9d0e` |
 
 ## Running it
 
@@ -198,8 +215,8 @@ Scout Bar earns a **15% fee on settlement only**, paid by the contract in the sa
 ### Setup
 
 ```bash
-git clone https://github.com/Khalid-000-ME/pail.git
-cd pail
+git clone https://github.com/Khalid-000-ME/ScoutBar.git
+cd ScoutBar
 npm install
 cp .env.example .env
 ```
@@ -214,6 +231,19 @@ USDC_ADDRESS=0x0000000000000000000000000000000000068cda
 CREATOR_PAYOUT=<creator EVM address>
 BUSINESS_PK=<business private key>
 AGENT_PK=<agent private key>
+# Optional: Particle Connect sign-in for the business (email or Google, embedded Sepolia wallet)
+NEXT_PUBLIC_PARTICLE_PROJECT_ID=<from dashboard.particle.network>
+NEXT_PUBLIC_PARTICLE_CLIENT_KEY=<from dashboard.particle.network>
+NEXT_PUBLIC_PARTICLE_APP_ID=<from dashboard.particle.network>
+```
+
+One-time setup scripts, each idempotent and each writing its record to `deployments/`:
+
+```bash
+node scripts/hcs-topics.mjs        # Hedera Consensus Service topics
+node scripts/ens-register.mjs      # scoutbar.eth on Sepolia (ENSv2)
+node scripts/ens-records.mjs       # its resolver and records
+node scripts/bloxchain-setup.mjs   # the business's governed Account, roles and allowlist
 ```
 
 `NVIDIA_MODEL` optionally overrides the default model, `nvidia/nemotron-3-ultra-550b-a55b`. The business wallet needs testnet USDC from [faucet.circle.com](https://faucet.circle.com) (choose Hedera testnet).
@@ -257,9 +287,14 @@ web/                      Next.js app
   lib/agents/             the multi-agent system
     orchestrator.ts       the lead agent and its four tools
     concede.ts            the concession rules, no model in them
-    pool.ts               the sample creator pool
+    discover.ts           live Bluesky discovery and the delivery check
+    pool.ts               the sample creator pool (fallback)
     types.ts              agent ids and the streamed event
   lib/nvidia.ts           Nemotron chat and tool calling
+  lib/hcs.ts              Hedera Consensus Service publishing
+  lib/ens.ts              ENS roster price bands
+  lib/bloxchain.ts        the governed approval on Bloxchain
+  components/Particle.tsx Particle Connect sign-in
   app/api/agents/         streams a run to the chat
   app/api/brief/          brief intake
   app/api/live/           drives the escrow on Hedera testnet
@@ -276,16 +311,16 @@ contracts/
   test/                   42 tests
 
 scripts/sim.mjs           simulations against the deployed contract
+scripts/*.mjs             one-time setup: HCS topics, ENS name and records, Bloxchain Account
 deployments/              addresses and proof transactions per chain
 docs/architecture.svg
 ```
 
 ## What's next
 
-- **Bloxchain review-before-settle.** Make the business's Bloxchain governed Account the approval step. Every deal is held for the business, and the ceiling is enforced as a policy, so an over-ceiling deal never reaches the review queue.
-- **ENS roster writes.** Publish each creator's price band to `<hash7>.roster.scout.eth` once three deals exist to compute it over, so other buyers and agents can read a creator's rate without asking us.
-- **Live discovery.** Feed the Scout agent from creator platforms instead of the sample pool.
-- **Hedera Consensus Service.** Timestamp each projection before the campaign runs, so the forecast provably predates the outcome.
+- **Hedera-native approval.** Bloxchain has no Hedera deployment yet, so the business's approval completes on Sepolia and the app orders it before the Hedera `approve`. With Bloxchain on Hedera, the governed Account would call the escrow directly.
+- **Creator payout registration.** Agent deals pay a demo creator address today. Creators would set `scout:payout` on their own roster name, which only they may write.
+- **More surfaces.** Discovery reads Bluesky; X, Farcaster and YouTube slot in behind the same `Candidate` shape.
 
 ## Licence
 

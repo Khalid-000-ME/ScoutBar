@@ -27,9 +27,13 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 [Point at the brief card] "The most it will pay per signup is already fixed."
 
-[Press Run the agents. The run takes about a minute and a half. Talk over it.] "Watch the lead hand work to each agent. The Scout scores every creator in the sample pool in parallel. The Pricer puts a ceiling on each one. Now the negotiations run at the same time. On the other side is a simulated creator agent, so you can see a full negotiation end to end. When a creator asks for more than their ceiling, the negotiator walks away. It cannot be talked above it."
+[Press Run the agents. The run takes about a minute and a half. Talk over it.] "Watch the lead hand work to each agent. The Scout searches Bluesky for real creators in this niche and scores each one in parallel. Each projection is timestamped on Hedera before any deal exists. The Pricer puts a ceiling on each one. Now the negotiations run at the same time. On the other side is a simulated creator agent, so you can see a full negotiation end to end. When a creator asks for more than their ceiling, the negotiator walks away. It cannot be talked above it."
 
-[When the black Closer line appears] "Here are the deals that came in under their ceilings and inside the budget. Nothing is committed. The business approves each one."
+[When the black Closer line appears] "Here are the deals that came in under their ceilings and inside the budget. Nothing is committed yet."
+
+[On the slate, press Approve & escrow on a deal that fits the wallet] "Approving is a governed request on the business's Bloxchain Account. I sign, the agent only broadcasts, and the agent could never sign it alone: the Account refuses it. Once Bloxchain says completed, the approval and the USDC escrow go to Hedera."
+
+[Point at the links that appear: bloxchain, quote, approve, escrow] "Every one of these is a real transaction you can open."
 
 ## 3. The proof, live on chain (about 60 seconds)
 
@@ -57,6 +61,7 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 ## If something goes wrong
 
+- A deal's Approve & escrow is greyed out: the wallet cannot cover price plus 15%. Pick a cheaper deal or top up at faucet.circle.com.
 - The agent run stalls or errors: it needs NVIDIA's API and takes about 90 seconds. Say "the agents call a hosted model, so this is the network today", then go to slide 4 and explain the team from the diagram.
 - An "AboveCeiling" error: you set `SIM_PRICE` above 1.5. Unset it to go back to the $1.00 default.
 - A transaction hangs: Hashio can be slow. Wait ten seconds before you retry, and say "testnet is a little slow today."
