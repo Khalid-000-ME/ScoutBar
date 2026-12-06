@@ -75,54 +75,67 @@ function Problem() {
 
 /** Which sponsor technology each step uses. Official marks from /public/brands only. */
 const SPONSORS = [
-  { step: 1, logo: "/brands/hedera.svg", name: "Hedera HCS", use: "projections timestamped" },
-  { step: 3, logo: "/brands/bloxchain.png", name: "Bloxchain", use: "governed Account" },
-  { step: 4, logo: "/brands/hedera.svg", name: "Hedera", use: "USDC escrow contract" },
-  { step: 6, logo: "/brands/ens.svg", name: "ENS", use: "scoutbar.eth rate cards" },
+  { step: 1, logo: "/brands/hedera.svg", size: 22, name: "Hedera Consensus Service", use: "Every projection timestamped before any deal" },
+  { step: 3, logo: "/brands/bloxchain.png", size: 34, name: "Bloxchain", use: "Governed Account: you sign, the agent holds no key" },
+  { step: 4, logo: "/brands/hedera.svg", size: 22, name: "Hedera · Circle USDC", use: "Escrow contract holds the money until delivery" },
+  { step: 6, logo: "/brands/ens.svg", size: 22, name: "ENS · scoutbar.eth", use: "Public records and creator rate cards" },
 ];
 
 /* The app, end to end: the path one campaign takes, in the order it happens. */
 function Flow() {
   const steps = [
-    { n: "1", t: "Brief", s: "you, in chat", d: "product + what a signup is worth" },
-    { n: "2", t: "Agents", s: "lead + team", d: "find creators, price, negotiate" },
-    { n: "3", t: "Slate", s: "under ceiling", d: "deals inside your budget" },
-    { n: "4", t: "Approve", s: "Bloxchain", d: "you sign; agent holds no key" },
-    { n: "5", t: "Escrow", s: "Hedera · USDC", d: "price + 15% locked" },
-    { n: "6", t: "Deliver", s: "delivery agent", d: "post checked, hash on chain" },
-    { n: "7", t: "Paid", s: "creator account", d: "fee taken, same tx" },
+    { t: "Brief", s: "you, in chat", d: "product + value per signup" },
+    { t: "Agents", s: "lead + team", d: "find creators, price, negotiate" },
+    { t: "Slate", s: "under ceiling", d: "deals inside your budget" },
+    { t: "Approve", s: "your signature", d: "agent holds no key" },
+    { t: "Escrow", s: "USDC locked", d: "price + 15% fee" },
+    { t: "Deliver", s: "delivery agent", d: "post checked, hash on chain" },
+    { t: "Paid", s: "creator account", d: "fee taken, same tx" },
   ];
-  const w = 128;
+  const w = 124;
   const gap = (1000 - steps.length * w) / (steps.length - 1);
   const x = (i: number) => i * (w + gap);
+  const logoFor = (i: number) => SPONSORS.find((sp) => sp.step === i);
+  const cw = 232;
+  const cg = (1000 - 4 * cw) / 3;
   return (
-    <Svg h={352}>
+    <Svg h={376}>
       {steps.map((st, i) => {
         const dark = i === 1 || i === 4;
+        const sp = logoFor(i);
+        const cx = x(i) + w / 2;
         return (
           <g key={st.t}>
-            {i > 0 && <path d={`M${x(i) - gap + 4} 92 H${x(i) - 6}`} stroke={C.ink} strokeWidth={1.5} markerEnd="url(#arr)" />}
-            <circle cx={x(i) + w / 2} cy={22} r={14} fill={dark ? C.ink : C.fill} stroke={C.ink} strokeWidth={1.2} />
-            <text x={x(i) + w / 2} y={27} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={dark ? "#fff" : C.ink}>{st.n}</text>
-            <rect x={x(i)} y={52} width={w} height={80} rx={12} fill={dark ? C.ink : "#fff"} stroke={dark ? C.ink : C.line} strokeWidth={1.5} />
-            <text x={x(i) + w / 2} y={88} textAnchor="middle" fontFamily={F.body} fontSize={20} fill={dark ? "#fff" : C.ink}>{st.t}</text>
-            <text x={x(i) + w / 2} y={112} textAnchor="middle" fontFamily={F.mono} fontSize={11.5} fill={dark ? "#c9ccd1" : C.sub}>{st.s}</text>
-            <foreignObject x={x(i) - 4} y={146} width={w + 8} height={60}>
-              <div style={{ fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.35, color: C.sub, textAlign: "center" }}>{st.d}</div>
+            {i > 0 && <path d={`M${x(i) - gap + 3} 86 H${x(i) - 5}`} stroke={C.ink} strokeWidth={1.5} markerEnd="url(#arr)" />}
+            <circle cx={sp ? cx - 16 : cx} cy={18} r={13} fill={dark ? C.ink : "#fff"} stroke={C.ink} strokeWidth={1.2} />
+            <text x={sp ? cx - 16 : cx} y={23} textAnchor="middle" fontFamily={F.mono} fontSize={12.5} fill={dark ? "#fff" : C.ink}>{i + 1}</text>
+            {sp && <image href={sp.logo} x={cx + 16 - sp.size / 2} y={18 - sp.size / 2} width={sp.size} height={sp.size} />}
+            <rect x={x(i)} y={46} width={w} height={80} rx={12} fill={dark ? C.ink : "#fff"} stroke={dark ? C.ink : C.line} strokeWidth={1.5} />
+            <text x={cx} y={82} textAnchor="middle" fontFamily={F.body} fontSize={20} fill={dark ? "#fff" : C.ink}>{st.t}</text>
+            <text x={cx} y={106} textAnchor="middle" fontFamily={F.mono} fontSize={11} fill={dark ? "#c9ccd1" : C.sub}>{st.s}</text>
+            <foreignObject x={x(i) - 6} y={136} width={w + 12} height={48}>
+              <div style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.35, color: C.sub, textAlign: "center" }}>{st.d}</div>
             </foreignObject>
           </g>
         );
       })}
-      {SPONSORS.map((sp) => (
-        <g key={sp.step}>
-          <path d={`M${x(sp.step) + w / 2} 210 V226`} stroke={C.line} strokeWidth={1.2} />
-          <rect x={x(sp.step) - 8} y={228} width={w + 16} height={78} rx={12} fill={C.fill} />
-          <image href={sp.logo} x={x(sp.step) + w / 2 - 13} y={238} width={26} height={26} />
-          <text x={x(sp.step) + w / 2} y={282} textAnchor="middle" fontFamily={F.body} fontSize={13.5} fill={C.ink}>{sp.name}</text>
-          <text x={x(sp.step) + w / 2} y={298} textAnchor="middle" fontFamily={F.mono} fontSize={10.5} fill={C.sub}>{sp.use}</text>
-        </g>
-      ))}
-      <text x={500} y={340} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={C.red}>no step pays above the ceiling · no money moves without your signature</text>
+
+      <line x1={0} x2={1000} y1={204} y2={204} stroke={C.line} />
+      <text x={0} y={228} fontFamily={F.mono} fontSize={11} fill={C.faint}>SPONSOR TECHNOLOGY, WHERE IT IS USED</text>
+      {SPONSORS.map((sp, k) => {
+        const left = k * (cw + cg);
+        return (
+          <g key={sp.name}>
+            <rect x={left} y={240} width={cw} height={92} rx={12} fill={C.fill} />
+            <image href={sp.logo} x={left + 16 + (22 - sp.size) / 2} y={255 + (22 - sp.size) / 2} width={sp.size} height={sp.size} />
+            <text x={left + 48} y={271} fontFamily={F.body} fontSize={14} fill={C.ink}>{sp.name}</text>
+            <foreignObject x={left + 16} y={284} width={cw - 28} height={42}>
+              <div style={{ fontFamily: "var(--font-body)", fontSize: 12, lineHeight: 1.3, color: C.sub }}>{sp.use}</div>
+            </foreignObject>
+          </g>
+        );
+      })}
+      <text x={500} y={366} textAnchor="middle" fontFamily={F.mono} fontSize={12.5} fill={C.red}>no step pays above the ceiling · no money moves without your signature</text>
     </Svg>
   );
 }
