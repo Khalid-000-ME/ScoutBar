@@ -71,7 +71,7 @@ There is no mock token in this repository. The contract takes a real USDC addres
 
 A quote at $0.60 against the same $0.50 ceiling was refused with `AboveCeiling`.
 
-**Run it again yourself.** `npm run sim:guards` drives a fresh deal through the deployed contract and checks five refusals along the way: `AboveCeiling` for a price over the ceiling, then `WrongState` for escrow before approval, payout before anything is escrowed, payout before the post is delivered, and paying the same deal twice. Every step appears live on the app's **Runs** page with a HashScan link. See [SIMULATIONS.md](SIMULATIONS.md).
+**Run it again yourself.** `npm run sim:guards` drives a fresh deal through the deployed contract and checks five refusals along the way: `AboveCeiling` for a price over the ceiling, then `WrongState` for escrow before approval, payout before anything is escrowed, payout before the post is delivered, and paying the same deal twice. Every step appears live on the app's **Runs** page with a HashScan link.
 
 ## Sponsor technology
 
