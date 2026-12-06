@@ -13,6 +13,7 @@ import {
 } from "@/lib/chain";
 import { record } from "@/lib/runs";
 import { publishDealStep } from "@/lib/hcs";
+import { recordSettlement } from "@/lib/ens";
 
 /**
  * The demo's one live path: five steps, five real transactions.
@@ -178,6 +179,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         deliverableHash: action === "deliver" && body.postHash ? (body.postHash as Hex) : undefined,
         txHash: hash,
       });
+      // A settled deal counts toward the creator's public price band on ENS (published at three).
+      if (action === "settle") {
+        void recordSettlement(run.slice(run.indexOf(":@") + 1), state.priceMinor).catch((e) => console.warn("ens:", e instanceof Error ? e.message : e));
+      }
     }
     record(run, meta, { action, at, hash, status: receipt.status, state: state.state, expectFail: body.expectFail }, state);
     return NextResponse.json({ hash, status: receipt.status, state });
