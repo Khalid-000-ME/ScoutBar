@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { AgentEvent } from "@/lib/agents/types";
 import type { Brief } from "@/lib/brief";
-import { hasNvidia, nvidiaChat } from "@/lib/nvidia";
+import { hasNvidia, nvidiaChat } from "@/lib/llm";
 
 /**
  * A follow-up question after a run, answered by the Lead agent from that run's own log.

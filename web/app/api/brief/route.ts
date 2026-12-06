@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { hasNvidia, nvidiaChat } from "@/lib/nvidia";
+import { hasNvidia, nvidiaChat } from "@/lib/llm";
 import { absorb, ceilingPer, EMPTY_BRIEF, nextQuestion, type Brief } from "@/lib/brief";
 
 /**

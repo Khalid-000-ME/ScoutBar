@@ -1,7 +1,7 @@
 import { ceilingFor, openAt } from "@scout/shared";
 import { ceilingPer, type Brief } from "@/lib/brief";
 import { publishAssessment } from "@/lib/hcs";
-import { hasNvidia, NVIDIA_MODEL, nvidiaComplete, nvidiaJson, type Msg, type Tool } from "@/lib/nvidia";
+import { hasNvidia, NVIDIA_MODEL, nvidiaComplete, nvidiaJson, type Msg, type Tool } from "@/lib/llm";
 import { apply, begin, MAX_TURNS, next, type NegotiationState, type Reply } from "./concede";
 import { discoverBluesky } from "./discover";
 import { samplePool, type Candidate } from "./pool";

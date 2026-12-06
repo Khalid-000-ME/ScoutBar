@@ -16,6 +16,12 @@
 
 ---
 
+## Architecture
+
+<img src="docs/architecture.svg" alt="Scout Bar architecture: the business's brief goes to a lead agent, which calls Scout, Pricer, Negotiator and Closer agents in turn. The Scout discovers creators on Bluesky; the negotiator talks to a simulated creator. Projections and deal steps are published to Hedera Consensus Service. Agreed deals go to the business, which approves through its Bloxchain governed Account on Sepolia, then into the PromoDeal escrow on Hedera testnet, which pays the creator and the 15% fee in USDC. scoutbar.eth on ENS publishes the records and each creator's price band." width="100%">
+
+Every box is live. The one dashed box is the simulated creator that plays the other side of a negotiation.
+
 ## What it is
 
 Scout Bar buys promotional posts from small creators on behalf of a business. The price comes from what one customer is worth to that business, not from the creator's follower count.
@@ -78,7 +84,6 @@ A quote at $0.60 against the same $0.50 ceiling was refused with `AboveCeiling`.
 | <img src="docs/readme/ens.svg" height="20"> **ENS** | `scoutbar.eth` on Sepolia, on Scout Bar's own resolver, publishes where everything can be checked: the escrow's address and the consensus topics. `roster.scoutbar.eth` holds the rate-card schema, and each creator's price band is written to `<hash7>.roster.scoutbar.eth` once three of their deals have settled to a payout address the creator registered (off in the demo, where negotiations are simulated) | [`web/lib/ens.ts`](web/lib/ens.ts), [`scripts/ens-register.mjs`](scripts/ens-register.mjs), [`scripts/ens-records.mjs`](scripts/ens-records.mjs) | [`deployments/sepolia.ens.json`](deployments/sepolia.ens.json), [resolver](https://sepolia.etherscan.io/address/0xDD1Da43372eC25bC1F1df6223a77caf2F76cFf0b) |
 | <img src="docs/readme/bloxchain.svg" height="20"> **Bloxchain** | Review before settle, with three actors and the agent holding no key on the Account. The agent drafts each deal approval, the business (owner) signs it, and a dedicated relay (broadcaster) submits it. The Hedera `approve` is sent only once the governed request reads `COMPLETED`. Each signed approval is also exported as a `.bloxmeta.json` that bloxchain.app can import | [`web/lib/bloxchain.ts`](web/lib/bloxchain.ts), [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs), [`scripts/bloxchain-demo.mjs`](scripts/bloxchain-demo.mjs) | [Account](https://sepolia.etherscan.io/address/0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3); see [the Bloxchain section](#bloxchain-governed-approval) |
 | **Bluesky** | Live creator discovery: the Scout searches Bluesky's public index by topic and reads each account's recent posts. Before money is released, the delivery check fetches the post and confirms it is by the creator, mentions the product, and was published after the escrow | [`web/lib/agents/discover.ts`](web/lib/agents/discover.ts), [`web/app/api/verify/route.ts`](web/app/api/verify/route.ts) | [`deployments/296.agent-deal.json`](deployments/296.agent-deal.json) |
-| **NVIDIA Nemotron** | Runs every agent that reasons in language: the lead agent's tool calls, fit scoring, negotiation messages and brief intake | [`web/lib/nvidia.ts`](web/lib/nvidia.ts) | Live run in the app's chat |
 
 ---
 
@@ -115,19 +120,13 @@ The only allowlisted target is WETH. The Account was minted with `BasicFactory.c
 | A demo showing an allowed and a rejected action enforced on chain | `npm run blox:demo`: one `COMPLETED`, two mined reverts | The table above |
 | Root-level `FEEDBACK.md` | Written from this integration, with transaction links | [FEEDBACK.md](FEEDBACK.md) |
 
-## Architecture
-
-<img src="docs/architecture.svg" alt="Scout Bar architecture: the business's brief goes to a lead agent, which calls Scout, Pricer, Negotiator and Closer agents in turn. The Scout discovers creators on Bluesky; the negotiator talks to a simulated creator. Projections and deal steps are published to Hedera Consensus Service. Agreed deals go to the business, which approves through its Bloxchain governed Account on Sepolia, then into the PromoDeal escrow on Hedera testnet, which pays the creator and the 15% fee in USDC. scoutbar.eth on ENS publishes the records and each creator's price band." width="100%">
-
-Every box is live. The one dashed box is the simulated creator that plays the other side of a negotiation.
-
 ## The agents
 
 Scout Bar is a multi-agent system. A **lead agent** orchestrates four specialists, calling each one as a tool. The lead is a language model and decides what happens next. The tools enforce the order: if the lead asks for a negotiation before anything is priced, the tool refuses and tells it why.
 
 | Agent | Kind | Job |
 |---|---|---|
-| **Lead** | model (Nemotron, tool calling) | Plans the run and calls the specialists in order |
+| **Lead** | model (tool calling) | Plans the run and calls the specialists in order |
 | **Scout** | model + live discovery | Searches Bluesky for creators by topic, reads each one's recent posts, and returns a fit score (0–100) and a conversion range. It never sees or returns a price. If Bluesky returns too few matches, it falls back to a labelled sample pool |
 | **Pricer** | rules | Turns fit, reach and conversion into a hard price ceiling with `ceilingFor` from `@scout/shared`, and timestamps each projection on Hedera Consensus Service. Bluesky publishes no view counts, so reach is estimated from public interactions, assuming one in ten viewers interacts, and the run says so |
 | **Negotiator** | rules + model | Fixed concession rules decide every number, up to six turns. The model only writes the words of each message |
@@ -244,7 +243,6 @@ Scout Bar earns a **15% fee on settlement only**, paid by the contract in the sa
 
 - Node 22 or newer
 - [Foundry](https://getfoundry.sh) for the contracts
-- An NVIDIA API key ([build.nvidia.com](https://build.nvidia.com)) for the agents
 
 ### Setup
 
@@ -279,7 +277,7 @@ node scripts/ens-records.mjs       # its resolver and records
 node scripts/bloxchain-setup.mjs   # the business's governed Account, roles and allowlist
 ```
 
-`NVIDIA_MODEL` optionally overrides the default model, `nvidia/nemotron-3-ultra-550b-a55b`. The business wallet needs testnet USDC from [faucet.circle.com](https://faucet.circle.com) (choose Hedera testnet).
+The business wallet needs testnet USDC from [faucet.circle.com](https://faucet.circle.com) (choose Hedera testnet).
 
 ### Run
 
@@ -323,7 +321,7 @@ web/                      Next.js app
     discover.ts           live Bluesky discovery and the delivery check
     pool.ts               the sample creator pool (fallback)
     types.ts              agent ids and the streamed event
-  lib/nvidia.ts           Nemotron chat and tool calling
+  lib/llm.ts              the model client: chat and tool calling
   lib/hcs.ts              Hedera Consensus Service publishing
   lib/ens.ts              ENS roster price bands
   lib/bloxchain.ts        the governed approval on Bloxchain
