@@ -4,26 +4,31 @@ From building Scout Bar's approval step on a Bloxchain governed Account, with `@
 
 ## What we built
 
-Scout Bar's agents negotiate promo deals with creators. No deal is paid until the business approves it. Bloxchain is that approval:
+Scout Bar's agents negotiate promo deals with creators. No deal is paid until the business approves it, and that approval runs on a Bloxchain governed Account.
 
-- **The account.** The business owns a BasicAccount on Sepolia ([`0x078457635500f58C7978a4CBF24C6df2b2d4f269`](https://sepolia.etherscan.io/address/0x078457635500f58C7978a4CBF24C6df2b2d4f269)). The agent's key is the broadcaster, and recovery is a third key.
-- **The permissions.** The owner role holds `SIGN_META_REQUEST_AND_APPROVE` on `transfer(address,uint256)`. The broadcaster holds only `EXECUTE_META_REQUEST_AND_APPROVE`. WETH is the only allowlisted target.
-- **Approving a deal.** Each approval is a one-signature governed request. The business signs it, the agent broadcasts it, and the Account executes it: a 1-wei WETH transfer that serves as the on-chain receipt of the approval. The app sends `approve` to the escrow on Hedera only after the request reads `COMPLETED` ([`web/lib/bloxchain.ts`](web/lib/bloxchain.ts), [`web/app/api/live/[action]/route.ts`](web/app/api/live/%5Baction%5D/route.ts)).
-- **The agent can't approve its own deal.** A request the agent signs for itself is refused with `SignerNotAuthorized`. That refusal is the property this product needs.
+- **The account.** A BasicAccount on Sepolia ([`0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3`](https://sepolia.etherscan.io/address/0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3)), minted with `BasicFactory.cloneBlox`.
+- **Three actors, and the agent holds no key on the Account.** The owner is the business. The broadcaster is a dedicated relay key. Recovery is a third key. The agent only drafts requests, so nothing it signs can execute. We followed the "For AI agents" guidance that an agent should never hold Owner, Broadcaster or Recovery.
+- **The permissions.** The owner holds `SIGN_META_REQUEST_AND_APPROVE` and the broadcaster `EXECUTE_META_REQUEST_AND_APPROVE`, both on `transfer(address,uint256)`. WETH is the only allowlisted target.
+- **Approving a deal.** Each approval is a one-signature governed request: the agent drafts it, the business signs it, and the relay submits it. The Account executes a 1-wei WETH transfer that serves as the approval's on-chain receipt. The app sends `approve` to the escrow on Hedera only after the request reads `COMPLETED`.
+- **A portable file for every approval.** Each signed approval is also written as a `.bloxmeta.json` (`bloxchain/portable-signed-meta-tx`, version 1), so a person could import it in bloxchain.app and broadcast it instead of the relay.
 
 | Step | Transaction |
 |---|---|
-| Mint BasicAccount | [`0x50e16958…7a63f8`](https://sepolia.etherscan.io/tx/0x50e169581638dd62e821fd70c687484b62099d42ee2892ccdf7d79e40b7a63f8) |
-| Allowlist WETH (guard config batch) | [`0xea16b1b7…d5ac8c`](https://sepolia.etherscan.io/tx/0xea16b1b7b9b92d1338a5e881e16b5e887b06e695841512e33a4c09d700d5ac8c) |
-| Grant owner SIGN, broadcaster EXECUTE (role config batch) | [`0xd65efbdf…339747`](https://sepolia.etherscan.io/tx/0xd65efbdf45ad1f1986471f3dec4fdebfaafc88543bc441c4be8deb9091339747) |
-| A business-signed approval, `COMPLETED` | [`0x0d14e890…dd8c7`](https://sepolia.etherscan.io/tx/0x0d14e89098913d7ac1d19761cdb351454d1394576274c1472ebdc0464e1dd8c7) |
-| An approval from the app, followed by the Hedera `approve` | [`0x5ba1afe4…f2805`](https://sepolia.etherscan.io/tx/0x5ba1afe4876bbb879101915b62248780980fc8e815a5b2ec3f47ae6c669f2805) |
+| Mint BasicAccount | [`0x779f3774…841028`](https://sepolia.etherscan.io/tx/0x779f37742ab486f256d9659e366e2e2be3cc39caaf66df443aef9466b2841028) |
+| Allowlist WETH (guard config batch) | [`0x0b93054c…7c2b9f`](https://sepolia.etherscan.io/tx/0x0b93054c1535f02e3f8e65db6389710d8deb92bdd1894cf91dd6a5ab807c2b9f) |
+| Grant owner SIGN, broadcaster EXECUTE (role config batch) | [`0x35f239ce…1b8b9d`](https://sepolia.etherscan.io/tx/0x35f239ce8d5ca082102eeaaf3a77f0e9e911bf6de570aec3dfeae367de1b8b9d) |
+| **Allowed:** business-signed, relay-submitted, `COMPLETED` | [`0xc197f7ca…cfd180`](https://sepolia.etherscan.io/tx/0xc197f7ca70fef125310cebd80db4ab57c92c16b587485f02e42bec70c5cfd180) |
+| **Rejected:** agent-signed, `SignerNotAuthorized` | [`0xe8fd419d…e1f6e8`](https://sepolia.etherscan.io/tx/0xe8fd419d1eeaa6d0f2282d7504f1e4343bee771996bc2ff4609846abd0e1f6e8) |
+| **Rejected:** token not allowlisted, `TargetNotWhitelisted` | [`0x999206d9…0e6d58`](https://sepolia.etherscan.io/tx/0x999206d924b4707136863210fc2bf47a8dff138f22afca8a97e98ceaf08e6d58) |
+| A deal approval from the app, followed by the Hedera `approve` | [`0x879eb148…067c6bef`](https://sepolia.etherscan.io/tx/0x879eb148ff029d02d2d60269edaf8c8cb501efe79f914ed2fbf7fddf067c6bef) |
 
-The setup is one script, [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs), and it follows the "first governed action" guide step for step.
+Setup is [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs). The allowed and rejected actions are [`scripts/bloxchain-demo.mjs`](scripts/bloxchain-demo.mjs), run as `npm run blox:demo`. The app's approval is [`web/lib/bloxchain.ts`](web/lib/bloxchain.ts).
+
+An earlier version made the agent's key the broadcaster. After reading the AI-agents guidance we moved to the layout above on a fresh Account; the first one ([`0x0784…f269`](https://sepolia.etherscan.io/address/0x078457635500f58C7978a4CBF24C6df2b2d4f269)) is retired.
 
 ## What worked well
 
-- **The safety model is the right one for agents.** The agent can be the broadcaster without being able to authorise anything. Separating `SIGN` from `EXECUTE` gave us "the agent cannot approve its own deal" without writing any access control of our own.
+- **The safety model is the right one for agents.** Separating `SIGN` from `EXECUTE`, and both from the agent, gave us "the agent cannot approve its own deal" without writing any access control of our own. The chain enforces it: the agent's own signature is refused with `SignerNotAuthorized`.
 - **A fresh account refuses everything.** Starting closed made it easy to reason about what we had opened, and why.
 - **`explainError` is excellent.** It turned a refused request into `SignerNotAuthorized: Signer 0x… is not authorized` instead of raw revert bytes.
 - **`waitForTransactionAndAssertInner` and `readInnerOutcomes`.** The docs warn that a mined transaction isn't necessarily a successful one. Having the inner status as a first-class check stopped us trusting a receipt that only said the outer call ran.
@@ -49,6 +54,13 @@ The setup is one script, [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup
    - A sentence on the trade-off would help: delayed release waits for the timelock; signed approval and one signature don't.
 6. **Names differ outside the official docs.** A community repository uses `createSignedMetaTransactionForNew` where the official docs use `createUnsignedMetaTransactionForNew` with `signMetaTransactionWithWallet`. A short note in the release notes on renamed methods between majors would save integrators some confusion.
 7. **The npm page refuses automated fetches.** The `@bloxchain/sdk` page on npmjs.com returned 403 to our tooling. The README and releases on docs.bloxchain.app covered what we needed, so linking those as the canonical reference from the package page would help.
+
+8. **No SDK helper writes `.bloxmeta.json`.** The signed-files page documents the portable format (`format`, `version`, `presentation`, `context`, `payload`), but no SDK function serialises a signed `MetaTransaction` into it, and the mapping onto `payload` isn't stated. We wrote our own.
+   - *Suggestion:* an `exportPortableSignedMetaTx(signed, presentation)` helper, and its inverse, would keep agent stacks and the Platform in step.
+9. **No request-only permission for an agent is documented.** The agent-assisted guide says to give an agent "the Request step only", but the only documented signing action for a new request is `SIGN_META_REQUEST_AND_APPROVE`, which also approves. We gave the agent no role and had it draft instead.
+   - *Suggestion:* document the role recipe for "agent proposes, person approves" on the signed-approval path, including which `TxAction` the agent's signature needs.
+10. **Showing a rejection on chain takes extra work.** The SDK's helpers simulate before sending, so a refused request fails in the client and never reaches the chain. To produce mined, reverted transactions for the demo, we encoded `requestAndApproveExecution` ourselves and sent it with a fixed gas limit.
+   - *Suggestion:* a documented option to skip simulation, or a short "demonstrate a rejection" recipe, would help builders show guardrails working.
 
 ## In one line
 

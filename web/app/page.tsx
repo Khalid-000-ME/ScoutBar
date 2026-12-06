@@ -33,6 +33,8 @@ export default function Home() {
         <nav>
           <a href="/deck">Pitch deck</a>
           <a href="/chain">On chain</a>
+          <a href="/funds">Funds</a>
+          <a href="/runs">Runs</a>
           <a href={BRAND.repo} target="_blank" rel="noreferrer">GitHub</a>
           <a className="btn" href="/campaigns/new">Open the app</a>
         </nav>

@@ -21,12 +21,8 @@ import { Mark } from "@/components/Beacon";
  * the thing the page is for.
  */
 
-const MAIN = [
-  { href: "/campaigns", label: "Campaigns" },
-  { href: "/funds", label: "Funds" },
-  { href: "/chain", label: "On chain" },
-  { href: "/runs", label: "Runs" },
-];
+// Funds, On chain and Runs are reached from the landing page; the console keeps to campaigns.
+const MAIN = [{ href: "/campaigns", label: "Campaigns" }];
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();

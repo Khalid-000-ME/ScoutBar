@@ -31,7 +31,7 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 [When the black Closer line appears] "Here are the deals that came in under their ceilings and inside the budget. Nothing is committed yet."
 
-[On the slate, press Approve & escrow on a deal that fits the wallet] "Approving is a governed request on the business's Bloxchain Account. The business key signs it (in this demo the server holds that key), the agent only broadcasts, and a request the agent signs itself is refused by the Account. Once Bloxchain says completed, the approval and the USDC escrow go to Hedera."
+[On the slate, press Approve & escrow on a deal that fits the wallet] "Approving is a governed request on the business's Bloxchain Account. The agent only drafts it and holds no key on the Account. The business key signs it (in this demo the server holds that key) and a separate relay submits it. A request the agent signs itself is refused on chain. Once Bloxchain says completed, the approval and the USDC escrow go to Hedera."
 
 [Point at the links that appear: bloxchain, quote, approve, escrow] "Every one of these is a real transaction you can open."
 
@@ -49,11 +49,15 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 [Click a HashScan link on `/runs`] "Here is the transaction, public and checkable."
 
-## 4. What the contract refuses (about 30 seconds, optional)
+## 4. Bloxchain guardrails, allowed and rejected (about 30 seconds; required for the Bloxchain prize video)
+
+[In the terminal, run `npm run blox:demo`. It costs only Sepolia gas.] "One governed Account. The business's signed action is allowed and completes. The agent signs the same action itself and the Account rejects it on chain: SignerNotAuthorized. And a transfer of a token that isn't on the allowlist is rejected: TargetNotWhitelisted." [Open one of the rejected links on Etherscan.]
+
+## 5. What the contract refuses (about 30 seconds, optional)
 
 [In the terminal, run `npm run sim:guards`. It costs 0.58 USDC.] "Now the failures. A quote above the ceiling is refused. Escrow before approval is refused. A payout before the post is delivered is refused. A deal cannot be paid twice. The rules are enforced by the contract, not by trusting us."
 
-## 5. Close (deck, last slide)
+## 6. Close (deck, last slide)
 
 [Slides 5 to 7: escrow, the refusals, the fee. One line each if you have time.] "The escrow releases only on delivery. The contract refuses everything out of order. And Scout Bar earns its 15% only when a post runs."
 

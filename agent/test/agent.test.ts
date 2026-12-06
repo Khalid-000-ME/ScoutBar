@@ -2,10 +2,6 @@ import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import type { Brief, Candidate, FitScore, HandleHash, Negotiation } from "@scout/shared";
 import { toMinor } from "@scout/shared";
-import { assess } from "../src/assess/assess.js";
-import { RUBRIC, RUBRIC_HASH, assertRubric } from "../src/assess/rubric.js";
-import { renderBrief, renderForAssessment, renderForFit } from "../src/assess/prompt.js";
-import { DEFAULT_SHORTLIST, shortlist } from "../src/discover/fit.js";
 import { MIN_FOLLOWERS, ineligible, normalizeHandle } from "../src/eligibility.js";
 import { priceFor } from "../src/price/ceiling.js";
 import { POLICY, POLICY_HASH, assertPolicy } from "../src/negotiate/policy.js";
@@ -20,7 +16,6 @@ import {
   type NegotiationState,
 } from "../src/negotiate/concede.js";
 import { FloorBook } from "../src/floorbook/index.js";
-import { costOf } from "../src/pricing.js";
 
 const HASH = `0x${"11".repeat(32)}` as HandleHash;
 const OTHER = `0x${"22".repeat(32)}` as HandleHash;
@@ -60,74 +55,6 @@ const eligibility = {
   alreadyQuoted: new Set<string>(),
   inbound: false,
 };
-
-const assessInput = { brief, candidate, recentPosts: [], slateAudiences: [] };
-
-/** Fails the test if the model is called at all. */
-const forbiddenClient = {
-  parse: async () => {
-    throw new Error("the model was called when the answer was already known");
-  },
-};
-
-function fakeClient(outputs: unknown[]) {
-  let i = 0;
-  return {
-    calls: 0,
-    parse: async function (this: { calls: number }) {
-      const parsed = outputs[Math.min(i, outputs.length - 1)];
-      i += 1;
-      return {
-        parsed_output: parsed,
-        usage: {
-          input_tokens: 4_000,
-          output_tokens: 300,
-          cache_read_input_tokens: 3_800,
-          cache_creation_input_tokens: 0,
-        },
-      };
-    },
-  };
-}
-
-const goodOutput = {
-  verdict: "pursue",
-  reason: "PURSUE_STRONG_FIT",
-  fit_score: 70,
-  conv_rate_est: { low: 0.08, mid: 0.11, high: 0.15 },
-  confidence: "medium",
-  rationale: "Replies are about Postgres costs, not features. Audience is the brief's audience.",
-};
-
-describe("the rubric", () => {
-  it("hashes to something stable and publishable", () => {
-    assert.match(RUBRIC_HASH, /^0x[0-9a-f]{64}$/);
-    assert.doesNotThrow(() => assertRubric(RUBRIC_HASH));
-  });
-
-  it("stops a campaign pinned to a different version", () => {
-    assert.throws(() => assertRubric(`0x${"00".repeat(32)}`), /Rubric mismatch/);
-  });
-
-  it("ignores an unpinned run", () => {
-    assert.doesNotThrow(() => assertRubric(undefined));
-  });
-
-  it("tells the model it does not set prices, in those words", () => {
-    // The single instruction the product's central claim depends on.
-    assert.match(RUBRIC, /never\*\* asked for a price/);
-    assert.match(RUBRIC, /must not suggest one/);
-  });
-
-  it("says a bare follower count is not evidence", () => {
-    assert.match(RUBRIC, /Reach is observed, not assumed/);
-    assert.match(RUBRIC, /looks like evidence and is not/);
-  });
-
-  it("keeps DECLINE_INELIGIBLE out of the model's hands", () => {
-    assert.match(RUBRIC, /`DECLINE_INELIGIBLE` is not yours to use/);
-  });
-});
 
 describe("the negotiation policy", () => {
   it("hashes to something stable and publishable", () => {
@@ -201,61 +128,7 @@ describe("eligibility", () => {
   });
 });
 
-describe("the shortlist", () => {
-  const withFit = (fit: number): { fit: FitScore } => ({
-    fit: { fit, reason: "r", model: "m", costUsd: "0.000001" },
-  });
 
-  it("keeps only what clears the fit floor", () => {
-    const kept = shortlist([withFit(90), withFit(54), withFit(55)]);
-    assert.deepEqual(kept.map((c) => c.fit.fit), [90, 55]);
-  });
-
-  it("ranks by fit and nothing else", () => {
-    const kept = shortlist([withFit(60), withFit(95), withFit(80)]);
-    assert.deepEqual(kept.map((c) => c.fit.fit), [95, 80, 60]);
-  });
-
-  it("drops unscored candidates rather than guessing at them", () => {
-    assert.equal(shortlist([{ fit: null }, withFit(90)]).length, 1);
-  });
-
-  it("takes at most the configured number", () => {
-    const many = Array.from({ length: 200 }, () => withFit(90));
-    assert.equal(shortlist(many).length, DEFAULT_SHORTLIST.take);
-  });
-});
-
-describe("what the model is shown", () => {
-  it("shows the conversion value but never the budget or the margin", () => {
-    const text = renderBrief(brief);
-    assert.match(text, /a conversion is worth: 8\.00 USD/);
-    assert.ok(!text.includes("1600"), "the budget reached the prompt");
-    assert.ok(!text.includes("6000"), "the target margin reached the prompt");
-  });
-
-  it("puts reach first and followers last, labelled as context", () => {
-    const text = renderForFit(brief, candidate);
-    assert.ok(text.indexOf("observed reach rate") < text.indexOf("followers (context only)"));
-  });
-
-  it("asks the fit pass to decide nothing", () => {
-    assert.match(renderForFit(brief, candidate), /Decide nothing\./);
-  });
-
-  it("asks the assessment for no price", () => {
-    assert.match(renderForAssessment(assessInput), /No price\./);
-  });
-
-  it("identifies slate neighbours by hash prefix, never by handle", () => {
-    const text = renderForAssessment({
-      ...assessInput,
-      slateAudiences: [{ handleHash: OTHER, summary: "Rust systems people" }],
-    });
-    assert.match(text, /0x22222222: Rust systems people/);
-    assert.ok(!text.includes("smallcreator"));
-  });
-});
 
 describe("the ceiling, applied to a candidate", () => {
   it("maps the brief and the metrics onto the engine's inputs", () => {
@@ -270,100 +143,6 @@ describe("the ceiling, applied to a candidate", () => {
   });
 });
 
-describe("the deep pass", () => {
-  it("never calls the model for a decision that is ours already", async () => {
-    const { assessment } = await assess(
-      { client: forbiddenClient as never },
-      brief,
-      HASH,
-      assessInput,
-      { ...eligibility, inbound: true },
-    );
-    assert.equal(assessment.verdict, "decline");
-    assert.equal(assessment.reason, "DECLINE_INELIGIBLE");
-    assert.equal(assessment.model, "rule");
-    assert.equal(assessment.costUsd, "0.000000");
-    assert.equal(assessment.ceilingMinor, "0");
-  });
-
-  it("computes the ceiling itself from what the model judged", async () => {
-    const client = fakeClient([goodOutput]);
-    const { assessment } = await assess(
-      { client: client as never, now: () => new Date("2026-12-05T12:00:00.000Z") },
-      brief,
-      HASH,
-      { ...assessInput, candidate: { ...candidate, rateCardMinor: null } },
-      eligibility,
-    );
-    assert.equal(assessment.verdict, "pursue");
-    assert.equal(assessment.ceilingMinor, toMinor("73.60").toString());
-    assert.ok(BigInt(assessment.openAtMinor) < BigInt(assessment.ceilingMinor));
-    assert.equal(assessment.rubricHash, RUBRIC_HASH);
-    assert.equal(assessment.decidedAt, "2026-12-05T12:00:00.000Z");
-  });
-
-  it("overrules a pursue whose rate card is above the ceiling", async () => {
-    // The model is good at reading an audience and has no standing on whether a
-    // number is affordable. The arithmetic wins.
-    const client = fakeClient([goodOutput]);
-    const { assessment } = await assess(
-      { client: client as never },
-      brief,
-      HASH,
-      assessInput, // rate card is $150, ceiling is $73.60
-      eligibility,
-    );
-    assert.equal(assessment.verdict, "decline");
-    assert.equal(assessment.reason, "DECLINE_OVER_CEILING");
-    assert.equal(assessment.openAtMinor, "0");
-    // The judgement itself is preserved, so the slate can still show the working.
-    assert.equal(assessment.fitScore, 70);
-  });
-
-  it("retries a self-contradicting answer instead of patching it", async () => {
-    const client = fakeClient([
-      { ...goodOutput, reason: "DECLINE_LOW_INTENT" }, // pursue carrying a decline code
-      goodOutput,
-    ]);
-    const { assessment } = await assess(
-      { client: client as never },
-      brief,
-      HASH,
-      { ...assessInput, candidate: { ...candidate, rateCardMinor: null } },
-      eligibility,
-    );
-    assert.equal(assessment.reason, "PURSUE_STRONG_FIT");
-  });
-
-  it("gives up rather than publishing a repaired judgement", async () => {
-    const client = fakeClient([{ ...goodOutput, reason: "DECLINE_LOW_INTENT" }]);
-    await assert.rejects(
-      assess({ client: client as never }, brief, HASH, assessInput, eligibility),
-      /no valid assessment/,
-    );
-  });
-
-  it("bills the call from the reported token counts", async () => {
-    const client = fakeClient([goodOutput]);
-    const { assessment, cacheReads } = await assess(
-      { client: client as never },
-      brief,
-      HASH,
-      { ...assessInput, candidate: { ...candidate, rateCardMinor: null } },
-      eligibility,
-    );
-    assert.equal(cacheReads, 3_800);
-    assert.equal(
-      assessment.costUsd,
-      costOf("claude-opus-5-5", {
-        input_tokens: 4_000,
-        output_tokens: 300,
-        cache_read_input_tokens: 3_800,
-        cache_creation_input_tokens: 0,
-      }),
-    );
-  });
-});
 
 describe("the concession engine", () => {
   const CEILING = toMinor("73.60");

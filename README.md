@@ -76,11 +76,44 @@ A quote at $0.60 against the same $0.50 ceiling was refused with `AboveCeiling`.
 | **Circle USDC** | The only currency deals settle in | [`deployments/296.json`](deployments/296.json) | [Token `0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
 | **Hedera Consensus Service** | Every creator projection is timestamped on a public topic before any deal exists, so the forecast provably predates the outcome. Every on-chain step of an agent deal, and every fee, follows on its own topic. Three topics with no admin key; only the agent's key may submit; handles are hashed | [`web/lib/hcs.ts`](web/lib/hcs.ts), [`scripts/hcs-topics.mjs`](scripts/hcs-topics.mjs) | Topics [`0.0.11753928`](https://hashscan.io/testnet/topic/0.0.11753928), [`0.0.11753929`](https://hashscan.io/testnet/topic/0.0.11753929), [`0.0.11753930`](https://hashscan.io/testnet/topic/0.0.11753930) |
 | <img src="docs/readme/ens.svg" height="20"> **ENS** | `scoutbar.eth` on Sepolia, on Scout Bar's own resolver, publishes where everything can be checked: the escrow's address and the consensus topics. `roster.scoutbar.eth` holds the rate-card schema, and each creator's price band is written to `<hash7>.roster.scoutbar.eth` once three of their deals have settled to a payout address the creator registered (off in the demo, where negotiations are simulated) | [`web/lib/ens.ts`](web/lib/ens.ts), [`scripts/ens-register.mjs`](scripts/ens-register.mjs), [`scripts/ens-records.mjs`](scripts/ens-records.mjs) | [`deployments/sepolia.ens.json`](deployments/sepolia.ens.json), [resolver](https://sepolia.etherscan.io/address/0xDD1Da43372eC25bC1F1df6223a77caf2F76cFf0b) |
-| <img src="docs/readme/bloxchain.svg" height="20"> **Bloxchain** | Review before settle. Every deal approval is a one-signature governed request on the business's Account: the business signs, the agent broadcasts, and the Hedera `approve` is sent only once the request reads `COMPLETED`. A request the agent signs itself is refused with `SignerNotAuthorized` | [`web/lib/bloxchain.ts`](web/lib/bloxchain.ts), [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs), [FEEDBACK.md](FEEDBACK.md) | [Account](https://sepolia.etherscan.io/address/0x078457635500f58C7978a4CBF24C6df2b2d4f269), [approval `COMPLETED`](https://sepolia.etherscan.io/tx/0x0d14e89098913d7ac1d19761cdb351454d1394576274c1472ebdc0464e1dd8c7) |
+| <img src="docs/readme/bloxchain.svg" height="20"> **Bloxchain** | Review before settle, with three actors and the agent holding no key on the Account. The agent drafts each deal approval, the business (owner) signs it, and a dedicated relay (broadcaster) submits it. The Hedera `approve` is sent only once the governed request reads `COMPLETED`. Each signed approval is also exported as a `.bloxmeta.json` that bloxchain.app can import | [`web/lib/bloxchain.ts`](web/lib/bloxchain.ts), [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs), [`scripts/bloxchain-demo.mjs`](scripts/bloxchain-demo.mjs) | [Account](https://sepolia.etherscan.io/address/0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3); see [the Bloxchain section](#bloxchain-governed-approval) |
 | **Bluesky** | Live creator discovery: the Scout searches Bluesky's public index by topic and reads each account's recent posts. Before money is released, the delivery check fetches the post and confirms it is by the creator, mentions the product, and was published after the escrow | [`web/lib/agents/discover.ts`](web/lib/agents/discover.ts), [`web/app/api/verify/route.ts`](web/app/api/verify/route.ts) | [`deployments/296.agent-deal.json`](deployments/296.agent-deal.json) |
 | **NVIDIA Nemotron** | Runs every agent that reasons in language: the lead agent's tool calls, fit scoring, negotiation messages and brief intake | [`web/lib/nvidia.ts`](web/lib/nvidia.ts) | Live run in the app's chat |
 
 ---
+
+## Bloxchain: governed approval
+
+Built with the latest public `@bloxchain/sdk` 2.0.2 and `@bloxchain/contracts` 2.0.0, using the official deployment catalog (`createx-v1.1.0`) on Sepolia, an officially supported network.
+
+**One governed Account, three actors, no key for the agent:**
+
+| Role on the Account | Held by | Permission |
+|---|---|---|
+| Owner | the business | `SIGN_META_REQUEST_AND_APPROVE` on `transfer(address,uint256)` |
+| Broadcaster | a dedicated relay key | `EXECUTE_META_REQUEST_AND_APPROVE` on the same function |
+| Recovery | a third key | none day to day |
+| (none) | the Scout Bar agent | drafts requests only: nothing it signs can run |
+
+The only allowlisted target is WETH. The Account was minted with `BasicFactory.cloneBlox`, then configured with one guard batch (allowlist) and one role batch (grants), all through governed meta-transactions ([`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs)).
+
+**Allowed and rejected, enforced on chain** (`npm run blox:demo`, [`scripts/bloxchain-demo.mjs`](scripts/bloxchain-demo.mjs)). The rejected requests are submitted as real transactions without local simulation, so each refusal is a mined, reverted transaction:
+
+| Action | Result | Transaction |
+|---|---|---|
+| The business signs the allowlisted action; the relay submits it | **allowed**, inner status `COMPLETED` | [`0xc197f7ca…cfd180`](https://sepolia.etherscan.io/tx/0xc197f7ca70fef125310cebd80db4ab57c92c16b587485f02e42bec70c5cfd180) |
+| The agent signs the same action itself | **rejected**: `SignerNotAuthorized(agent)` | [`0xe8fd419d…e1f6e8`](https://sepolia.etherscan.io/tx/0xe8fd419d1eeaa6d0f2282d7504f1e4343bee771996bc2ff4609846abd0e1f6e8) |
+| The business signs a transfer of a token that is not allowlisted | **rejected**: `TargetNotWhitelisted(USDC, transfer)` | [`0x999206d9…0e6d58`](https://sepolia.etherscan.io/tx/0x999206d924b4707136863210fc2bf47a8dff138f22afca8a97e98ceaf08e6d58) |
+
+**In the product.** Pressing **Approve & escrow** on a deal runs the governed request first ([`web/lib/bloxchain.ts`](web/lib/bloxchain.ts)). Only after it completes does the app send the Hedera `approve` and escrow the USDC. The signed request is saved as a portable `.bloxmeta.json` and linked on the slate, so the same approval can be checked and broadcast by a person in bloxchain.app instead of the relay.
+
+| Requirement | How Scout Bar meets it | Evidence |
+|---|---|---|
+| Latest public `@bloxchain/contracts` and `@bloxchain/sdk`, current official addresses | `@bloxchain/sdk` 2.0.2 and `@bloxchain/contracts` 2.0.0, the latest on npm. Addresses come from `official-deployed-addresses.json` through `resolveOfficialNetwork` and `getOfficialBasicMint` | [`web/package.json`](web/package.json), [`scripts/bloxchain-setup.mjs`](scripts/bloxchain-setup.mjs) |
+| At least one governed Account on an officially supported network | BasicAccount on Sepolia (11155111, official) | [`0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3`](https://sepolia.etherscan.io/address/0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3), [mint tx](https://sepolia.etherscan.io/tx/0x779f37742ab486f256d9659e366e2e2be3cc39caaf66df443aef9466b2841028) |
+| Public repo with setup, architecture and explorer links | This README: setup scripts, architecture, and links to every transaction | [Running it](#running-it), [Architecture](#architecture) |
+| A demo showing an allowed and a rejected action enforced on chain | `npm run blox:demo`: one `COMPLETED`, two mined reverts | The table above |
+| Root-level `FEEDBACK.md` | Written from this integration, with transaction links | [FEEDBACK.md](FEEDBACK.md) |
 
 ## Architecture
 
@@ -197,11 +230,12 @@ Scout Bar earns a **15% fee on settlement only**, paid by the contract in the sa
 
 | What | Command | Result |
 |---|---|---|
-| Shared core, agent and server | `npm test` | 119 tests, all passing: the price engine, the concession rules against refusing and over-ceiling counterparties, eligibility, the floor book, the server's approval rules, and a test that no published record carries a plaintext handle |
+| Shared core, agent and server | `npm test` | 98 tests, all passing: the price engine, the concession rules against refusing and over-ceiling counterparties, eligibility, the floor book, the server's approval rules, and a test that no published record carries a plaintext handle |
 | The escrow contract | `npm run contracts:test` | 42 Foundry tests: the ceiling holds, nothing moves without the business, no creator is paid before delivery, neither side can be blocked from finishing |
 | The deployed contract | `npm run sim:guards` | A fresh deal on Hedera testnet with five refusals checked |
 | The agents | `npm run dev`, then open `/campaigns/new` | Describe a product and what a signup is worth, then press **Run the agents**. Each deal on the slate can be approved through Bloxchain and escrowed on Hedera from the chat |
 | Consensus records | [HashScan topic `0.0.11753928`](https://hashscan.io/testnet/topic/0.0.11753928) | Projections published by real runs, handles hashed |
+| Bloxchain guardrails | `npm run blox:demo` | One allowed and two rejected actions, mined on Sepolia |
 | ENS records | `getEnsText({ name: "scoutbar.eth", key: "scout:escrow" })` on Sepolia | `eip155:296:0xf9f8…9d0e` |
 
 ## Running it
@@ -231,6 +265,9 @@ USDC_ADDRESS=0x0000000000000000000000000000000000068cda
 CREATOR_PAYOUT=<creator EVM address>
 BUSINESS_PK=<business private key>
 AGENT_PK=<agent private key>
+# Written by scripts/bloxchain-setup.mjs on first run:
+BLOX_BROADCASTER_PK=<the Account's relay key>
+BLOX_RECOVERY_PK=<the Account's recovery key>
 ```
 
 One-time setup scripts, each idempotent and each writing its record to `deployments/`:
@@ -295,10 +332,10 @@ web/                      Next.js app
   app/api/live/           drives the escrow on Hedera testnet
   components/deck/        the pitch deck
 
-agent/                    the assessment and negotiation library
+agent/                    the negotiation library and its tests
   negotiate/policy.md     the negotiation policy, hashed
-  negotiate/concede.ts    the original concession rules
-  assess/rubric.md        the assessment rubric, hashed
+  negotiate/concede.ts    the concession rules (web/lib/agents/concede.ts is a copy)
+  price/ eligibility.ts   the ceiling mapping and the eligibility rules
   floorbook/              every negotiation outcome, aggregated into price bands
 
 contracts/
@@ -306,7 +343,8 @@ contracts/
   test/                   42 tests
 
 scripts/sim.mjs           simulations against the deployed contract
-scripts/*.mjs             one-time setup: HCS topics, ENS name and records, Bloxchain Account
+scripts/*.mjs             one-time setup: HCS topics, ENS name and records, Bloxchain Account;
+                          bloxchain-demo.mjs runs the allowed and rejected actions
 deployments/              addresses and proof transactions per chain
 docs/architecture.svg
 ```
