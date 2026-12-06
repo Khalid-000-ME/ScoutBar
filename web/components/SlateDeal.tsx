@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * One deal from an agent run, taken on chain.
@@ -21,7 +21,7 @@ export interface SlateRow {
 type Phase = "idle" | "quote" | "approve" | "escrow" | "escrowed" | "verify" | "deliver" | "settle" | "settled";
 
 const usd = (minor: string | number) => `$${(Number(minor) / 1e6).toFixed(2)}`;
-const tx = (h: string) => `https://hashscan.io/testnet/transaction/${h}`;
+const tx = (h: string, k?: string) => (k === "bloxchain" ? `https://sepolia.etherscan.io/tx/${h}` : `https://hashscan.io/testnet/transaction/${h}`);
 
 export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row: SlateRow; brief: string; balanceMinor: number | null; onSpent: () => void; product: string }) {
   const run = `${brief}:${row.handle}`;
@@ -31,6 +31,7 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
   const [err, setErr] = useState<string | null>(null);
   const [url, setUrl] = useState("");
   const [check, setCheck] = useState<string | null>(null);
+  const governed = useRef<string | null>(null);
 
   // A deal taken on chain stays taken across reloads.
   useEffect(() => {
@@ -60,8 +61,9 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
         ...extra,
       }),
     });
-    const data = (await res.json()) as { hash?: string; error?: string };
+    const data = (await res.json()) as { hash?: string; error?: string; governedTx?: string };
     if (!res.ok || !data.hash) throw new Error(data.error ?? "the call failed");
+    if (data.governedTx) governed.current = data.governedTx;
     return data.hash;
   };
 
@@ -71,7 +73,8 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
     try {
       for (const step of ["quote", "approve", "escrow"] as const) {
         setPhase(step);
-        h[step] = await call(step);
+        h[step] = await call(step, step === "approve" ? { governed: true } : {});
+        if (step === "approve" && governed.current) h.bloxchain = governed.current;
         setHashes({ ...h });
       }
       setPhase("escrowed");
@@ -138,13 +141,13 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
         )}
         {busy && (
           <span className="slate__busy">
-            <span className="spin" /> {phase}
+            <span className="spin" /> {phase === "approve" ? "approve · Bloxchain review, then Hedera" : phase}
           </span>
         )}
         {(phase === "escrowed" || phase === "settled") && (
           <span className="slate__links">
             {Object.entries(hashes).map(([k, h]) => (
-              <a key={k} href={tx(h)} target="_blank" rel="noreferrer" className="link-underline mono">
+              <a key={k} href={tx(h, k)} target="_blank" rel="noreferrer" className="link-underline mono">
                 {k}
               </a>
             ))}

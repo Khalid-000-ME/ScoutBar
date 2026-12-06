@@ -1,0 +1,29 @@
+{
+  "txs": {
+    "fundOwner": "0x9a9934ca92da9cccb3b5d3693f6764b96c2ce32e9a682e3ca395739f7dd607de",
+    "mint": "0x50e169581638dd62e821fd70c687484b62099d42ee2892ccdf7d79e40b7a63f8",
+    "whitelist": "0xea16b1b7b9b92d1338a5e881e16b5e887b06e695841512e33a4c09d700d5ac8c",
+    "roles": "0xd65efbdf45ad1f1986471f3dec4fdebfaafc88543bc441c4be8deb9091339747",
+    "fundAccount": "0x065677734733b73e931e04a4abc4c08765ef97b2007aac7d391a12122c43bdf7"
+  },
+  "account": "0x078457635500f58C7978a4CBF24C6df2b2d4f269",
+  "chainId": 11155111,
+  "network": "Sepolia",
+  "explorer": "https://sepolia.etherscan.io",
+  "sdk": "@bloxchain/sdk 2.0.2, @bloxchain/contracts 2.0.0, catalog createx-v1.1.0",
+  "owner": "0x4c14A01EA4472650e8FCabaF2D5AFFd90ddb2ae7",
+  "broadcaster": "0x1111d87736c9C90Bb9eAE83297BE83ae990699cE",
+  "recovery": "0x5d9F40Cce24e0Fd7B66E02f624909Df5FE67960a",
+  "timeLockPeriodSec": 86400,
+  "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+  "proof": {
+    "businessSignedApproval": {
+      "tx": "0x0d14e89098913d7ac1d19761cdb351454d1394576274c1472ebdc0464e1dd8c7",
+      "inner": "COMPLETED"
+    },
+    "agentSignedApproval": {
+      "refusedWith": "SignerNotAuthorized",
+      "note": "The agent is the broadcaster; it holds EXECUTE, not SIGN, so a request it signs is refused before submission."
+    }
+  }
+}

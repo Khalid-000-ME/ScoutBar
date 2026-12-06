@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.74.0",
+    "@bloxchain/contracts": "^2.0.0",
+    "@bloxchain/sdk": "^2.0.2",
     "@hashgraph/sdk": "^2.81.0",
     "@scout/shared": "*",
     "@types/three": "^0.187.0",

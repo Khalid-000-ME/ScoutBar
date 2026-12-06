@@ -14,6 +14,7 @@ import {
 import { record } from "@/lib/runs";
 import { publishDealStep } from "@/lib/hcs";
 import { recordSettlement } from "@/lib/ens";
+import { governedApproval } from "@/lib/bloxchain";
 
 /**
  * The demo's one live path: five steps, five real transactions.
@@ -102,6 +103,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     /** For delivery: the post's URL, and the hash of the content that was fetched and checked. */
     postUrl?: string;
     postHash?: string;
+    /** Approve through the business's Bloxchain governed Account first; the Hedera approve waits for it. */
+    governed?: boolean;
     campaign?: string;
     label?: string;
     expectFail?: boolean;
@@ -120,6 +123,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const { escrow, usdc, creator } = live();
   const pc = publicClient();
 
+  let governedTx: string | undefined;
   try {
     let hash: Hex;
 
@@ -138,6 +142,8 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
         chain: hederaTestnet,
       });
     } else if (action === "approve") {
+      // Review before settle: the governed request must complete on the business's Account first.
+      if (body.governed) governedTx = (await governedApproval()).hash;
       const w = businessClient();
       hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "approve", args: [key], account: w.account!, chain: hederaTestnet });
     } else if (action === "escrow") {
@@ -185,7 +191,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       }
     }
     record(run, meta, { action, at, hash, status: receipt.status, state: state.state, expectFail: body.expectFail }, state);
-    return NextResponse.json({ hash, status: receipt.status, state });
+    return NextResponse.json({ hash, status: receipt.status, state, ...(governedTx ? { governedTx } : {}) });
   } catch (e) {
     // The revert reason is the interesting part, and it is what a viewer
     // should see when they press a button the contract refuses.

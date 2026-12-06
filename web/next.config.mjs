@@ -4,7 +4,7 @@ const nextConfig = {
   // step, so Next compiles them as part of the app.
   transpilePackages: ["@scout/shared"],
   // The Hedera SDK uses Node APIs and gRPC; it runs on the server unbundled.
-  serverExternalPackages: ["@hashgraph/sdk"],
+  serverExternalPackages: ["@hashgraph/sdk", "@bloxchain/sdk", "@bloxchain/contracts"],
   reactStrictMode: true,
 
   // The shared package is ESM TypeScript source and imports its own modules
