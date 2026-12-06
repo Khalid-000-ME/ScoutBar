@@ -7,16 +7,17 @@
  * Follows Bloxchain's "first governed action" guide (SDK 2.0.2, contracts 2.0.0,
  * catalog createx-v1.1.0):
  *
- *   1. mint a BasicAccount: owner = the business key, broadcaster = the agent
- *      key, recovery = a third key generated here and kept in web/.env.local;
+ *   1. mint a BasicAccount: owner = the business key, broadcaster = a dedicated
+ *      relay key, recovery = a third key - both generated here and kept in
+ *      web/.env.local. The agent holds no key on the Account at all;
  *   2. allowlist WETH for transfer(address,uint256);
  *   3. grant the owner SIGN_META_REQUEST_AND_APPROVE and the broadcaster
  *      EXECUTE_META_REQUEST_AND_APPROVE on that function;
  *   4. fund the Account with a little WETH.
  *
- * After this, every deal approval is a one-signature governed request: the
- * business signs, the agent broadcasts, the Account executes. The agent cannot
- * approve on its own - it holds no signing permission. Writes
+ * After this, every deal approval is a one-signature governed request: the agent
+ * drafts it, the business signs it, the relay broadcasts it, the Account
+ * executes it. The agent has no role, so nothing it signs can run. Writes
  * deployments/sepolia.bloxchain.json.
  */
 
@@ -64,10 +65,12 @@ const readEnv = () =>
       .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
   );
 let env = readEnv();
-if (!env.BLOX_RECOVERY_PK) {
-  appendFileSync(ENV, `\nBLOX_RECOVERY_PK=${generatePrivateKey()}\n`);
-  env = readEnv();
-  console.log("generated a recovery key into web/.env.local");
+for (const k of ["BLOX_RECOVERY_PK", "BLOX_BROADCASTER_PK"]) {
+  if (!env[k]) {
+    appendFileSync(ENV, `\n${k}=${generatePrivateKey()}\n`);
+    env = readEnv();
+    console.log(`generated ${k} into web/.env.local`);
+  }
 }
 
 export const WETH = "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14";
@@ -79,21 +82,26 @@ const RPC = "https://ethereum-sepolia-rpc.publicnode.com";
 // GAS_ENVELOPE's batch values ran out of gas on Sepolia (970k used of 1M); give each batch headroom.
 const GAS = { guardConfigBatch: GAS_ENVELOPE.guardConfigBatch * 4n, roleConfigBatch: GAS_ENVELOPE.roleConfigBatch * 3n };
 const owner = privateKeyToAccount(env.BUSINESS_PK);
-const broadcaster = privateKeyToAccount(env.AGENT_PK);
+const broadcaster = privateKeyToAccount(env.BLOX_BROADCASTER_PK);
+// The agent's wallet only pays the one-off setup gas; it is given no role on the Account.
+const funder = privateKeyToAccount(env.AGENT_PK);
 const recovery = privateKeyToAccount(env.BLOX_RECOVERY_PK);
 const pc = createPublicClient({ chain: sepolia, transport: http(RPC) });
 const ownerWallet = createWalletClient({ chain: sepolia, transport: http(RPC), account: owner });
 const bcWallet = createWalletClient({ chain: sepolia, transport: http(RPC), account: broadcaster });
+const fundWallet = createWalletClient({ chain: sepolia, transport: http(RPC), account: funder });
 
 const network = resolveOfficialNetwork(official, sepolia.id);
 assertNetworkIsOfficial(network);
 
-// The owner must send the mint itself, so it needs a little Sepolia ETH.
-if ((await pc.getBalance({ address: owner.address })) < parseEther("0.002")) {
-  const h = await bcWallet.sendTransaction({ to: owner.address, value: parseEther("0.005") });
-  await pc.waitForTransactionReceipt({ hash: h });
-  state.txs.fundOwner = h;
-  console.log("funded owner", h);
+// The owner sends the mint itself, and the relay pays to broadcast: both need a little Sepolia ETH.
+for (const [who, a] of [["Owner", owner], ["Broadcaster", broadcaster]]) {
+  if ((await pc.getBalance({ address: a.address })) < parseEther("0.002")) {
+    const h = await fundWallet.sendTransaction({ to: a.address, value: parseEther("0.01") });
+    await pc.waitForTransactionReceipt({ hash: h });
+    state.txs[`fund${who}`] = h;
+    console.log("funded", who, h);
+  }
 }
 
 if (!state.account) {
@@ -172,9 +180,9 @@ if (!state.txs.roles) {
 // Fund the Account with WETH: wrap a little of the agent's Sepolia ETH and send it in.
 const wethAbi = parseAbi(["function deposit() payable", "function transfer(address to, uint256 amount) returns (bool)", "function balanceOf(address) view returns (uint256)"]);
 if ((await pc.readContract({ address: WETH, abi: wethAbi, functionName: "balanceOf", args: [account] })) < 1000n) {
-  const d = await bcWallet.writeContract({ address: WETH, abi: wethAbi, functionName: "deposit", value: 100_000_000_000n });
+  const d = await fundWallet.writeContract({ address: WETH, abi: wethAbi, functionName: "deposit", value: 100_000_000_000n });
   await pc.waitForTransactionReceipt({ hash: d });
-  const t = await bcWallet.writeContract({ address: WETH, abi: wethAbi, functionName: "transfer", args: [account, 100_000_000_000n] });
+  const t = await fundWallet.writeContract({ address: WETH, abi: wethAbi, functionName: "transfer", args: [account, 100_000_000_000n] });
   await pc.waitForTransactionReceipt({ hash: t });
   state.txs.fundAccount = t;
   console.log("funded account with WETH", t);
@@ -187,6 +195,7 @@ Object.assign(state, {
   sdk: "@bloxchain/sdk 2.0.2, @bloxchain/contracts 2.0.0, catalog createx-v1.1.0",
   owner: owner.address,
   broadcaster: broadcaster.address,
+  agent: { address: funder.address, role: "none: drafts requests only" },
   recovery: recovery.address,
   timeLockPeriodSec: 86400,
   token: WETH,

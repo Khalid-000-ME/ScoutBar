@@ -1,68 +1,85 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createPublicClient, createWalletClient, encodeFunctionData, http, keccak256, parseAbi, toHex, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 
 /**
- * Review before settle, on the business's Bloxchain governed Account.
+ * Review before settle, on the business's Bloxchain governed Account (Sepolia).
  *
- * Every deal approval is a governed request on the Account (Sepolia), made by
- * the one-signature path: the business signs a request-and-approve meta
- * transaction, the agent - the Account's broadcaster - submits it, and the
- * Account executes only if the signer holds the owner's permission. The action
- * the Account executes is a 1-wei WETH transfer to the agent: the on-chain
- * receipt of that approval. Only after the request reads COMPLETED does the
- * app send `approve` to the escrow on Hedera.
+ * Three actors, and the agent holds no key on the Account:
  *
- * The agent cannot produce this on its own: it is the broadcaster, and the
- * broadcaster role holds EXECUTE, not SIGN. A request it signed itself is
- * refused by the Account.
+ *   - the agent drafts the request: which action, on which allowlisted target;
+ *   - the business (the Account's owner) signs it;
+ *   - a dedicated relay (the Account's broadcaster) submits it and pays gas.
+ *
+ * The signed request is also written out as a portable `.bloxmeta.json`, the
+ * format bloxchain.app imports under Approvals -> Import signed file, so the
+ * same approval can be checked and broadcast by a person instead of the relay.
+ *
+ * The action the Account executes is a 1-wei WETH transfer to the agent's
+ * address: the on-chain receipt of the approval. Only after it reads
+ * COMPLETED does the app send `approve` to the escrow on Hedera.
  */
 
 interface BloxConfig {
   account: `0x${string}`;
   token: `0x${string}`;
-  broadcaster: `0x${string}`;
 }
 
 export function bloxConfig(): BloxConfig | null {
   try {
-    return JSON.parse(readFileSync(path.join(process.cwd(), "..", "deployments", "sepolia.bloxchain.json"), "utf8")) as BloxConfig;
+    const c = JSON.parse(readFileSync(path.join(process.cwd(), "..", "deployments", "sepolia.bloxchain.json"), "utf8"));
+    return c.account ? (c as BloxConfig) : null;
   } catch {
     return null;
   }
 }
 
 const RPC = "https://ethereum-sepolia-rpc.publicnode.com";
+const OUT = path.join(process.cwd(), "data", "bloxmeta");
 
-/** Sign as `signerPk`, broadcast as the agent. Returns the Sepolia transaction hash once the inner request is COMPLETED. */
-export async function governedApproval(signerPk: Hex = process.env.BUSINESS_PK as Hex): Promise<{ hash: Hex; account: string }> {
+/** Every bigint as a decimal string, as the portable format requires. */
+const plain = (v: unknown): unknown =>
+  typeof v === "bigint" ? v.toString() : Array.isArray(v) ? v.map(plain) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)])) : v;
+
+export interface GovernedApproval {
+  hash: Hex;
+  account: string;
+  file: string;
+}
+
+export async function governedApproval(deal: { dealKey: string; label: string }): Promise<GovernedApproval> {
   const cfg = bloxConfig();
-  if (!cfg || !process.env.AGENT_PK) throw new Error("Bloxchain is not set up: run scripts/bloxchain-setup.mjs");
+  const ownerPk = process.env.BUSINESS_PK as Hex | undefined;
+  const relayPk = process.env.BLOX_BROADCASTER_PK as Hex | undefined;
+  if (!cfg || !ownerPk || !relayPk || !process.env.AGENT_PK) throw new Error("Bloxchain is not set up: run scripts/bloxchain-setup.mjs");
   const sdk = await import("@bloxchain/sdk");
-  const signer = privateKeyToAccount(signerPk);
-  const broadcaster = privateKeyToAccount(process.env.AGENT_PK as Hex);
-  const pc = createPublicClient({ chain: sepolia, transport: http(RPC) });
-  const signerWallet = createWalletClient({ chain: sepolia, transport: http(RPC), account: signer });
-  const bcWallet = createWalletClient({ chain: sepolia, transport: http(RPC), account: broadcaster });
 
+  const owner = privateKeyToAccount(ownerPk);
+  const relay = privateKeyToAccount(relayPk);
+  const agentAddress = privateKeyToAccount(process.env.AGENT_PK as Hex).address;
+  const pc = createPublicClient({ chain: sepolia, transport: http(RPC) });
+  const ownerWallet = createWalletClient({ chain: sepolia, transport: http(RPC), account: owner });
+  const relayWallet = createWalletClient({ chain: sepolia, transport: http(RPC), account: relay });
+
+  // 1. The agent's draft: the one allowlisted action, built against the owner as requester.
   const calldata = encodeFunctionData({
     abi: parseAbi(["function transfer(address to, uint256 amount) returns (bool)"]),
     functionName: "transfer",
-    args: [broadcaster.address, 1n],
+    args: [agentAddress, 1n],
   });
-  const reader = new sdk.GuardController(pc, signerWallet, cfg.account, sepolia);
+  const reader = new sdk.GuardController(pc, ownerWallet, cfg.account, sepolia);
   const params = await reader.createMetaTxParams(
     cfg.account,
     sdk.GUARD_CONTROLLER_FUNCTION_SELECTORS.REQUEST_AND_APPROVE_EXECUTION_SELECTOR,
     sdk.TxAction.SIGN_META_REQUEST_AND_APPROVE,
     3600n,
     0n,
-    signer.address,
+    owner.address,
   );
   const unsigned = await reader.generateUnsignedMetaTransactionForNew(
-    signer.address,
+    owner.address,
     cfg.token,
     0n,
     1_000_000n,
@@ -71,11 +88,50 @@ export async function governedApproval(signerPk: Hex = process.env.BUSINESS_PK a
     `0x${calldata.slice(10)}` as Hex,
     params,
   );
-  const signed = await new sdk.MetaTransactionSigner(pc, signerWallet, cfg.account, sepolia).signMetaTransactionWithWallet(unsigned);
-  const res = await new sdk.GuardController(pc, bcWallet, cfg.account, sepolia).requestAndApproveExecution(signed, {
-    from: broadcaster.address,
+
+  // 2. The business signs.
+  const signed = await new sdk.MetaTransactionSigner(pc, ownerWallet, cfg.account, sepolia).signMetaTransactionWithWallet(unsigned);
+
+  // 3. The portable file, so a person could import and broadcast it in bloxchain.app instead.
+  const p = plain(signed) as { params?: { deadline?: string }; txRecord?: { txId?: string } };
+  const file = {
+    format: "bloxchain/portable-signed-meta-tx",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    presentation: {
+      title: `Approve deal ${deal.dealKey.slice(0, 10)}`,
+      summary: `${deal.label}. Drafted by the Scout Bar agent, signed by the business. Approval receipt: 1 wei WETH to the agent.`,
+      operationName: "ERC20_TRANSFER",
+      workflowPath: "Request and approve (one signature)",
+      signerRole: "Owner",
+    },
+    context: {
+      chainId: sepolia.id,
+      verifyingContract: cfg.account,
+      signer: owner.address,
+      txId: p.txRecord?.txId ?? "0",
+      deadline: p.params?.deadline ?? null,
+    },
+    payload: p,
+  };
+  mkdirSync(OUT, { recursive: true });
+  const name = `${deal.dealKey.slice(2, 18)}.bloxmeta.json`;
+  writeFileSync(path.join(OUT, name), JSON.stringify(file, null, 2));
+
+  // 4. The relay broadcasts; the Account checks the signer's permission and runs it.
+  const res = await new sdk.GuardController(pc, relayWallet, cfg.account, sepolia).requestAndApproveExecution(signed, {
+    from: relay.address,
     gas: 4_000_000n,
   });
   await sdk.waitForTransactionAndAssertInner(pc, res.hash);
-  return { hash: res.hash, account: cfg.account };
+  return { hash: res.hash, account: cfg.account, file: name };
+}
+
+export function readBloxmeta(name: string): string | null {
+  if (!/^[0-9a-f]{16}\.bloxmeta\.json$/.test(name)) return null;
+  try {
+    return readFileSync(path.join(OUT, name), "utf8");
+  } catch {
+    return null;
+  }
 }

@@ -1,29 +1,67 @@
 {
-  "txs": {
-    "fundOwner": "0x9a9934ca92da9cccb3b5d3693f6764b96c2ce32e9a682e3ca395739f7dd607de",
-    "mint": "0x50e169581638dd62e821fd70c687484b62099d42ee2892ccdf7d79e40b7a63f8",
-    "whitelist": "0xea16b1b7b9b92d1338a5e881e16b5e887b06e695841512e33a4c09d700d5ac8c",
-    "roles": "0xd65efbdf45ad1f1986471f3dec4fdebfaafc88543bc441c4be8deb9091339747",
-    "fundAccount": "0x065677734733b73e931e04a4abc4c08765ef97b2007aac7d391a12122c43bdf7"
+  "previous": {
+    "account": "0x078457635500f58C7978a4CBF24C6df2b2d4f269",
+    "txs": {
+      "fundOwner": "0x9a9934ca92da9cccb3b5d3693f6764b96c2ce32e9a682e3ca395739f7dd607de",
+      "mint": "0x50e169581638dd62e821fd70c687484b62099d42ee2892ccdf7d79e40b7a63f8",
+      "whitelist": "0xea16b1b7b9b92d1338a5e881e16b5e887b06e695841512e33a4c09d700d5ac8c",
+      "roles": "0xd65efbdf45ad1f1986471f3dec4fdebfaafc88543bc441c4be8deb9091339747",
+      "fundAccount": "0x065677734733b73e931e04a4abc4c08765ef97b2007aac7d391a12122c43bdf7"
+    },
+    "proof": {
+      "businessSignedApproval": {
+        "tx": "0x0d14e89098913d7ac1d19761cdb351454d1394576274c1472ebdc0464e1dd8c7",
+        "inner": "COMPLETED"
+      },
+      "agentSignedApproval": {
+        "refusedWith": "SignerNotAuthorized",
+        "note": "The agent is the broadcaster; it holds EXECUTE, not SIGN, so a request it signs is refused before submission."
+      }
+    },
+    "broadcaster": "0x1111d87736c9C90Bb9eAE83297BE83ae990699cE"
   },
-  "account": "0x078457635500f58C7978a4CBF24C6df2b2d4f269",
+  "txs": {
+    "fundBroadcaster": "0xe0ec6adf8b9c1ee32b46a939558ad7c07dfeb2bdeca0a73b162abf8b8fd5c2df",
+    "mint": "0x779f37742ab486f256d9659e366e2e2be3cc39caaf66df443aef9466b2841028",
+    "whitelist": "0x0b93054c1535f02e3f8e65db6389710d8deb92bdd1894cf91dd6a5ab807c2b9f",
+    "roles": "0x35f239ce8d5ca082102eeaaf3a77f0e9e911bf6de570aec3dfeae367de1b8b9d",
+    "fundAccount": "0x78e7560cdb1c067797c81589bbea3906f3b2542e13f32e58f450cb744232b36d"
+  },
+  "account": "0xa6352F8a341A750CaCCB39345B0CF3d13c471dd3",
   "chainId": 11155111,
   "network": "Sepolia",
   "explorer": "https://sepolia.etherscan.io",
   "sdk": "@bloxchain/sdk 2.0.2, @bloxchain/contracts 2.0.0, catalog createx-v1.1.0",
   "owner": "0x4c14A01EA4472650e8FCabaF2D5AFFd90ddb2ae7",
-  "broadcaster": "0x1111d87736c9C90Bb9eAE83297BE83ae990699cE",
+  "broadcaster": "0x3D83f9168cAF60a592b97EDe09be05F3A1C371d0",
+  "agent": {
+    "address": "0x1111d87736c9C90Bb9eAE83297BE83ae990699cE",
+    "role": "none: drafts requests only"
+  },
   "recovery": "0x5d9F40Cce24e0Fd7B66E02f624909Df5FE67960a",
   "timeLockPeriodSec": 86400,
   "token": "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
-  "proof": {
-    "businessSignedApproval": {
-      "tx": "0x0d14e89098913d7ac1d19761cdb351454d1394576274c1472ebdc0464e1dd8c7",
-      "inner": "COMPLETED"
+  "demo": {
+    "allowed": {
+      "what": "business-signed, allowlisted WETH transfer",
+      "tx": "0xc197f7ca70fef125310cebd80db4ab57c92c16b587485f02e42bec70c5cfd180",
+      "status": "success",
+      "inner": [
+        "COMPLETED"
+      ]
     },
-    "agentSignedApproval": {
-      "refusedWith": "SignerNotAuthorized",
-      "note": "The agent is the broadcaster; it holds EXECUTE, not SIGN, so a request it signs is refused before submission."
-    }
+    "rejectedAgentSigner": {
+      "what": "the agent signs the request itself (it holds no role)",
+      "tx": "0xe8fd419d1eeaa6d0f2282d7504f1e4343bee771996bc2ff4609846abd0e1f6e8",
+      "status": "reverted",
+      "reason": "SignerNotAuthorized(0x1111d87736c9C90Bb9eAE83297BE83ae990699cE)"
+    },
+    "rejectedTarget": {
+      "what": "business-signed transfer of a token that is not allowlisted (Circle USDC, Sepolia)",
+      "tx": "0x999206d924b4707136863210fc2bf47a8dff138f22afca8a97e98ceaf08e6d58",
+      "status": "reverted",
+      "reason": "TargetNotWhitelisted(0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238, 0xa9059cbb)"
+    },
+    "ranAt": "2026-12-06T01:26:37.740Z"
   }
 }

@@ -124,6 +124,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const pc = publicClient();
 
   let governedTx: string | undefined;
+  let bloxmeta: string | undefined;
   try {
     let hash: Hex;
 
@@ -143,7 +144,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       });
     } else if (action === "approve") {
       // Review before settle: the governed request must complete on the business's Account first.
-      if (body.governed) governedTx = (await governedApproval()).hash;
+      if (body.governed) {
+        const g = await governedApproval({ dealKey: key, label: body.label ?? "Agent deal" });
+        governedTx = g.hash;
+        bloxmeta = g.file;
+      }
       const w = businessClient();
       hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "approve", args: [key], account: w.account!, chain: hederaTestnet });
     } else if (action === "escrow") {
@@ -191,7 +196,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       }
     }
     record(run, meta, { action, at, hash, status: receipt.status, state: state.state, expectFail: body.expectFail }, state);
-    return NextResponse.json({ hash, status: receipt.status, state, ...(governedTx ? { governedTx } : {}) });
+    return NextResponse.json({ hash, status: receipt.status, state, ...(governedTx ? { governedTx, bloxmeta } : {}) });
   } catch (e) {
     // The revert reason is the interesting part, and it is what a viewer
     // should see when they press a button the contract refuses.

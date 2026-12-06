@@ -26,7 +26,8 @@
     "sim:deal": "node scripts/sim.mjs deal",
     "sim:guards": "node scripts/sim.mjs guards",
     "sim:campaign": "node scripts/sim.mjs campaign",
-    "sim:all": "node scripts/sim.mjs all"
+    "sim:all": "node scripts/sim.mjs all",
+    "blox:demo": "node scripts/bloxchain-demo.mjs"
   },
   "devDependencies": {
     "tsx": "^4.23.15"
