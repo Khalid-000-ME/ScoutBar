@@ -6,6 +6,8 @@ const nextConfig = {
   // The Hedera SDK uses Node APIs and gRPC; it runs on the server unbundled.
   serverExternalPackages: ["@hashgraph/sdk", "@bloxchain/sdk", "@bloxchain/contracts"],
   reactStrictMode: true,
+  // No Next.js badge in the corner while presenting from the dev server.
+  devIndicators: false,
 
   // The shared package is ESM TypeScript source and imports its own modules
   // with explicit `.js` specifiers, which is what Node requires. Webpack has to
