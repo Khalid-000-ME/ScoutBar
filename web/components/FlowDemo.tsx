@@ -32,9 +32,9 @@ export function FlowDemo() {
         {/* 1. brief */}
         <div className={`flow__st${on(0)}`}>
           <div className="fd-brief">
-            <span className="fd-k">1 signup</span>
-            <span className="fd-big">$8</span>
-            <span className="fd-k">you keep 60%</span>
+            <span className="fd-k">1 signup is worth</span>
+            <span className="fd-big">$</span>
+            <span className="fd-k">you keep a share</span>
           </div>
           <span className="flow__lbl">Brief</span>
         </div>
@@ -43,11 +43,11 @@ export function FlowDemo() {
         <div className={`flow__st${on(1)}`}>
           <div className="fd-people">
             {[
-              ["214K", false],
-              ["4.1K", true],
-              ["9.8K", true],
-            ].map(([n, fit]) => (
-              <div key={n as string} className={`fd-p${fit ? " is-fit" : " is-out"}`}>
+              ["broad", false],
+              ["niche", true],
+              ["niche", true],
+            ].map(([n, fit], i) => (
+              <div key={i} className={`fd-p${fit ? " is-fit" : " is-out"}`}>
                 <span className="fd-av" />
                 <span className="fd-n">{n}</span>
                 <span className="fd-mark">{fit ? "✓" : "✕"}</span>
@@ -62,8 +62,8 @@ export function FlowDemo() {
           <div className="fd-gauge">
             <div className="fd-bar"><span style={{ height: s >= 2 ? "78%" : "0%" }} /></div>
             <div className="fd-ceil" />
-            <span className="fd-k">limit $57.60</span>
-            <span className="fd-q">quote $52</span>
+            <span className="fd-k">ceiling</span>
+            <span className="fd-q">quote under it</span>
           </div>
           <span className="flow__lbl">Negotiate under a limit</span>
         </div>
@@ -72,7 +72,7 @@ export function FlowDemo() {
         <div className={`flow__st${on(3)}`}>
           <div className="fd-vault">
             <div className={`fd-lock${s >= 3 && s < 4 ? " is-shut" : ""}`} />
-            <span className="fd-k">{s >= 3 ? "52 USDC held" : "awaiting approval"}</span>
+            <span className="fd-k">{s >= 3 ? "price + 15% held" : "awaiting approval"}</span>
             <span className={`fd-btn${s >= 3 ? " is-pressed" : ""}`}>{s >= 3 ? "Approved" : "Approve"}</span>
           </div>
           <span className="flow__lbl">You approve, USDC escrowed</span>
@@ -82,8 +82,8 @@ export function FlowDemo() {
         <div className={`flow__st${on(4)}`}>
           <div className="fd-split">
             <div className="fd-post">post verified ✓</div>
-            <div className="fd-pay"><span>Creator</span><b>$52.00</b></div>
-            <div className="fd-pay fd-pay--fee"><span>Scout Bar 15%</span><b>$7.80</b></div>
+            <div className="fd-pay"><span>Creator</span><b>price</b></div>
+            <div className="fd-pay fd-pay--fee"><span>Scout Bar</span><b>15%</b></div>
           </div>
           <span className="flow__lbl">Released on the post</span>
         </div>

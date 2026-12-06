@@ -61,30 +61,30 @@ export default function Home() {
       <section className="land__sec">
         <p className="land__eye">The problem</p>
         <h2>Promotion is bought by followers.</h2>
-        <p className="land__lede">Customers come from fit, and nobody prices for it. A typical big-account post:</p>
+        <p className="land__lede">Customers come from fit, and nobody prices for it.</p>
         <div className="land__nums">
-          <div><b>$4,000</b><span>one big-account post</span></div>
-          <div><b>3</b><span>signups it brought</span></div>
-          <div className="is-bad"><b>$1,333</b><span>per customer</span></div>
+          <div><b>Followers</b><span>what a post is priced on</span></div>
+          <div><b>Up front</b><span>when it is paid</span></div>
+          <div className="is-bad"><b>Unknown</b><span>what one customer cost</span></div>
         </div>
       </section>
 
       <section className="land__sec">
         <p className="land__eye">The difference</p>
         <h2>Priced by what it brings you.</h2>
-        <p className="land__lede">Same campaign, two creators. The ceiling is projected signups times what one is worth to you.</p>
+        <p className="land__lede">The ceiling is projected signups, times what one is worth to you, times the share you are willing to spend.</p>
         <div className="land__vs">
           <div className="land__card">
-            <span className="land__k">214,000 followers</span>
-            <span className="land__row">0.4% reach · 3 projected signups</span>
-            <b className="is-bad">$14</b>
-            <span className="land__k">worth paying</span>
+            <span className="land__k">A big general account</span>
+            <span className="land__row">low reach · weak fit · few projected signups</span>
+            <b className="is-bad">Low ceiling</b>
+            <span className="land__k">whatever its rate card says</span>
           </div>
           <div className="land__card is-hot">
-            <span className="land__k">4,100 followers</span>
-            <span className="land__row">12% reach · 18 projected signups</span>
-            <b className="is-good">$57.60</b>
-            <span className="land__k">worth paying</span>
+            <span className="land__k">A small niche account</span>
+            <span className="land__row">high reach · strong fit · more projected signups</span>
+            <b className="is-good">Higher ceiling</b>
+            <span className="land__k">because it brings customers</span>
           </div>
         </div>
       </section>
