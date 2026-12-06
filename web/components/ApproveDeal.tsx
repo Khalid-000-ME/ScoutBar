@@ -17,7 +17,7 @@ import { Beacon } from "@/components/Beacon";
 
 const STEPS = ["approve", "escrow", "deliver", "settle"] as const;
 
-export function ApproveDeal({ priceUsd }: { priceUsd: number }) {
+export function ApproveDeal({ priceUsd, ceilingUsd }: { priceUsd: number; ceilingUsd: number }) {
   const [run] = useState(() => String(Math.floor(Math.random() * 1e6)));
   const [at, setAt] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -34,7 +34,8 @@ export function ApproveDeal({ priceUsd }: { priceUsd: number }) {
         const res = await fetch(`/api/live/${step}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ run, price: priceUsd }),
+          // The quote's own ceiling: without it the route's default would refuse most prices.
+          body: JSON.stringify({ run, price: priceUsd, ceiling: ceilingUsd }),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -50,7 +51,7 @@ export function ApproveDeal({ priceUsd }: { priceUsd: number }) {
     } finally {
       setAt(null);
     }
-  }, [priceUsd, run]);
+  }, [priceUsd, ceilingUsd, run]);
 
   if (done) {
     return (

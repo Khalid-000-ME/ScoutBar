@@ -85,7 +85,7 @@ export default async function Quote({ params }: { params: Promise<{ id: string; 
         </div>
       </div>
 
-      <ApproveDeal priceUsd={Number(price) / 1e6} />
+      <ApproveDeal priceUsd={Number(price) / 1e6} ceilingUsd={Number(x.ceilingMinor) / 1e6} />
 
       <p className="act__note" style={{ marginTop: "var(--s-6)" }}>
         <a className="link-underline" href={`/creators/${hash}`}>
