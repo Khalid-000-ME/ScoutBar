@@ -28,7 +28,7 @@ export const BRAND = {
   /** Published, both sides see it, no markup on the creator's fee. */
   commissionBps: 1500,
 
-  repo: "https://github.com/Khalid-000-ME/pail",
+  repo: "https://github.com/Khalid-000-ME/ScoutBar",
   docsPath: "/docs",
 } as const;
 
