@@ -73,6 +73,44 @@ function Problem() {
   );
 }
 
+/* The app, end to end: the path one campaign takes, in the order it happens. */
+function Flow() {
+  const steps = [
+    { n: "1", t: "Brief", s: "you, in chat", d: "product + what a signup is worth" },
+    { n: "2", t: "Agents", s: "lead + team", d: "find creators, price, negotiate" },
+    { n: "3", t: "Slate", s: "under ceiling", d: "deals inside your budget" },
+    { n: "4", t: "Approve", s: "Bloxchain", d: "you sign; agent holds no key" },
+    { n: "5", t: "Escrow", s: "Hedera · USDC", d: "price + 15% locked" },
+    { n: "6", t: "Deliver", s: "delivery agent", d: "post checked, hash on chain" },
+    { n: "7", t: "Paid", s: "creator account", d: "fee taken, same tx" },
+  ];
+  const w = 128;
+  const gap = (1000 - steps.length * w) / (steps.length - 1);
+  const x = (i: number) => i * (w + gap);
+  return (
+    <Svg h={330}>
+      {steps.map((st, i) => {
+        const dark = i === 1 || i === 4;
+        return (
+          <g key={st.t}>
+            {i > 0 && <path d={`M${x(i) - gap + 4} 92 H${x(i) - 6}`} stroke={C.ink} strokeWidth={1.5} markerEnd="url(#arr)" />}
+            <circle cx={x(i) + w / 2} cy={22} r={14} fill={dark ? C.ink : C.fill} stroke={C.ink} strokeWidth={1.2} />
+            <text x={x(i) + w / 2} y={27} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={dark ? "#fff" : C.ink}>{st.n}</text>
+            <rect x={x(i)} y={52} width={w} height={80} rx={12} fill={dark ? C.ink : "#fff"} stroke={dark ? C.ink : C.line} strokeWidth={1.5} />
+            <text x={x(i) + w / 2} y={88} textAnchor="middle" fontFamily={F.body} fontSize={20} fill={dark ? "#fff" : C.ink}>{st.t}</text>
+            <text x={x(i) + w / 2} y={112} textAnchor="middle" fontFamily={F.mono} fontSize={11.5} fill={dark ? "#c9ccd1" : C.sub}>{st.s}</text>
+            <foreignObject x={x(i) - 4} y={146} width={w + 8} height={60}>
+              <div style={{ fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.35, color: C.sub, textAlign: "center" }}>{st.d}</div>
+            </foreignObject>
+          </g>
+        );
+      })}
+      <text x={500} y={268} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={C.sub}>every step is a real transaction or a public record: Hedera, Bloxchain, HCS, ENS</text>
+      <text x={500} y={300} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={C.red}>no step pays above the ceiling · no money moves without your signature</text>
+    </Svg>
+  );
+}
+
 /* 2 - The ceiling: three inputs, one hard limit out. */
 function Ceiling() {
   const items = [
@@ -202,4 +240,4 @@ function Model() {
   );
 }
 
-export const DIAGRAMS = { Problem, Ceiling, Agents, Escrow, Guards, Model };
+export const DIAGRAMS = { Problem, Flow, Ceiling, Agents, Escrow, Guards, Model };

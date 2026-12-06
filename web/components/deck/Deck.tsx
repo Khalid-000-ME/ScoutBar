@@ -28,6 +28,11 @@ const SLIDES: Slide[] = [
     note: "A sponsored post is priced on audience size and paid up front. Nobody prices what it actually brings back.",
   },
   {
+    title: "How Scout Bar works",
+    Diagram: DIAGRAMS.Flow,
+    note: "You write one brief. Agents do the finding and haggling; you sign; the chain holds the money until the post exists.",
+  },
+  {
     title: "Start from what a customer is worth",
     Diagram: DIAGRAMS.Ceiling,
     note: "The business states one number. Every creator then gets a ceiling the agent can never be talked above.",
