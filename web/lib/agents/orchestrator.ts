@@ -55,7 +55,7 @@ interface Run {
   deals?: Deal[];
   done?: boolean;
   /** Where the creators came from: live Bluesky discovery, or the sample pool as a fallback. */
-  source?: "bluesky" | "sample";
+  source?: "bluesky" | "sample" | "mixed";
   /** The campaign id; names the run's records on the consensus topic. */
   briefId: string;
 }
@@ -88,8 +88,8 @@ async function scout(run: Run, take: number): Promise<string> {
     run.source = "sample";
     run.emit({ agent: "scout", kind: "say", text: `Bluesky gave too few matches; reading ${pool.length} creators from the sample pool instead.` });
   }
-  const scored = await Promise.all(
-    pool.map(async (c): Promise<Scored | null> => {
+  const scoreAll = (list: Candidate[]) => Promise.all(
+    list.map(async (c): Promise<Scored | null> => {
       try {
         const r = await nvidiaJson<{ fit: number; conv_low: number; conv_mid: number; conv_high: number; reason: string }>(
           "You score how well a creator's audience fits a product. fit is 0-100. conv_low/conv_mid/conv_high are the share (0-0.2) of the creator's relevant audience who would become the customer, with low <= mid <= high. reason is one short sentence. Never mention prices.",
@@ -106,6 +106,18 @@ async function scout(run: Run, take: number): Promise<string> {
       }
     }),
   );
+  let scored = await scoreAll(pool);
+  const good = (xs: (Scored | null)[]) => xs.filter((s): s is Scored => s !== null && s.fit >= 50);
+
+  // Too few real accounts fit: widen to the sample pool, and say so.
+  if (run.source === "bluesky" && good(scored).length < 2) {
+    const sample = samplePool();
+    run.source = "mixed";
+    run.emit({ agent: "scout", kind: "say", text: `Only ${good(scored).length} Bluesky account${good(scored).length === 1 ? "" : "s"} fit well enough; adding ${sample.length} creators from the sample pool.` });
+    scored = [...scored, ...(await scoreAll(sample))];
+    pool = [...pool, ...sample];
+  }
+
   run.scored = scored
     .filter((s): s is Scored => s !== null && s.fit >= 50)
     .sort((a, b) => b.fit - a.fit)
@@ -128,7 +140,7 @@ function price(run: Run): string {
     });
     const p: Priced = { ...s, ceilingMinor: c.ceilingMinor, openMinor: openAt(s.rateCardMinor, c.ceilingMinor), signups: c.conversions.mid };
     // Real accounts only: the projection is timestamped on Hedera before any deal exists.
-    if (run.source === "bluesky") {
+    if (s.surface === "bluesky") {
       publishAssessment({
         briefId: run.briefId,
         handle: s.handle,
@@ -262,7 +274,9 @@ function close(run: Run, note: string): string {
       ? `Slate ready: ${agreed.length} deals, ${usd(total)} in total plus the 15% fee. Nothing is committed; approving and escrowing each deal is the business's step.`
       : ranked.length > 0
         ? `${ranked.length} ${ranked.length === 1 ? "deal was" : "deals were"} agreed under the ceiling, but none fits the ${run.brief.budgetUsd ? `$${run.brief.budgetUsd} ` : ""}budget with the 15% fee. Raise the budget to take ${ranked.length === 1 ? "it" : "them"}.`
-        : "No deal came in under its ceiling. Nothing to approve.",
+        : (run.deals ?? []).length === 0
+          ? "No creator fit this brief well enough to approach. Try a broader product description or a higher value per customer."
+          : "No deal came in under its ceiling. Nothing to approve.",
     data: {
       deals: (run.deals ?? []).map((d) => ({
         ...d,

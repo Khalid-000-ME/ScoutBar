@@ -98,9 +98,14 @@ export function AgentRun({ log, running, chatId, product }: { log: AgentEvent[];
       {done && chatId && <Slate done={done} chatId={chatId} product={product ?? ""} />}
       {error && <p className="run-card__err">{error.text}</p>}
       <p className="run-card__note">
-        {(done?.data as { source?: string } | undefined)?.source === "bluesky"
-          ? "Creators found on Bluesky. Their replies come from a simulated creator agent."
-          : "Creator replies come from a simulated creator agent."}{" "}
+        {(() => {
+          const src = (done?.data as { source?: string } | undefined)?.source;
+          return src === "bluesky"
+            ? "Creators found on Bluesky. Their replies come from a simulated creator agent."
+            : src === "mixed"
+              ? "Creators from Bluesky and the sample pool. Their replies come from a simulated creator agent."
+              : "Creators from the sample pool. Their replies come from a simulated creator agent.";
+        })()}{" "}
         Prices and ceilings are set by rules, never by a model.
       </p>
     </div>
@@ -109,7 +114,7 @@ export function AgentRun({ log, running, chatId, product }: { log: AgentEvent[];
 
 interface DoneData {
   deals?: (SlateRow & { outcome: string | null; inSlate?: boolean })[];
-  source?: "bluesky" | "sample";
+  source?: "bluesky" | "sample" | "mixed";
 }
 
 /** The deals that made the slate, each one a button away from the escrow. */
@@ -136,7 +141,7 @@ function Slate({ done, chatId, product }: { done: AgentEvent; chatId: string; pr
           <SlateDeal key={r.handle} row={r} brief={chatId} balanceMinor={bal} onSpent={load} product={product} />
         ))}
       </ul>
-      {data.source === "sample" && <p className="slate__note">Creators from the sample pool. Payouts go to the demo creator address.</p>}
+      {data.source !== "bluesky" && <p className="slate__note">Includes creators from the sample pool. Payouts go to the demo creator address.</p>}
       {data.source === "bluesky" && <p className="slate__note">Real Bluesky accounts; their replies above were simulated. Payouts go to the demo creator address until a creator registers a payout wallet.</p>}
     </div>
   );
