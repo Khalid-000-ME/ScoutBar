@@ -260,7 +260,9 @@ function close(run: Run, note: string): string {
     kind: "done",
     text: agreed.length
       ? `Slate ready: ${agreed.length} deals, ${usd(total)} in total plus the 15% fee. Nothing is committed; approving and escrowing each deal is the business's step.`
-      : "No deal came in under its ceiling. Nothing to approve.",
+      : ranked.length > 0
+        ? `${ranked.length} ${ranked.length === 1 ? "deal was" : "deals were"} agreed under the ceiling, but none fits the ${run.brief.budgetUsd ? `$${run.brief.budgetUsd} ` : ""}budget with the 15% fee. Raise the budget to take ${ranked.length === 1 ? "it" : "them"}.`
+        : "No deal came in under its ceiling. Nothing to approve.",
     data: {
       deals: (run.deals ?? []).map((d) => ({
         ...d,

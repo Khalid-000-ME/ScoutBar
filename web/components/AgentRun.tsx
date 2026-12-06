@@ -97,7 +97,12 @@ export function AgentRun({ log, running, chatId, product }: { log: AgentEvent[];
       {done && <p className="run-card__done">{done.text}</p>}
       {done && chatId && <Slate done={done} chatId={chatId} product={product ?? ""} />}
       {error && <p className="run-card__err">{error.text}</p>}
-      <p className="run-card__note">Sample creator pool. Creator replies come from a simulated creator agent. Prices and ceilings are set by rules, never by a model.</p>
+      <p className="run-card__note">
+        {(done?.data as { source?: string } | undefined)?.source === "bluesky"
+          ? "Creators found on Bluesky. Their replies come from a simulated creator agent."
+          : "Creator replies come from a simulated creator agent."}{" "}
+        Prices and ceilings are set by rules, never by a model.
+      </p>
     </div>
   );
 }
