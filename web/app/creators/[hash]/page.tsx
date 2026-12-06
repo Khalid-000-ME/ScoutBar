@@ -121,7 +121,7 @@ export default async function CreatorPage({ params }: { params: Promise<{ hash: 
             <div className="card__h">
               <span>How the ceiling was got</span>
               <span>
-                {SURFACE[c.surface] ?? c.surface} · {hash}.roster.scout.eth
+                {SURFACE[c.surface] ?? c.surface} · {hash}.roster.scoutbar.eth
               </span>
             </div>
             <div className="pairs">

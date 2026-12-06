@@ -302,7 +302,7 @@ describe("the roster", () => {
   it("resolves to the creator's ENS name and publishes a band", async () => {
     const reply = await handle(store(), "GET", `/roster/${HASH}`, null);
     const body = reply.body as any;
-    assert.equal(body.name, `${"11".repeat(7)}.roster.scout.eth`);
+    assert.equal(body.name, `${"11".repeat(7)}.roster.scoutbar.eth`);
     assert.equal(body.priceBand, "50-80");
     assert.equal(body.settledMinor, undefined);
   });

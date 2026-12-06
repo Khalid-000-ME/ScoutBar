@@ -1,0 +1,20 @@
+{
+  "txs": {
+    "commit": "0x96d4be119c399eaad107574fba788779cc0740f56ff27e0e9ffad66fd1f04700",
+    "register": "0xcffc7b255e69313eed4e77aceaacbbd28d72d4cd24f2a16c775354b4c3c6ec31",
+    "resolverDeploy": "0xb61aac1f49a202e43faaa3d1761e11719bf20d3b0fde05bd1dbd3c06f0f218fa",
+    "setResolver": "0xaab609e5354061d598753ee37a5bacb7342aa3a77870e328e89b4ef3fab72ea1"
+  },
+  "chainId": 11155111,
+  "network": "Sepolia (ENSv2)",
+  "explorer": "https://sepolia.etherscan.io",
+  "name": "scoutbar.eth",
+  "owner": "0x1111d87736c9C90Bb9eAE83297BE83ae990699cE",
+  "resolver": "0xDD1Da43372eC25bC1F1df6223a77caf2F76cFf0b",
+  "contracts": {
+    "registrar": "0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3",
+    "ethRegistry": "0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4",
+    "factory": "0xda70306c98e97ece36f997a21368e53298572991",
+    "resolverImpl": "0x115eb53f0c60696633855f90b138178fb40b2b2c"
+  }
+}

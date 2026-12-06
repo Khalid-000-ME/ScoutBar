@@ -257,7 +257,7 @@ describe("cost per conversion and commission", () => {
 describe("ENS names and records", () => {
   it("labels a roster name with the hash and never the handle", () => {
     const name = rosterSubname(HASH);
-    assert.equal(name, `${"ab".repeat(7)}.roster.scout.eth`);
+    assert.equal(name, `${"ab".repeat(7)}.roster.scoutbar.eth`);
     assert.ok(!name.includes("@"));
   });
 
@@ -266,7 +266,7 @@ describe("ENS names and records", () => {
   });
 
   it("refuses a brief id that is not a usable ENS label", () => {
-    assert.equal(campaignSubname("tinybase-dec"), "tinybase-dec.campaigns.scout.eth");
+    assert.equal(campaignSubname("tinybase-dec"), "tinybase-dec.campaigns.scoutbar.eth");
     assert.throws(() => campaignSubname("Tinybase Dec"), /usable ENS label/);
   });
 

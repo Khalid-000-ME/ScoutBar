@@ -2,7 +2,7 @@
  * The ENS namespace, and the text record keys under it.
  *
  * The subname is the record, not a label on one. A creator's rate card and
- * payout address live at `<handleHash7>.roster.scout.eth`, and resolving that
+ * payout address live at `<handleHash7>.roster.scoutbar.eth`, and resolving that
  * name is how anybody - a second business, another agent - reads what this
  * creator costs and where to pay them, without asking Scout's database and
  * without trusting Scout's answer.
@@ -13,7 +13,19 @@
  * two groups are kept separate so an ENSIP rename touches one object.
  */
 
-export const ROOT = "scout.eth";
+export const ROOT = "scoutbar.eth";
+
+/** Records on the root name: where everything else about Scout Bar can be checked. */
+export const ROOT_KEYS = {
+  /** CAIP-10 address of the escrow contract. */
+  escrow: "scout:escrow",
+  /** hcs:// URIs of the consensus topics. */
+  hcsAssess: "scout:hcs:assess",
+  hcsDeals: "scout:hcs:deals",
+  hcsLedger: "scout:hcs:ledger",
+  /** The roster keys a creator's name carries, and the samples needed before a band is published. */
+  rosterSchema: "scout:roster:schema",
+} as const;
 export const ROSTER_ROOT = `roster.${ROOT}`;
 export const CAMPAIGNS_ROOT = `campaigns.${ROOT}`;
 export const TERMS_NAME = `terms.${ROOT}`;
@@ -55,7 +67,7 @@ export const SCOUT_KEYS = {
   deliveries: "scout:deliveries",
   /** Median hours to first reply. What a business actually wants to know. */
   medianResponseHours: "scout:medianResponseHours",
-  /** Hash of the standard terms, matching terms.scout.eth. */
+  /** Hash of the standard terms, matching terms.scoutbar.eth. */
   terms: "scout:terms",
   /** Creator's own. How to reach them. */
   contact: "scout:contact",

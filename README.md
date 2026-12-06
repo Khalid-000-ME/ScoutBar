@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="72" height="72" alt="Scout Bar">
+<img src="docs/readme/logo.svg" width="88" height="88" alt="Scout Bar">
 
 # Scout Bar
 
@@ -8,8 +8,8 @@
 
 **The agent negotiates. You approve the payment in USDC.**
 
-<img src="web/public/brands/hedera.svg" height="28" alt="Hedera">&nbsp;&nbsp;&nbsp;
-<img src="web/public/brands/ens.svg" height="28" alt="ENS">
+<img src="docs/readme/hedera.svg" height="40" alt="Hedera">&nbsp;&nbsp;&nbsp;
+<img src="docs/readme/ens.svg" height="40" alt="ENS">
 
 </div>
 
@@ -58,11 +58,11 @@ There is no mock token in this repository. The contract takes a real USDC addres
 
 | Technology | What it does in Scout Bar | Where in the code | Proof |
 |---|---|---|---|
-| <img src="web/public/brands/hedera.svg" height="16"> **Hedera** | Escrow contract. Holds USDC from approval until delivery, pays the creator and the 15% fee in one transaction, and refunds both if the deadline passes | [`contracts/src/PromoDeal.sol`](contracts/src/PromoDeal.sol) | [Contract on HashScan](https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e) |
+| <img src="docs/readme/hedera.svg" height="20"> **Hedera** | Escrow contract. Holds USDC from approval until delivery, pays the creator and the 15% fee in one transaction, and refunds both if the deadline passes | [`contracts/src/PromoDeal.sol`](contracts/src/PromoDeal.sol) | [Contract on HashScan](https://hashscan.io/testnet/contract/0xf9f824931bdc7e30d0ff9bad49861b55c8259d0e) |
 | **Hedera Token Service** | USDC is an HTS token. The escrow associates itself through the HTS precompile at `0x167` before it can hold it | [`PromoDeal.sol#L210`](contracts/src/PromoDeal.sol#L210) | [associate tx](https://hashscan.io/testnet/transaction/0xda15f59657da1e2ef7ed6ce5b686181bf442fd5ac6d2bae5f9819fecc73bf915) |
 | **Circle USDC** | The only currency deals settle in | [`deployments/296.json`](deployments/296.json) | [Token `0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) |
-| <img src="web/public/brands/ens.svg" height="16"> **ENS** | Each creator's public rate card. The record schema and namespace are defined: a price band and payout address at `<hash7>.roster.scout.eth`, so any other buyer can read a creator's rate without asking Scout Bar | [`packages/shared/src/ens-records.ts`](packages/shared/src/ens-records.ts) | Record schema and namespace defined |
-| <img src="web/public/brands/bloxchain.png" height="16"> **Bloxchain** | Review before settle: the business's governed Account becomes the approval step, so no deal commits without a human, and an over-ceiling deal is blocked before it reaches the queue | Approval flow, see [What's next](#whats-next) | Next |
+| <img src="docs/readme/ens.svg" height="20"> **ENS** | Each creator's public rate card. The record schema and namespace are defined: a price band and payout address at `<hash7>.roster.scout.eth`, so any other buyer can read a creator's rate without asking Scout Bar | [`packages/shared/src/ens-records.ts`](packages/shared/src/ens-records.ts) | Record schema and namespace defined |
+| <img src="docs/readme/bloxchain.svg" height="20"> **Bloxchain** | Review before settle: the business's governed Account becomes the approval step, so no deal commits without a human, and an over-ceiling deal is blocked before it reaches the queue | Approval flow, see [What's next](#whats-next) | Next |
 | **NVIDIA Nemotron** | Runs every agent that reasons in language: the lead agent's tool calls, fit scoring, negotiation messages and brief intake | [`web/lib/nvidia.ts`](web/lib/nvidia.ts) | Live run in the app's chat |
 
 ---
