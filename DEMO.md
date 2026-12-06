@@ -4,9 +4,9 @@ Spoken lines are in quotes. Actions are in brackets. Say each line, then do the 
 
 ## Before you start (not on stage)
 
-- Start the app with `npm run dev`. Check the business wallet holds at least 2 USDC.
+- Start the app with `npm run dev`. Check the business wallet holds at least 3.5 USDC (open `/api/wallet`; it reports `usdcMinor`, so 3500000 is 3.5 USDC). Top up at faucet.circle.com, choosing Hedera testnet.
 - Open three tabs: `/deck`, `/campaigns/new` and `/runs`. Have a terminal open at the repo root.
-- Do not run any simulation before the demo, because each one spends testnet USDC. `sim:deal` and `sim:guards` together cost about 1.73 USDC.
+- Do not run any simulation before the demo, because each one spends testnet USDC. The full script spends about 3.1 USDC: `sim:deal` 1.15, `sim:guards` 0.58, and one slate escrow (price plus 15%).
 - Press F on `/deck` for full screen. Press H to hide the controls.
 
 All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A deal costs $1.15, which is the price plus the 15% fee.
@@ -31,7 +31,7 @@ All demo amounts are small on purpose: a price of $1.00 under a $1.50 ceiling. A
 
 [When the black Closer line appears] "Here are the deals that came in under their ceilings and inside the budget. Nothing is committed yet."
 
-[On the slate, press Approve & escrow on a deal that fits the wallet] "Approving is a governed request on the business's Bloxchain Account. I sign, the agent only broadcasts, and the agent could never sign it alone: the Account refuses it. Once Bloxchain says completed, the approval and the USDC escrow go to Hedera."
+[On the slate, press Approve & escrow on a deal that fits the wallet] "Approving is a governed request on the business's Bloxchain Account. The business key signs it (in this demo the server holds that key), the agent only broadcasts, and a request the agent signs itself is refused by the Account. Once Bloxchain says completed, the approval and the USDC escrow go to Hedera."
 
 [Point at the links that appear: bloxchain, quote, approve, escrow] "Every one of these is a real transaction you can open."
 

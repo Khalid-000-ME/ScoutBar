@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
  * of exactly what was fetched. That hash is what `markDelivered` records.
  */
 export async function POST(req: Request) {
-  const { url, handle, product } = (await req.json()) as { url: string; handle: string; product: string };
+  const { url, handle, product, escrowedAt } = (await req.json()) as { url: string; handle: string; product: string; escrowedAt?: number };
   try {
-    const c = await checkBlueskyPost(String(url), String(handle), String(product ?? ""));
+    const c = await checkBlueskyPost(String(url), String(handle), String(product ?? ""), typeof escrowedAt === "number" ? escrowedAt : undefined);
     const contentHash = c.ok ? keccak256(toHex(`${url}\n${c.author}\n${c.text}`)) : undefined;
     return NextResponse.json({ ...c, contentHash });
   } catch (e) {

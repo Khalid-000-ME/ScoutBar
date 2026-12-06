@@ -15,6 +15,11 @@ import { handleHash } from "@/lib/hcs";
  * `scout:priceBand` and `scout:deliveries` to `<hash7>.roster.scoutbar.eth`,
  * on Scout Bar's own resolver on Sepolia. Below three, nothing is published:
  * a band over one deal is that creator's floor wearing a hyphen.
+ *
+ * And nothing is published from a deal whose other side was simulated. A band
+ * is only written when ENS_PUBLISH_BANDS=1, which is meant for deals paid to a
+ * payout address the creator registered themselves (`scout:payout`). In the
+ * demo every negotiation is simulated and pays the demo address, so it is off.
  */
 
 const DATA = path.join(process.cwd(), "data", "settled.json");
@@ -39,6 +44,7 @@ export async function recordSettlement(handle: string, priceMinor: string): Prom
   writeFileSync(DATA, JSON.stringify(book, null, 2));
 
   const prices = book[h]!.map((p) => BigInt(p));
+  if (process.env.ENS_PUBLISH_BANDS !== "1") return { published: false, count: prices.length };
   const band = priceBand(prices);
   const cfg = ensConfig();
   if (!band || !cfg || !process.env.AGENT_PK) return { published: false, count: prices.length };

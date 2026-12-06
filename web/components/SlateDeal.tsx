@@ -77,6 +77,8 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
         if (step === "approve" && governed.current) h.bloxchain = governed.current;
         setHashes({ ...h });
       }
+      h.escrowedAt = String(Date.now());
+      setHashes({ ...h });
       setPhase("escrowed");
       persist("escrowed", h);
       onSpent();
@@ -95,7 +97,7 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
       const v = await fetch("/api/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url, handle: row.handle, product }),
+        body: JSON.stringify({ url, handle: row.handle, product, escrowedAt: Number(hashes.escrowedAt) || undefined }),
       }).then((r) => r.json() as Promise<{ ok: boolean; reason: string; contentHash?: string }>);
       setCheck(v.reason);
       if (!v.ok || !v.contentHash) {
@@ -146,7 +148,7 @@ export function SlateDeal({ row, brief, balanceMinor, onSpent, product }: { row:
         )}
         {(phase === "escrowed" || phase === "settled") && (
           <span className="slate__links">
-            {Object.entries(hashes).map(([k, h]) => (
+            {Object.entries(hashes).filter(([k]) => k !== "escrowedAt").map(([k, h]) => (
               <a key={k} href={tx(h, k)} target="_blank" rel="noreferrer" className="link-underline mono">
                 {k}
               </a>

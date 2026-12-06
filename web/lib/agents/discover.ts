@@ -106,7 +106,7 @@ export interface PostCheck {
 }
 
 /** Read a bsky.app post URL back from the network and check who posted it and what it says. */
-export async function checkBlueskyPost(url: string, expectHandle: string, product: string): Promise<PostCheck> {
+export async function checkBlueskyPost(url: string, expectHandle: string, product: string, notBefore?: number): Promise<PostCheck> {
   const m = url.match(/bsky\.app\/profile\/([^/]+)\/post\/([a-z0-9]+)/i);
   if (!m) return { ok: false, reason: "Not a bsky.app post URL." };
   const [, actor, rkey] = m;
@@ -115,12 +115,17 @@ export async function checkBlueskyPost(url: string, expectHandle: string, produc
     const r = await get<{ did: string }>(`com.atproto.identity.resolveHandle?handle=${encodeURIComponent(actor!)}`);
     did = r.did;
   }
-  const t = await get<{ thread: { post?: { author: { handle: string }; record: { text?: string } } } }>(
+  const t = await get<{ thread: { post?: { author: { handle: string }; record: { text?: string; createdAt?: string }; indexedAt?: string } } }>(
     `app.bsky.feed.getPostThread?uri=${encodeURIComponent(`at://${did}/app.bsky.feed.post/${rkey}`)}&depth=0&parentHeight=0`,
   );
   const post = t.thread.post;
   if (!post) return { ok: false, reason: "The post could not be found." };
   const author = `@${post.author.handle}`;
+  // A delivery is a post made for this deal: it has to be newer than the escrow.
+  const posted = Date.parse(post.indexedAt ?? post.record.createdAt ?? "");
+  if (notBefore && (!Number.isFinite(posted) || posted < notBefore)) {
+    return { ok: false, reason: "That post was published before the deal was escrowed. Funds stay in escrow.", author };
+  }
   const text = post.record.text ?? "";
   if (author.toLowerCase() !== expectHandle.toLowerCase()) {
     return { ok: false, reason: `Posted by ${author}, not ${expectHandle}. Funds stay in escrow.`, author, text };
