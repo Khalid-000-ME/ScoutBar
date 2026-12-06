@@ -73,6 +73,14 @@ function Problem() {
   );
 }
 
+/** Which sponsor technology each step uses. Official marks from /public/brands only. */
+const SPONSORS = [
+  { step: 1, logo: "/brands/hedera.svg", name: "Hedera HCS", use: "projections timestamped" },
+  { step: 3, logo: "/brands/bloxchain.png", name: "Bloxchain", use: "governed Account" },
+  { step: 4, logo: "/brands/hedera.svg", name: "Hedera", use: "USDC escrow contract" },
+  { step: 6, logo: "/brands/ens.svg", name: "ENS", use: "scoutbar.eth rate cards" },
+];
+
 /* The app, end to end: the path one campaign takes, in the order it happens. */
 function Flow() {
   const steps = [
@@ -88,7 +96,7 @@ function Flow() {
   const gap = (1000 - steps.length * w) / (steps.length - 1);
   const x = (i: number) => i * (w + gap);
   return (
-    <Svg h={330}>
+    <Svg h={352}>
       {steps.map((st, i) => {
         const dark = i === 1 || i === 4;
         return (
@@ -105,8 +113,16 @@ function Flow() {
           </g>
         );
       })}
-      <text x={500} y={268} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={C.sub}>every step is a real transaction or a public record: Hedera, Bloxchain, HCS, ENS</text>
-      <text x={500} y={300} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={C.red}>no step pays above the ceiling · no money moves without your signature</text>
+      {SPONSORS.map((sp) => (
+        <g key={sp.step}>
+          <path d={`M${x(sp.step) + w / 2} 210 V226`} stroke={C.line} strokeWidth={1.2} />
+          <rect x={x(sp.step) - 8} y={228} width={w + 16} height={78} rx={12} fill={C.fill} />
+          <image href={sp.logo} x={x(sp.step) + w / 2 - 13} y={238} width={26} height={26} />
+          <text x={x(sp.step) + w / 2} y={282} textAnchor="middle" fontFamily={F.body} fontSize={13.5} fill={C.ink}>{sp.name}</text>
+          <text x={x(sp.step) + w / 2} y={298} textAnchor="middle" fontFamily={F.mono} fontSize={10.5} fill={C.sub}>{sp.use}</text>
+        </g>
+      ))}
+      <text x={500} y={340} textAnchor="middle" fontFamily={F.mono} fontSize={13} fill={C.red}>no step pays above the ceiling · no money moves without your signature</text>
     </Svg>
   );
 }
