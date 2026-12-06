@@ -103,7 +103,6 @@ export default function Home() {
           <Mark size={22} /> <span className="wordmark">Scout Bar</span>
         </a>
         <nav>
-          <a href="/deck">Pitch deck</a>
           <a href="/chain">On chain</a>
           <a href="/funds">Funds</a>
           <a href="/runs">Runs</a>
