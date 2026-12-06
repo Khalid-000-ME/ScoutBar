@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { BRAND } from "@scout/shared";
 import { CAMPAIGNS } from "@/lib/demo";
 import { Mark } from "@/components/Beacon";
-import { ParticleSignIn } from "@/components/Particle";
 
 /**
  * The console frame.
@@ -124,7 +123,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
         ))}
 
         <span className="side__spacer" />
-        <ParticleSignIn />
 
         {/*
           Two different claims, and keeping them apart is the point. The

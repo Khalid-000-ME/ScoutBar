@@ -231,10 +231,6 @@ USDC_ADDRESS=0x0000000000000000000000000000000000068cda
 CREATOR_PAYOUT=<creator EVM address>
 BUSINESS_PK=<business private key>
 AGENT_PK=<agent private key>
-# Optional: Particle Connect sign-in for the business (email or Google, embedded Sepolia wallet)
-NEXT_PUBLIC_PARTICLE_PROJECT_ID=<from dashboard.particle.network>
-NEXT_PUBLIC_PARTICLE_CLIENT_KEY=<from dashboard.particle.network>
-NEXT_PUBLIC_PARTICLE_APP_ID=<from dashboard.particle.network>
 ```
 
 One-time setup scripts, each idempotent and each writing its record to `deployments/`:
@@ -294,7 +290,6 @@ web/                      Next.js app
   lib/hcs.ts              Hedera Consensus Service publishing
   lib/ens.ts              ENS roster price bands
   lib/bloxchain.ts        the governed approval on Bloxchain
-  components/Particle.tsx Particle Connect sign-in
   app/api/agents/         streams a run to the chat
   app/api/brief/          brief intake
   app/api/live/           drives the escrow on Hedera testnet
