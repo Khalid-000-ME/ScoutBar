@@ -4,7 +4,7 @@ import type { ReasonCode, Verdict } from "./reason-codes.js";
 export type HandleHash = `0x${string}`;
 
 /** The public surfaces a candidate can be read from. Public pages and public APIs only. */
-export const SURFACES = ["x", "farcaster", "youtube", "twitch"] as const;
+export const SURFACES = ["x", "farcaster", "youtube", "twitch", "bluesky"] as const;
 export type Surface = (typeof SURFACES)[number];
 
 /* ---------------------------------------------------------------- the brief */

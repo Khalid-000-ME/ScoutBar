@@ -8,13 +8,13 @@ export const maxDuration = 300;
 
 /** Runs the agents on a brief and streams their log as newline-delimited JSON. */
 export async function POST(req: Request) {
-  const { brief } = (await req.json()) as { brief: Brief };
+  const { brief, chatId } = (await req.json()) as { brief: Brief; chatId?: string };
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(ctrl) {
       const emit = (e: AgentEvent) => ctrl.enqueue(enc.encode(`${JSON.stringify(e)}\n`));
       try {
-        await orchestrate(brief, emit);
+        await orchestrate(brief, emit, chatId || undefined);
       } catch (e) {
         emit({ agent: "lead", kind: "error", text: e instanceof Error ? e.message : String(e) });
       }

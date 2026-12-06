@@ -1,0 +1,22 @@
+{
+  "chainId": 296,
+  "network": "Hedera testnet",
+  "explorer": "https://hashscan.io/testnet",
+  "operator": "0.0.11747484",
+  "adminKey": null,
+  "submitKey": "the agent's key",
+  "topics": {
+    "assess": {
+      "topicId": "0.0.11753928",
+      "txId": "0.0.11747484@1796516261.661642569"
+    },
+    "deals": {
+      "topicId": "0.0.11753929",
+      "txId": "0.0.11747484@1796516263.083245487"
+    },
+    "ledger": {
+      "topicId": "0.0.11753930",
+      "txId": "0.0.11747484@1796516264.768265667"
+    }
+  }
+}

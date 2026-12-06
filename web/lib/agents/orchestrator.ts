@@ -1,6 +1,7 @@
 import { ceilingFor, openAt } from "@scout/shared";
 import { ceilingPer, type Brief } from "@/lib/brief";
-import { hasNvidia, nvidiaComplete, nvidiaJson, type Msg, type Tool } from "@/lib/nvidia";
+import { publishAssessment } from "@/lib/hcs";
+import { hasNvidia, NVIDIA_MODEL, nvidiaComplete, nvidiaJson, type Msg, type Tool } from "@/lib/nvidia";
 import { apply, begin, MAX_TURNS, next, type NegotiationState, type Reply } from "./concede";
 import { discoverBluesky } from "./discover";
 import { samplePool, type Candidate } from "./pool";
@@ -55,6 +56,8 @@ interface Run {
   done?: boolean;
   /** Where the creators came from: live Bluesky discovery, or the sample pool as a fallback. */
   source?: "bluesky" | "sample";
+  /** The campaign id; names the run's records on the consensus topic. */
+  briefId: string;
 }
 
 /* ------------------------------------------------------------------ Scout -- */
@@ -124,6 +127,20 @@ function price(run: Run): string {
       targetMarginBps: run.brief.keepPct * 100,
     });
     const p: Priced = { ...s, ceilingMinor: c.ceilingMinor, openMinor: openAt(s.rateCardMinor, c.ceilingMinor), signups: c.conversions.mid };
+    // Real accounts only: the projection is timestamped on Hedera before any deal exists.
+    if (run.source === "bluesky") {
+      publishAssessment({
+        briefId: run.briefId,
+        handle: s.handle,
+        fit: s.fit,
+        reachRate: s.reachRate,
+        relevantAudience: c.relevantAudience,
+        conv: s.conv,
+        ceilingMinor: c.ceilingMinor,
+        openMinor: p.openMinor,
+        model: NVIDIA_MODEL,
+      });
+    }
     run.emit({
       agent: "pricer",
       kind: "result",
@@ -138,6 +155,7 @@ function price(run: Run): string {
   }
   run.priced = run.priced.filter((x) => x.ceilingMinor > 0n);
   if (run.source === "bluesky") {
+    run.emit({ agent: "pricer", kind: "say", text: "Each projection is timestamped on Hedera Consensus Service before any deal, with the handle hashed." });
     run.emit({ agent: "pricer", kind: "say", text: "Reach is estimated from public interactions (assumes 1 in 10 viewers interacts); Bluesky publishes no view counts." });
   }
   return `Ceilings set for ${run.priced.length}: ${run.priced.map((p) => `${p.handle} ${usd(p.ceilingMinor)}`).join(", ") || "none above zero"}.`;
@@ -274,10 +292,10 @@ async function tool(run: Run, name: string, args: Record<string, unknown>): Prom
   return `Unknown tool ${name}.`;
 }
 
-export async function orchestrate(brief: Brief, emit: Emit): Promise<void> {
+export async function orchestrate(brief: Brief, emit: Emit, briefId = `run-${Date.now().toString(36)}`): Promise<void> {
   if (!brief.product || !brief.conversion || !brief.valueUsd) throw new Error("The brief is not complete.");
   if (!hasNvidia()) throw new Error("NVIDIA_API_KEY is not set.");
-  const run: Run = { brief: brief as Run["brief"], emit };
+  const run: Run = { brief: brief as Run["brief"], emit, briefId };
 
   const msgs: Msg[] = [
     {

@@ -229,7 +229,7 @@ export function Chat({
       const res = await fetch("/api/agents", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ brief }),
+        body: JSON.stringify({ brief, chatId }),
       });
       const reader = res.body!.getReader();
       const dec = new TextDecoder();
@@ -248,7 +248,7 @@ export function Chat({
     } finally {
       setRunning(false);
     }
-  }, [brief, messages.length]);
+  }, [brief, messages.length, chatId]);
 
   const renderMsg = (m: ChatMessage) => (
             <div key={m.id} className={`msg${m.role === "scout" ? " msg--scout" : ""}`}>

@@ -12,6 +12,7 @@ import {
   STATES,
 } from "@/lib/chain";
 import { record } from "@/lib/runs";
+import { publishDealStep } from "@/lib/hcs";
 
 /**
  * The demo's one live path: five steps, five real transactions.
@@ -165,6 +166,19 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
 
     const receipt = await pc.waitForTransactionReceipt({ hash });
     const state = await readState(key);
+    // Agent deals go on the deals topic, step by step, with the transaction that made each step.
+    if (receipt.status === "success" && body.brief && run.includes(":@")) {
+      publishDealStep({
+        action: action as "quote",
+        dealKey: key,
+        briefId: body.brief,
+        handle: run.slice(run.indexOf(":@") + 1),
+        priceMinor: state.priceMinor,
+        ceilingMinor: state.ceilingMinor,
+        deliverableHash: action === "deliver" && body.postHash ? (body.postHash as Hex) : undefined,
+        txHash: hash,
+      });
+    }
     record(run, meta, { action, at, hash, status: receipt.status, state: state.state, expectFail: body.expectFail }, state);
     return NextResponse.json({ hash, status: receipt.status, state });
   } catch (e) {
