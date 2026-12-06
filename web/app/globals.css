@@ -3687,3 +3687,10 @@ body:has(.deck) { padding-right: 0 !important; overflow: hidden; }
 .live__posts { display: flex; flex-direction: column; gap: 12px; }
 .live__brief { max-width: 520px; }
 @media (max-width: 900px) { .live__stats { grid-template-columns: 1fr 1fr; } }
+
+.dash__deals .dash__row { display: grid; grid-template-columns: 15rem 1fr 10rem 9rem; gap: var(--s-4); align-items: center; padding: 12px 0; border-top: 1px solid var(--line); font-size: var(--t-sm); color: var(--text); }
+.dash__deals .dash__row:first-child { border-top: 0; }
+.live__phase { margin-left: 6px; font: 10.5px var(--font-mono, monospace); padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--text-faint); }
+.live__phase--escrowed { color: var(--text); border-color: var(--text); }
+.live__phase--settled { color: var(--refund); border-color: var(--refund); }
+.dash__chain { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

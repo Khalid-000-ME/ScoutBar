@@ -138,55 +138,187 @@ export function LiveCampaign(props: React.ComponentProps<typeof Chat>) {
   );
 }
 
-function Stat({ k, v, hot }: { k: string; v: string; hot?: boolean }) {
-  return (
-    <div className={`live__stat${hot ? " is-hot" : ""}`}>
-      <b>{v}</b>
-      <span>{k}</span>
-    </div>
-  );
-}
 
 function Dashboard({ d }: { d: LiveData }) {
-  const t = d.totals;
-  const cps = t.signups > 0 ? usd(t.escrowedMinor / 1.15 / t.signups) : "—";
+  const money = (m: number) => `$${(m / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const b = d.brief;
+  const noun = b.conversion ?? "customer";
+  const valueMinor = (b.valueUsd ?? 0) * 1e6;
+  const budgetMinor = (b.budgetUsd ?? 0) * 1e6;
+
+  // Money: what is actually committed on chain (escrowed or settled).
+  const live = d.deals.filter((x) => x.phase !== "slate");
+  const spend = live.reduce((s, x) => s + Number(x.priceMinor), 0);
+  const fee = (spend * 15) / 100;
+  const total = spend + fee;
+  const conv = live.reduce((s, x) => s + x.signups, 0);
+  const slateConv = d.deals.reduce((s, x) => s + x.signups, 0);
+  const per = conv > 0 ? spend / conv : 0;
+  const value = conv * valueMinor;
+
+  // Every negotiation, across every run, by how it ended.
+  const results = d.runs.flatMap((r) => r.log.filter((e) => e.agent === "negotiator" && e.kind === "result"));
+  const count = (re: RegExp) => results.filter((e) => re.test(e.text)).length;
+  const outcomes: [string, number, string][] = [
+    ["Agreed", count(/^agreed/), "good"],
+    ["Held above ceiling", count(/^walked away/), "bad"],
+    ["Refused", count(/declined/), "mid"],
+    ["No reply", count(/no reply/), "light"],
+  ];
+  const negotiated = results.length;
+  const outTotal = outcomes.reduce((s, o) => s + o[1], 0) || 1;
+
+  const priced = d.runs.reduce((s, r) => s + r.log.filter((e) => e.agent === "pricer" && e.kind === "result").length, 0);
+  const funnel: [string, number][] = [
+    ["Scored", d.totals.scored],
+    ["Priced", priced],
+    ["Negotiated", negotiated],
+    ["Agreed under ceiling", count(/^agreed/)],
+    ["On the slate", d.deals.length],
+    ["Escrowed", live.length],
+    ["Paid", d.totals.settled],
+  ];
+
+  const txs = d.deals.reduce((s, x) => s + Object.entries(x.hashes).filter(([k, v]) => k !== "escrowedAt" && k !== "bloxmeta" && /^0x/.test(v)).length, 0);
+  const governed = d.deals.filter((x) => x.hashes.bloxchain).length;
+  const maxCeil = Math.max(...d.deals.map((x) => Number(x.ceilingMinor)), 1);
+
   return (
-    <>
+    <div className="dash">
       <div className="live__head">
         <h2>Dashboard</h2>
-        <span className="mono">from this campaign's runs and transactions</span>
+        <span className="mono">from this campaign's {d.runs.length} run{d.runs.length === 1 ? "" : "s"} and its transactions</span>
       </div>
-      <div className="live__stats">
-        <Stat k="agent runs" v={String(t.runs)} />
-        <Stat k="creators scored" v={String(t.scored)} />
-        <Stat k="deals on the slate" v={String(t.onSlate)} />
-        <Stat k="escrowed on Hedera" v={String(t.escrowed)} />
-        <Stat k="settled and paid" v={String(t.settled)} hot />
+
+      <div className="dash__kpis">
+        <div className="dash__kpi">
+          <span>Committed</span>
+          <b>{money(total)}</b>
+          <small>of {budgetMinor ? money(budgetMinor) : "no"} budget</small>
+        </div>
+        <div className="dash__kpi">
+          <span>Projected {noun}s</span>
+          <b>{conv}</b>
+          <small>across {live.length} escrowed deal{live.length === 1 ? "" : "s"} · {slateConv} on the slate</small>
+        </div>
+        <div className="dash__kpi">
+          <span>Cost per {noun}</span>
+          <b className="is-good">{conv ? money(per) : "—"}</b>
+          <small>worth {money(valueMinor)} each · before fee</small>
+        </div>
+        <div className="dash__kpi">
+          <span>Projected value</span>
+          <b>{money(value)}</b>
+          <small>{total ? `${(value / total).toFixed(1)}× what it costs` : "nothing committed yet"}</small>
+        </div>
       </div>
-      <div className="live__stats">
-        <Stat k="USDC committed (price + fee)" v={usd(t.escrowedMinor)} />
-        <Stat k="paid to creators" v={usd(t.paidMinor)} hot />
-        <Stat k="Scout Bar fees (15%)" v={usd(t.feesMinor)} />
-        <Stat k="projected signups bought" v={String(t.signups)} />
-        <Stat k="cost per projected signup" v={cps} />
+
+      <div className="dash__grid">
+        <section className="dash__card">
+          <h3>Budget</h3>
+          <div className="dash__meter">
+            <span className="ink" style={{ width: `${budgetMinor ? Math.min(100, (spend / budgetMinor) * 100) : 0}%` }} />
+            <span className="grey" style={{ width: `${budgetMinor ? Math.min(100, (fee / budgetMinor) * 100) : 0}%` }} />
+          </div>
+          <div className="dash__legend">
+            <span><i className="sw ink" />Creators {money(spend)}</span>
+            <span><i className="sw grey" />Scout Bar fee {money(fee)}</span>
+            <span>{budgetMinor ? Math.round((total / budgetMinor) * 100) : 0}% used</span>
+          </div>
+        </section>
+
+        <section className="dash__card">
+          <h3>Negotiation outcomes · {negotiated} creator{negotiated === 1 ? "" : "s"}</h3>
+          <div className="dash__stack">
+            {outcomes.map(([k, n, tone]) => (
+              <span key={k} className={tone} style={{ flex: n }} title={`${k}: ${n}`} />
+            ))}
+          </div>
+          <div className="dash__legend">
+            {outcomes.map(([k, n, tone]) => (
+              <span key={k}>
+                <i className={`sw ${tone}`} />
+                {k} {n} · {Math.round((n / outTotal) * 100)}%
+              </span>
+            ))}
+          </div>
+        </section>
+
+        <section className="dash__card">
+          <h3>Funnel</h3>
+          <div className="dash__funnel">
+            {funnel.map(([k, n]) => (
+              <div key={k}>
+                <span>{k}</span>
+                <div>
+                  <i style={{ width: `${(n / (funnel[0]?.[1] || 1)) * 100}%` }} />
+                </div>
+                <b>{n}</b>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="dash__card">
+          <h3>On chain</h3>
+          <div className="dash__chain">
+            <div><b>{d.totals.settled}</b><span>deals settled on Hedera</span></div>
+            <div><b>{live.length}</b><span>deals escrowed</span></div>
+            <div><b>{governed}</b><span>Bloxchain approvals</span></div>
+            <div><b>{txs}</b><span>transactions</span></div>
+          </div>
+          <a className="link-underline dim" href="/chain">See the contracts and topics</a>
+        </section>
+
+        <section className="dash__card dash__card--wide">
+          <h3>Every deal against its ceiling</h3>
+          {d.deals.length === 0 && <p className="live__empty">No deals yet. Run the agents, or ask the lead to adjust the brief.</p>}
+          <div className="dash__deals">
+            {d.deals.map((x) => (
+              <div key={`${x.brief}:${x.handle}`} className="dash__row">
+                <span className="dash__who">
+                  {x.handle} <span className={`live__phase live__phase--${x.phase}`}>{x.phase === "slate" ? "quoted" : x.phase}</span>
+                </span>
+                <div className="dash__track">
+                  <i style={{ width: `${(Number(x.priceMinor) / maxCeil) * 100}%` }} />
+                  <em style={{ left: `${(Number(x.ceilingMinor) / maxCeil) * 100}%` }} />
+                </div>
+                <span className="mono">
+                  {money(Number(x.priceMinor))} <span className="dim">/ {money(Number(x.ceilingMinor))}</span>
+                </span>
+                <span className="mono dim">
+                  {money(Number(x.priceMinor) / Math.max(1, x.signups))} / {noun.split(" ").pop()}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="dash__legend">
+            <span><i className="sw ink" />agreed price</span>
+            <span><i className="sw tick" />ceiling</span>
+          </div>
+        </section>
+
+        <section className="dash__card dash__card--wide">
+          <h3>Runs</h3>
+          <table className="live__table">
+            <thead>
+              <tr><th>Run</th><th>Brief</th><th>Scored</th><th>Agreed</th><th>Outcome</th></tr>
+            </thead>
+            <tbody>
+              {d.runs.map((r, i) => (
+                <tr key={r.id}>
+                  <td className="mono">run {i + 1}</td>
+                  <td className="mono">{r.brief ? `$${r.brief.valueUsd} · budget $${r.brief.budgetUsd}` : "—"}</td>
+                  <td>{r.scored}</td>
+                  <td>{r.agreed}</td>
+                  <td>{r.done?.text ?? "in progress"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
       </div>
-      <h3 className="live__sub">Runs</h3>
-      <table className="live__table">
-        <thead>
-          <tr><th>Run</th><th>Scored</th><th>Agreed</th><th>Outcome</th></tr>
-        </thead>
-        <tbody>
-          {d.runs.map((r, i) => (
-            <tr key={r.id}>
-              <td className="mono">run {i + 1}</td>
-              <td>{r.scored}</td>
-              <td>{r.agreed}</td>
-              <td>{r.done?.text ?? "in progress"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </>
+    </div>
   );
 }
 
