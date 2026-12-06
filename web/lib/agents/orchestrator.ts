@@ -2,6 +2,7 @@ import { ceilingFor, openAt } from "@scout/shared";
 import { ceilingPer, type Brief } from "@/lib/brief";
 import { hasNvidia, nvidiaComplete, nvidiaJson, type Msg, type Tool } from "@/lib/nvidia";
 import { apply, begin, MAX_TURNS, next, type NegotiationState, type Reply } from "./concede";
+import { discoverBluesky } from "./discover";
 import { samplePool, type Candidate } from "./pool";
 import type { Emit } from "./types";
 
@@ -52,13 +53,38 @@ interface Run {
   priced?: Priced[];
   deals?: Deal[];
   done?: boolean;
+  /** Where the creators came from: live Bluesky discovery, or the sample pool as a fallback. */
+  source?: "bluesky" | "sample";
 }
 
 /* ------------------------------------------------------------------ Scout -- */
 
 async function scout(run: Run, take: number): Promise<string> {
-  const pool = samplePool();
-  run.emit({ agent: "scout", kind: "say", text: `Reading ${pool.length} creators from the sample pool, in parallel.` });
+  // Live discovery first: the model picks search terms, Bluesky's public index answers.
+  let pool: Candidate[] = [];
+  // Words from the product itself, used if the model cannot suggest any.
+  const STOP = new Set(["with", "your", "that", "this", "from", "for", "and", "hosted", "tool", "every", "each", "per", "request"]);
+  const fallback = run.brief.product.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !STOP.has(w)).slice(0, 3);
+  try {
+    const q = await nvidiaJson<{ terms: string[] }>(
+      "Give 4 single-word topics that would appear in the profile bio of a hands-on creator whose followers would want this product, for example postgres or devops for a database tool. No words like influencer or creator. Field: terms (array of strings).",
+      `Product: ${run.brief.product}. Customer: ${run.brief.conversion}.`,
+      1500,
+    ).catch(() => ({ terms: fallback }));
+    const terms = [...(q.terms ?? []).map(String).filter(Boolean), ...fallback].slice(0, 4);
+    run.emit({ agent: "scout", kind: "say", text: `Searching Bluesky for: ${terms.join(", ")}` });
+    pool = await discoverBluesky(terms);
+  } catch {
+    pool = [];
+  }
+  if (pool.length >= 3) {
+    run.source = "bluesky";
+    run.emit({ agent: "scout", kind: "say", text: `Found ${pool.length} small creators on Bluesky. Reading their recent posts in parallel.` });
+  } else {
+    pool = samplePool();
+    run.source = "sample";
+    run.emit({ agent: "scout", kind: "say", text: `Bluesky gave too few matches; reading ${pool.length} creators from the sample pool instead.` });
+  }
   const scored = await Promise.all(
     pool.map(async (c): Promise<Scored | null> => {
       try {
@@ -106,7 +132,15 @@ function price(run: Run): string {
     });
     return p;
   });
-  return `Ceilings set for ${run.priced.length}: ${run.priced.map((p) => `${p.handle} ${usd(p.ceilingMinor)}`).join(", ")}.`;
+  // A creator who projects no signups has a ceiling of zero: there is nothing to negotiate.
+  for (const p of run.priced.filter((x) => x.ceilingMinor === 0n)) {
+    run.emit({ agent: "pricer", kind: "say", handle: p.handle, text: "projects no signups at this value; not approached" });
+  }
+  run.priced = run.priced.filter((x) => x.ceilingMinor > 0n);
+  if (run.source === "bluesky") {
+    run.emit({ agent: "pricer", kind: "say", text: "Reach is estimated from public interactions (assumes 1 in 10 viewers interacts); Bluesky publishes no view counts." });
+  }
+  return `Ceilings set for ${run.priced.length}: ${run.priced.map((p) => `${p.handle} ${usd(p.ceilingMinor)}`).join(", ") || "none above zero"}.`;
 }
 
 /* ------------------------------------------------------------- Negotiator -- */
@@ -210,8 +244,14 @@ function close(run: Run, note: string): string {
       ? `Slate ready: ${agreed.length} deals, ${usd(total)} in total plus the 15% fee. Nothing is committed; approving and escrowing each deal is the business's step.`
       : "No deal came in under its ceiling. Nothing to approve.",
     data: {
-      deals: (run.deals ?? []).map((d) => ({ ...d, priceMinor: d.priceMinor?.toString() ?? null, ceilingMinor: d.ceilingMinor.toString() })),
+      deals: (run.deals ?? []).map((d) => ({
+        ...d,
+        priceMinor: d.priceMinor?.toString() ?? null,
+        ceilingMinor: d.ceilingMinor.toString(),
+        inSlate: agreed.includes(d),
+      })),
       note,
+      source: run.source,
     },
   });
   return "Handed to the business.";

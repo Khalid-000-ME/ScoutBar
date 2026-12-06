@@ -52,7 +52,8 @@ const REASONS: Record<string, string> = Object.fromEntries(
 );
 export const maxDuration = 60;
 
-const BRIEF = keccak256(toHex("tinybase-dec"));
+const DEFAULT_BRIEF = "tinybase-dec";
+const briefKey = (b?: string) => keccak256(toHex(b && b.length < 120 ? b : DEFAULT_BRIEF));
 
 /** Each run gets its own handle, so a demo can be run twice in a row. */
 function handleFor(run: string): Hex {
@@ -92,6 +93,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const body = (await req.json().catch(() => ({}))) as {
     run?: string;
     price?: number;
+    /** The ceiling the agent computed, in dollars. The contract refuses any price above it. */
+    ceiling?: number;
+    /** Which campaign the deal belongs to: the chat id for an agent run. */
+    brief?: string;
+    /** For delivery: the post's URL, and the hash of the content that was fetched and checked. */
+    postUrl?: string;
+    postHash?: string;
     campaign?: string;
     label?: string;
     expectFail?: boolean;
@@ -99,6 +107,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
   const meta = { campaign: body.campaign, label: body.label };
   const at = new Date().toISOString();
   const run = typeof body.run === "string" && body.run ? body.run : "1";
+  const BRIEF = briefKey(body.brief);
   const key = (await publicClient().readContract({
     address: live().escrow,
     abi: ESCROW_ABI,
@@ -113,15 +122,16 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
     let hash: Hex;
 
     if (action === "quote") {
-      // $1.00 against a ceiling of $1.50: sized to the demo wallet's testnet USDC.
+      // Defaults ($1.00 under $1.50) are sized to the demo wallet. An agent deal sends its own figures.
       const price = BigInt(Math.round((body.price ?? 1) * 1e6));
+      const ceiling = BigInt(Math.round((body.ceiling ?? 1.5) * 1e6));
       const block = await pc.getBlock();
       const w = agentClient();
       hash = await w.writeContract({
         address: escrow,
         abi: ESCROW_ABI,
         functionName: "quote",
-        args: [BRIEF, handleFor(run), creator, price, 1_500_000n, 1500, block.timestamp + 604800n],
+        args: [BRIEF, handleFor(run), creator, price, ceiling, 1500, block.timestamp + 604800n],
         account: w.account!,
         chain: hederaTestnet,
       });
@@ -140,7 +150,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "escrow", args: [key], account: w.account!, chain: hederaTestnet });
     } else if (action === "deliver") {
       const w = agentClient();
-      const post = keccak256(toHex(`https://x.com/selfhost_ada/status/${run}`));
+      // A verified delivery sends the hash of the post as fetched; the demo path hashes a placeholder URL.
+      const post = (body.postHash && /^0x[0-9a-fA-F]{64}$/.test(body.postHash)
+        ? body.postHash
+        : keccak256(toHex(body.postUrl ?? `https://x.com/selfhost_ada/status/${run}`))) as Hex;
       hash = await w.writeContract({ address: escrow, abi: ESCROW_ABI, functionName: "markDelivered", args: [key, post], account: w.account!, chain: hederaTestnet });
     } else if (action === "settle") {
       // Permissionless on purpose: anyone may push a delivered deal through.
@@ -171,12 +184,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
 
 export async function GET(req: Request) {
   if (!configured()) return NextResponse.json({ configured: false });
-  const run = new URL(req.url).searchParams.get("run") ?? "1";
+  const sp = new URL(req.url).searchParams;
+  const run = sp.get("run") ?? "1";
   const key = (await publicClient().readContract({
     address: live().escrow,
     abi: ESCROW_ABI,
     functionName: "dealKey",
-    args: [BRIEF, handleFor(run)],
+    args: [briefKey(sp.get("brief") ?? undefined), handleFor(run)],
   })) as Hex;
   return NextResponse.json({ configured: true, ...(await readState(key)) });
 }

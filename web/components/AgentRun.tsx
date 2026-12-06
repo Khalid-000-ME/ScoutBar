@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { SlateDeal, type SlateRow } from "@/components/SlateDeal";
 import { AGENTS, type AgentEvent, type AgentId } from "@/lib/agents/types";
 
 /**
@@ -64,7 +65,7 @@ function Strip({ stage, events, state, label }: { stage: Stage; events: AgentEve
         <ol className="strip__log">
           {events.map((e, i) => (
             <li key={i} className={`strip__e strip__e--${e.agent} strip__e--${e.kind}`}>
-              {e.agent === "creator" && <span className="strip__who">creator</span>}
+              {e.agent === "creator" && <span className="strip__who">simulated</span>}
               {e.handle && <span className="strip__handle">{e.handle}</span>}
               <span>{e.text}</span>
             </li>
@@ -75,7 +76,7 @@ function Strip({ stage, events, state, label }: { stage: Stage; events: AgentEve
   );
 }
 
-export function AgentRun({ log, running }: { log: AgentEvent[]; running: boolean }) {
+export function AgentRun({ log, running, chatId, product }: { log: AgentEvent[]; running: boolean; chatId?: string | null; product?: string }) {
   const by = new Map<Stage, AgentEvent[]>(STAGES.map((s) => [s, []]));
   for (const e of log) by.get(stageOf(e.agent))!.push(e);
 
@@ -94,8 +95,44 @@ export function AgentRun({ log, running }: { log: AgentEvent[]; running: boolean
         })}
       </div>
       {done && <p className="run-card__done">{done.text}</p>}
+      {done && chatId && <Slate done={done} chatId={chatId} product={product ?? ""} />}
       {error && <p className="run-card__err">{error.text}</p>}
       <p className="run-card__note">Sample creator pool. Creator replies come from a simulated creator agent. Prices and ceilings are set by rules, never by a model.</p>
+    </div>
+  );
+}
+
+interface DoneData {
+  deals?: (SlateRow & { outcome: string | null; inSlate?: boolean })[];
+  source?: "bluesky" | "sample";
+}
+
+/** The deals that made the slate, each one a button away from the escrow. */
+function Slate({ done, chatId, product }: { done: AgentEvent; chatId: string; product: string }) {
+  const data = (done.data ?? {}) as DoneData;
+  const rows = (data.deals ?? []).filter((d) => d.inSlate && d.priceMinor);
+  const [bal, setBal] = useState<number | null>(null);
+  const load = useCallback(() => {
+    void fetch("/api/wallet")
+      .then((r) => r.json() as Promise<{ usdcMinor?: string }>)
+      .then((w) => setBal(w.usdcMinor ? Number(w.usdcMinor) : null))
+      .catch(() => setBal(null));
+  }, []);
+  useEffect(load, [load]);
+  if (rows.length === 0) return null;
+  return (
+    <div className="slate">
+      <div className="slate__head">
+        <span>Slate</span>
+        <span className="mono">{bal === null ? "wallet …" : `wallet ${(bal / 1e6).toFixed(2)} USDC · Hedera testnet`}</span>
+      </div>
+      <ul className="slate__list">
+        {rows.map((r) => (
+          <SlateDeal key={r.handle} row={r} brief={chatId} balanceMinor={bal} onSpent={load} product={product} />
+        ))}
+      </ul>
+      {data.source === "sample" && <p className="slate__note">Creators from the sample pool. Payouts go to the demo creator address.</p>}
+      {data.source === "bluesky" && <p className="slate__note">Real Bluesky accounts; their replies above were simulated. Payouts go to the demo creator address until a creator registers a payout wallet.</p>}
     </div>
   );
 }

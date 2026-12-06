@@ -1,0 +1,20 @@
+{
+  "chainId": 296,
+  "network": "Hedera testnet",
+  "explorer": "https://hashscan.io/testnet",
+  "what": "A deal priced by the agents, escrowed, released after the delivery check read the creator's real Bluesky post.",
+  "creator": "@posetteconf.com (Bluesky)",
+  "post": "https://bsky.app/profile/posetteconf.com/post/3n27ow4okc22h",
+  "postContentHash": "0xd23c9f2fd077acada28f6dd052b1c8a03c2718cec7a2318973e8feebf384f383",
+  "priceMinor": "300000",
+  "ceilingMinor": "500000",
+  "payout": "The demo creator payout address; the creator was not contacted.",
+  "steps": {
+    "quote": "0xf3cbb7de8d3e522f187eceaeb8e91180fa4120b73be9940e29151e06ae902532",
+    "approve": "0x7132ed4f17364fb4fae2537c9c44b91e94587879f8b450b3ac3d14823306010d",
+    "escrow": "0x0e2ebc8001d604df10d97b966b953a9e3d4b1667606727b05b390f0513843074",
+    "deliver": "0x4c341579c37ff73dc61861d66dcbb029b7ba31c3f91ee767828683403599f1f9",
+    "settle": "0xc4ba3613a1517dcee00bcaa91388f90768829f9bfad66c85712251f511dffae0"
+  },
+  "mustRevert": [{ "call": "quote at $0.60 under a $0.50 ceiling", "revertedWith": "AboveCeiling" }]
+}

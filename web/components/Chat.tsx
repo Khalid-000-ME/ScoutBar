@@ -399,7 +399,7 @@ export function Chat({
           {log !== null && (
             <div className="msg msg--scout">
               <div className="msg__who">agents</div>
-              <AgentRun log={log} running={running} />
+              <AgentRun log={log} running={running} chatId={chatId} product={brief.product} />
             </div>
           )}
 

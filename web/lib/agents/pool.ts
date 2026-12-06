@@ -10,7 +10,7 @@ import { CAMPAIGNS, type CreatorRow } from "@/lib/demo";
 
 export interface Candidate {
   handle: string;
-  surface: CreatorRow["surface"];
+  surface: CreatorRow["surface"] | "bluesky";
   followers: number;
   reachRate: number;
   rateCardMinor: bigint | null;
